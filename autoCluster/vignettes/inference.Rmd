@@ -1,0 +1,60 @@
+---
+title: "Universal Inference for K and Double-Dipping-Free Post-Clustering DE"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Universal Inference for K and Double-Dipping-Free Post-Clustering DE}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.4, dpi = 150)
+```
+
+Testing whether discovered clusters truly exist ($K > 1$) and which features genuinely differentiate them faces two fundamental statistical hazards: mixture likelihood ratios violate classical chi-square asymptotics, and running differential-expression tests on clusters learned from the *same* data creates extreme "double-dipping" false positives (Gao, Bien & Witten 2024).
+
+`autoCluster` resolves both problems with exact finite-sample guarantees:
+
+## 1. Split-Sample Universal Inference for $K$ (`validate_K()`) and Features
+
+```{r univ}
+library(autoCluster)
+
+sim <- sim_cluster(n = 300, p = 20, K = 3, s = 8, family = "poisson", sep = 2.0, seed = 9)
+tr <- 1:150; va <- 151:300
+
+fit_tr <- gcluster(sim$Y[tr, ], K = 3, family = poisson(), offset = sim$offset[tr],
+                   sparse = TRUE, ncores = 2)
+
+# Exact finite-sample universal test of H0: K <= 1 vs K = 3
+kt <- validate_K(fit_tr, sim$Y[va, ], K0 = 1L, offset_val = sim$offset[va], ncores = 2)
+cat(sprintf("Universal K-test (K=3 vs K0=1): log(E) = %.2f, p = %.2e, rejected = %s\n",
+            kt$log_e, kt$p_value, kt$rejected))
+
+# Exact FWER-controlled confirmation of differentiating features (weighted e-Bonferroni)
+ft <- validate_cluster_features(fit_tr, sim$Y[va, ], offset_val = sim$offset[va],
+                                control = "FWER", alpha = 0.05, ncores = 2)
+head(ft[order(ft$adjusted), ], 10)
+```
+
+## 2. Single-Matrix Poisson Count Thinning (`confirm_thinning_clusters()`)
+
+When you only have a single count matrix (e.g., one scRNA-seq experiment), binomial count thinning splits $Y = Y_{\mathrm{tr}} + Y_{\mathrm{val}}$ into two strictly independent Poisson matrices on the exact same $n$ cells—eliminating double-dipping without discarding any cells:
+
+```{r thin}
+ct <- confirm_thinning_clusters(sim$Y, train_frac = 0.5, offset = sim$offset,
+                                K = 3, sparse = TRUE, control = "FWER", alpha = 0.05, ncores = 2)
+cat("True markers     :", paste(sim$active_features, collapse = ", "), "\n")
+cat("Confirmed markers:", paste(ct$confirmed_features, collapse = ", "), "\n")
+```
+
+## 3. Single-Matrix Gaussian Data Fission (`cluster_fission()`)
+
+For a single Gaussian dataset with known noise variance, `cluster_fission()` splits $Y$ into independent noisy copies $Y \pm \gamma^{\pm 1} Z$:
+
+```{r fission}
+sg <- sim_cluster(n = 240, p = 15, K = 3, s = 6, family = "gaussian", sep = 2.2, seed = 11)
+cf <- cluster_fission(sg$Y, dispersion = 1.0, gamma = 1.0, K = 3, sparse = TRUE,
+                      control = "FWER", alpha = 0.05, ncores = 2)
+cat("Confirmed features:", paste(cf$confirmed_features, collapse = ", "), "\n")
+```

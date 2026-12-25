@@ -1,0 +1,96 @@
+\section{Benchmarks, High-Impact Applications, and Calibration}
+\label{sec:experiments}
+
+We evaluate \auto\ across five realistic and real-data scientific settings plus a 100-replicate double-dipping calibration study (8-core Windows workstation, R~4.5.0, GCC~14.2 \code{-O3 -fopenmp}; scripts in \code{benchmarks/}).
+
+\subsection{Single-Cell RNA-seq Clustering with Zero-Inflated Negative Binomial}
+\label{sec:scrna}
+
+Single-cell RNA-seq profiles combine NB2 overdispersion, varying cell library sizes, sparse marker genes, and severe technical dropout zeros. We simulate $n = 600$ cells $\times$ $p = 300$ genes across $K^\star = 4$ cell types ($s = 60$ marker genes, $240$ noise genes, $\theta = 2.0$, $40\%$ technical dropout zeros, and cell-specific log library-size offsets). Table~\ref{tab:scrna_dm} and Figure~\ref{fig:scrna_dm}A show that \auto\ \code{cluster\_zinb()} with \code{sparse = TRUE} recovers the exact cell-type count ($\widehat K = 4$), achieves \textbf{ARI $= 0.991$}, and recovers the marker genes at $F_1 = 0.909$. Ignoring zero inflation under NB2 collapses ARI to $0.682$ ($\widehat K = 3$); ignoring overdispersion under Poisson over-splits to $\widehat K = 6$ (ARI $= 0.708$); and standard $\log(1+\mathrm{CPM})$ PCA + $k$-means—even when handed the oracle $K = 4$—reaches only ARI $= 0.761$.
+
+\subsection{Microbiome Overdispersed Dirichlet-Multinomial Clustering}
+\label{sec:dm}
+
+On $n = 300$ simulated microbiome profiles across $p = 80$ taxa ($K^\star = 4$ enterotypes, strong Dirichlet-Multinomial overdispersion with total precision $A_k = 18$, library depths $500$--$2{,}000$), \auto\ \code{cluster\_dm()} runs directly on raw counts without pseudocounts in \textbf{2.66\,s}, automatically selecting the exact $\widehat K = 4$ with \textbf{ARI $= 1.000$} (Table~\ref{tab:scrna_dm}, Figure~\ref{fig:scrna_dm}B), whereas overdispersion-blind Poisson + log(depth) over-splits to $\widehat K = 6$ (ARI $= 0.845$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Single-cell RNA-seq (ZINB) and Microbiome (Dirichlet-Multinomial) clustering benchmarks.} Only the exact likelihood family recovers both exact $K^\star = 4$ automatically and near-perfect ARI.}
+\label{tab:scrna_dm}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Dataset} & \textbf{Method} & \textbf{Time (s)} & \textbf{$\widehat K$} & \textbf{$K^\star$} & \textbf{ARI} & \textbf{Marker $F_1$} \\
+\midrule
+scRNA-seq ZINB & \auto\ ZINB (\code{sparse=TRUE}) & 17.74 & \textbf{4} & 4 & \textbf{0.991} & \textbf{0.909} \\
+(600 $\times$ 300, 40\% drop) & \auto\ NB2 (\code{sparse=TRUE}) & 6.16 & 3 & 4 & 0.682 & 0.824 \\
+ & \auto\ Poisson (\code{sparse=TRUE}) & 6.22 & 6 & 4 & 0.708 & 0.908 \\
+ & $\log(1+\mathrm{CPM})$ PCA + $k$-means (oracle $K$) & 0.09 & 4 & 4 & 0.761 & --- \\
+\midrule
+Microbiome DM & \auto\ Dirichlet-Multinomial & 2.66 & \textbf{4} & 4 & \textbf{1.000} & --- \\
+(300 $\times$ 80 taxa) & \auto\ Poisson + $\log(\text{depth})$ & 0.42 & 6 & 4 & 0.845 & --- \\
+ & CLR + $k$-means (pseudocount, oracle $K$) & 0.02 & 4 & 4 & 1.000 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.98]{fig1_scrna_and_dm.pdf}
+  \caption{\textbf{Omics clustering benchmarks.} \textbf{(A)} scRNA-seq with 40\% dropout zeros and library-size offsets: \code{cluster\_zinb()} recovers exact $K = 4$ and $\mathrm{ARI} = 0.991$ (+23 to +31 ARI over NB2, Poisson, and $\log(1+\mathrm{CPM})$ PCA+$k$-means). \textbf{(B)} Microbiome compositional counts: \code{cluster\_dm()} achieves exact $K = 4$ and $\mathrm{ARI} = 1.000$ without pseudocounts.}
+  \label{fig:scrna_dm}
+\end{figure}
+
+\subsection{Mixed-Type Clinical Phenotyping and Outlier-Robust Student-\texorpdfstring{$t$}{t} Clustering}
+\label{sec:medical}
+
+We next benchmark a heterogeneous medical cohort (\code{sim\_mixed\_cluster()}, $n = 420$ patients, $K^\star = 3$ endotypes, $15\%$ random \code{NA}s) combining 4 continuous markers, 2 left-censored cytokine assays below limit of detection (\code{cluster\_tobit(lod = 0)}), 3 binary comorbidities, 2 ordinal severity scales (\code{cluster\_ordinal()}), and 3 Poisson visit counts, alongside an extreme-outlier stress test ($n = 360$, $p = 15$, $K^\star = 3$, $8\%$ spikes of magnitude $\pm 8$--$16$). Figure~\ref{fig:medical} shows that \auto\ Mixed-Type recovers exact $\widehat K = 3$ and \textbf{ARI $= 0.986$} natively over observed cells in 1.06\,s without ad-hoc imputation, while under 8\% extreme outliers, \code{cluster\_student\_t(df = 4)} achieves exact $\widehat K = 3$ and \textbf{ARI $= 0.992$} in 0.92\,s whereas Gaussian GMM ($\widehat K = 6$, ARI $= 0.430$) and oracle-$K$ $k$-means (ARI $= 0.587$) break down completely.
+
+\begin{figure}[t]
+  \centering
+  \fig[0.94]{fig2_medical_and_outliers.pdf}
+  \caption{\textbf{Mixed-type clinical phenotyping and outlier robustness.} \auto\ handles 15\% missing entries and left-censored Tobit LOD assays natively ($\widehat K = 3$, $\mathrm{ARI} = 0.986$), and \code{cluster\_student\_t(df = 4)} maintains $\widehat K = 3$, $\mathrm{ARI} = 0.992$ under 8\% extreme outlier spikes where Gaussian GMM and $k$-means collapse.}
+  \label{fig:medical}
+\end{figure}
+
+\subsection{High-Dimensional Sparsity, Real Ecology, Evolution, and GC/MS Channel Pre-Clustering}
+\label{sec:eco_gcms}
+
+Table~\ref{tab:eco} summarises four additional domains demonstrating the breadth of \auto:
+\begin{itemize}
+  \item \textbf{High-dimensional sparse clustering ($300 \times 1{,}500$, $s = 30$ signals):} \code{gcluster(..., sparse = TRUE)} automatically recovers $\widehat K = 3$, \textbf{ARI $= 1.000$}, and informative feature $F_1 = 0.947$ (27/30 true markers) in 1.91\,s.
+  \item \textbf{Real ecology (\code{vegan::mite}, $70 \times 35$ counts):} \code{gbicluster(..., family = cluster\_nb(2))} discovers $K_r = 4$ peatland site blocks $\times$ $K_c = 4$ oribatid mite guilds in 0.18\,s, explaining $R^2 = 0.549$ of habitat water-content variation purely unsupervised.
+  \item \textbf{Real evolution (\code{ape::carnivora}, $112 \times 8$ log traits, 122 \code{NA}s):} \code{cluster\_student\_t(df = 4)} clusters all 112 carnivore species natively across all 122 missing trait entries in 0.14\,s into $K = 5$ convergent allometric body-plan guilds (cutting across Feliformia/Caniformia).
+  \item \textbf{GC/MS channel pre-clustering (\pkg{logconNMF} workflow, $5{,}000 \times 226 \to 32$):} \code{glmCluster(..., method = "poissondist", rowbins = 5L, k = 32L)} completes in \textbf{0.44\,s} with \textbf{exact channel ARI $= 1.000$} and exact total count conservation (\code{sum(Y\_agg) == sum(Y)}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{High-dimensional sparse clustering, real ecology/evolution, and GC/MS channel aggregation benchmarks.}}
+\label{tab:eco}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{3.5cm} r >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Task / Dataset} & \textbf{Method} & \textbf{Time (s)} & \textbf{Key Result} \\
+\midrule
+High-Dim.\ Sparse ($300\times 1{,}500$, $s=30$) & \auto\ Sparse $L_0$ (ICL) & 1.91 & $\widehat K=3$, ARI $= 1.000$, Feature $F_1 = 0.947$ ($k=27$) \\
+Real Ecology \code{vegan::mite} ($70\times 35$) & \auto\ NB2 LBM Co-clustering & 0.18 & $4$ site blocks $\times$ $4$ species guilds (Water $R^2 = 0.549$) \\
+Real Evolution \code{ape::carnivora} (122 \code{NA}s) & \auto\ Student-$t$ (native \code{NA}) & 0.14 & $K=5$ allometric body-plan clusters \\
+GC/MS Pre-clustering ($5{,}000\times 226 \to 32$) & \code{glmCluster()} / \code{glmAggregate()} & 0.44 & Exact channel ARI $= 1.000$; exact count conservation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{100-Replicate Universal \texorpdfstring{$K$}{K}-Test and Double-Dipping Calibration}
+\label{sec:cal}
+
+Finally, Figure~\ref{fig:cal} evaluates 100 independent Monte Carlo replicates under a pure homogeneous Poisson null ($K^\star = 1$, $n = 200$, $p = 20$) forced into $K = 2$ clusters, plus 30 replicates under a genuine $K^\star = 3$ alternative ($s = 8/20$ true markers). Running standard Bonferroni-corrected two-sample $t$-tests after $k$-means ($K = 2$) produces a catastrophic \textbf{100.0\% FWER} (every single pure-null replicate yields spurious "significant" marker genes!). In stark contrast, split-sample \code{validate\_K()}, single-matrix Poisson \code{confirm\_thinning\_clusters()}, and single-matrix Gaussian \code{cluster\_fission()} all achieve \textbf{0.0\% null FWER} ($\le 5\%$ exact guarantee), while maintaining \textbf{100.0\% power} for \code{validate\_K()} and \textbf{0.909 mean marker $F_1$} for \code{confirm\_thinning\_clusters()} under $K^\star = 3$.
+
+\begin{figure}[t]
+  \centering
+  \fig[0.94]{fig3_calibration_double_dipping.pdf}
+  \caption{\textbf{Eliminating post-clustering double-dipping (100 replicates).} Naive post-clustering DE fails 100\% of the time on pure null data ($K^\star = 1$), whereas \code{validate\_K()}, \code{confirm\_thinning\_clusters()}, and \code{cluster\_fission()} achieve 0.0\% null FWER alongside 100\% alternative power and 0.909 marker recovery $F_1$.}
+  \label{fig:cal}
+\end{figure}

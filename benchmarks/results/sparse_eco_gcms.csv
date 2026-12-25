@@ -1,0 +1,6 @@
+"task","method","seconds","result"
+"High-Dim Sparse (300 x 1,500, s=30)","autoCluster Sparse L0 (ICL)",1.91,"K=3, ARI=1.000, Feature F1=0.947 (k=27)"
+"High-Dim Sparse (300 x 1,500, s=30)","Classical k-means (oracle K)",0.09,"K=3, ARI=1.000 (no feature selection)"
+"Real Ecology vegan::mite (70 x 35 NB2)","autoCluster LBM Co-clustering",0.18,"Kr=4 site blocks x Kc=4 species guilds (Water R2=0.549)"
+"Real Evolution ape::carnivora (112 x 8, 122 NAs)","autoCluster Student-t (native NA)",0.14,"K=5 body-plan clusters (SuperFamily ARI=0.041)"
+"GC/MS Preclustering (5,000 x 226 -> 32)","autoCluster glmCluster/glmAggregate",0.44,"Exact channel ARI=1.000, count conservation=TRUE"

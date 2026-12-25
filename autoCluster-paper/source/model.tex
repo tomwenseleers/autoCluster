@@ -1,0 +1,70 @@
+\section{Introduction and Unification with Generalised Matrix Factorisation}
+\label{sec:intro}
+
+Clustering is among the most ubiquitous exploratory tools in computational biology, clinical medicine, microbiome analysis, chemometrics, and ecology. Yet in practice, cluster analysis suffers from acute methodological fragmentation and two pervasive statistical pathologies:
+\begin{enumerate}
+  \item \textbf{Distribution mismatch and ad-hoc preprocessing.} Single-cell RNA-seq counts exhibit severe technical dropout zeros, overdispersion, and variable library sizes—yet standard pipelines routinely apply $\log(1 + \mathrm{CPM})$ heuristics followed by Euclidean $k$-means. Microbiome taxon counts are overdispersed compositions on the simplex, yet analysts add arbitrary pseudocounts before CLR transformation. Clinical cohorts mix continuous biomarkers, left-censored assays below limit of detection (LOD), binary comorbidities, ordinal severity scores, counts, and missing values (\code{NA}), forcing practitioners into heuristic Gower distances or mean imputation that distort cluster geometry.
+  \item \textbf{Unreliable $K$ selection and post-clustering double-dipping.} Choosing the number of clusters $K$ via elbow plots or hard-$k$-means BIC fails mathematically (Section~\ref{sec:pathology}), while testing features for differential expression across clusters learned on the \emph{same} dataset induces catastrophic Type~I error inflation even under a pure homogeneous null ($K^\star = 1$; \citealp{gao2024,neufeld2024}).
+\end{enumerate}
+
+This paper introduces \auto\ (\code{gcluster()} / \code{auto\_cluster()}), the fifth pillar of the unified \pkg{auto}-suite alongside \pkg{autoGMF}, \pkg{autoGTF}, \pkg{autoGRRR}, and \pkg{autoSelect} \citep{wenseleers2026gmf,wenseleers2026gtf,wenseleers2026grrr,wenseleers2026select}. As illustrated in Figure~\ref{fig:unification} and Table~\ref{tab:rosetta}, \auto\ unifies thirteen exponential-family, zero-inflated, compositional, robust, censored, and ordinal clustering models—plus heterogeneous mixed-type tables, high-dimensional group-$L_0$ feature-selecting clustering, Latent Block Model co-clustering (\code{gbicluster()}), and agglomerative Bregman/Ward channel pre-clustering (\code{glmCluster()} / \code{glmAggregate()} / \code{glmDist()})—inside one OpenMP-parallelised C++17 engine, paired with exact finite-sample Universal Inference (\citealp{wasserman2020}) and exact count thinning / data fission.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{diag_unification}}
+  \caption{\textbf{Unified clustering framework in \auto.} Thirteen noise families—including ZIP/ZINB for scRNA-seq, Dirichlet-Multinomial for microbiome, Tobit/Ordinal/Student-$t$ for mixed-type clinical tables—plus high-dimensional group-$L_0$ feature selection, Latent Block Model co-clustering, and drop-in Bregman channel aggregation share one OpenMP C++17 engine and exact finite-sample universal / count-thinning inference.}
+  \label{fig:unification}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Cross-disciplinary Rosetta Stone for \auto.} Translating clustering concepts between bioinformatics/biostatistics/ecology and applied mathematics/machine learning.}
+\label{tab:rosetta}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{\auto\ Concept} & \textbf{Bioinformatics / Medicine / Ecology} & \textbf{Applied Math / ML / Signal Processing} \\
+\midrule
+Hard clustering (\code{mode="hard"}) & $k$-means, Bregman $k$-centres, channel grouping & Rank-$K$ GMF with one-hot rows $u_i \in \{e_1,\dots,e_K\}$ \\
+Mixture EM (\code{mode="mixture"}) & Cell types, patient endotypes, enterotypes & Marginalised log-sum-exp latent-class factorisation \\
+\code{cluster\_zinb()} / \code{zip()} & scRNA-seq dropout + NB2 overdispersion & Zero-inflated nested EM mixture \\
+\code{cluster\_dm()} & Pseudocount-free microbiome enterotypes & Overdispersed Dirichlet-Multinomial simplex mixture \\
+\code{cluster\_tobit()} / \code{student\_t()} & Below-LOD assays; heavy outlier assays & Left-censored inverse-Mills EM; scale-mixture $t$-EM \\
+\code{sparse = TRUE} & Marker gene discovery during clustering & Group-$L_0$ Kraft-coded contrast sparsity on $V$ \\
+\code{gbicluster()} & Ecological site $\times$ species guilds & Latent Block Model (2-way discrete Tucker) \\
+\code{validate\_K()} & Testing whether clusters truly exist & Split-sample universal LRT e-value ($K_1$ vs $K_0$) \\
+\code{confirm\_thinning\_clusters()} & Double-dipping-free scRNA-seq DE testing & Exact binomial Poisson count splitting \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Clustering as Constrained Factorisation and the Null-Splitting Pathology}
+\label{sec:model}
+
+\subsection{From Constrained GMF to Marginalised Exponential-Family Mixtures}
+
+Let $Y \in (\R \cup \{\mathrm{NA}\})^{n \times p}$ be a data table with observed entry sets $\Omega_i = \{j : Y_{ij} \text{ is observed}\}$, optional offsets $O_{ij}$ (e.g.\ log cell library size), and observation weights $w_{ij} \ge 0$. In Udell et al.'s Generalized Low Rank Model (GLRM) perspective \citep{udell2016}, hard Bregman clustering is simply a rank-$K$ generalised matrix factorisation $\eta = O + U V^\top$ whose row matrix $U \in \{0, 1\}^{n \times K}$ is constrained to have exactly one $1$ per row ($u_i \in \{e_1, \dots, e_K\}$), so each observation $i$ inherits centroid $\theta_{\cdot, z_i}$ from its assigned cluster $z_i \in \{1,\dots,K\}$ \citep{banerjee2005}.
+
+\subsection{Why Hard-Clustering BIC Over-Splits—and Why Marginalised Mixtures Fix It}
+\label{sec:pathology}
+
+A critical mathematical subtlety prevents copying continuous-rank matrix factorisation penalties verbatim into hard clustering. Under a \emph{single} homogeneous isotropic Gaussian cluster ($K^\star = 1$, $Y_{ij} \sim \mathcal{N}(0, \phi)$), cutting the data in half along the leading sample principal axis reduces the hard $k$-means residual sum of squares by $\Delta D_{\text{hard}} / \phi \approx \frac{2}{\pi} (\sqrt{n} + \sqrt{p})^2$ (Theorem~\ref{thm:nullsplit} in Appendix~\ref{app:nullsplit}). Because this null deviance drop grows \emph{linearly in $n$}, naive AIC or BIC applied to hard $k$-means always diverges to $K \to \infty$ unless a full $O(n \log K)$ discrete partition penalty is imposed.
+
+By contrast, \auto\ defaults to the \textbf{marginalised mixture log-likelihood} (\code{mode = "mixture"}), integrating out the latent assignment $z_i \sim \mathrm{Cat}(\pi)$:
+\begin{equation}
+  \ell_{\mathrm{mix}}(K; \pi, \Theta) \;=\; \sum_{i=1}^n \log\!\left(\sum_{k=1}^K \pi_k \prod_{j \in \Omega_i} p_j\big(Y_{ij} \mid \theta_{jk}, O_{ij}, w_{ij}\big)\right),
+  \label{eq:mixll}
+\end{equation}
+or, for row-level compositional counts (\code{cluster\_dm()}), replacing the product over $j$ with the exact Dirichlet-Multinomial probability $P_{\mathrm{DM}}(Y_{i,\Omega_i} \mid \alpha_k)$. Because two overlapping mixture components cannot slice a unimodal Gaussian ball with a hard wall without inflating marginal variance, the null likelihood-ratio statistic remains stochastically bounded ($O_p(p)$ rather than $O_p(n)$), restoring consistent automatic $K$ selection via ICL \citep{biernacki2000} and BIC while still returning both soft responsibilities $\gamma_{ik} = \Prob(z_i = k \mid Y_i)$ and hard MAP cluster labels $\widehat z_i = \arg\max_k \gamma_{ik}$.
+
+\subsection{Thirteen Harmonised Noise Families and Mixed-Type Data Tables}
+\label{sec:families}
+
+All thirteen families share one C++17 dispatch header (\code{src/cluster\_families.h}) and support native missing values (\code{NA}) by summing log-densities strictly over observed columns $\Omega_i$:
+\begin{itemize}
+  \item \textbf{Continuous \& outlier-robust:} Gaussian (\code{cov\_type = "shared" | "diagonal" | "spherical"}), heavy-tailed \code{cluster\_student\_t(df = 4)} via exact scale-mixture EM weights $u_{ijk} = (\nu + 1)/(\nu + r_{ijk}^2 / \sigma^2_{jk})$, and left-censored \code{cluster\_tobit(lod)} via exact inverse-Mills-ratio conditional expectation and variance imputation.
+  \item \textbf{Count \& zero-inflated omics:} Poisson, Negative Binomial NB2 (\code{cluster\_nb()}, fixed or auto $\theta$), \textbf{Zero-Inflated Poisson} (\code{cluster\_zip()}), and \textbf{Zero-Inflated Negative Binomial} (\code{cluster\_zinb()}) via exact nested structural-zero EM ($\tau_{ijk} = \Prob(\text{structural zero} \mid Y_{ij} = 0, z_i = k)$) with cell-level library-size offsets $O_i$.
+  \item \textbf{Overdispersed compositional counts:} \textbf{Dirichlet-Multinomial} (\code{cluster\_dm()}) modelling raw microbiome/compositional counts directly on the simplex without pseudocounts, optimised via Minka's $O(p)$ provably monotone fixed-point M-step \citep{minka2000,holmes2012}.
+  \item \textbf{Discrete, positive, & mixed-type tables:} Binomial/Bernoulli (latent class analysis), Gamma, inverse Gaussian, categorical (\code{cluster\_multinom()}), and ordinal cumulative logit (\code{cluster\_ordinal()}). Supplying a \code{list()} of per-column families—or simply passing a heterogeneous \code{data.frame} with \code{family = "auto"}—clusters mixed-type tables on a single commensurable log-likelihood scale without ad-hoc feature scaling.
+\end{itemize}

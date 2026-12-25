@@ -1,0 +1,60 @@
+---
+title: "Single-Cell ZINB, Microbiome Dirichlet-Multinomial, Mixed-Type Clinical Data & Ecology"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Single-Cell ZINB, Microbiome Dirichlet-Multinomial, Mixed-Type Clinical Data & Ecology}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.4, dpi = 150)
+```
+
+## 1. Single-Cell RNA-seq Clustering with Zero-Inflated Negative Binomial (`cluster_zinb()`)
+
+Single-cell RNA-seq count tables combine NB2 overdispersion, varying cell library sizes (`offset`), and technical dropout zeros. `cluster_zinb()` models all three natively via exact nested structural-zero EM while `sparse = TRUE` isolates cluster-defining marker genes:
+
+```{r zinb}
+library(autoCluster)
+
+sc <- sim_cluster(n = 240, p = 60, K = 3, s = 20, family = "zinb",
+                  sep = 1.9, theta = 2.0, dropout = 0.35, seed = 10)
+fit_zinb <- gcluster(sc$Y, K_max = 5, family = cluster_zinb(), offset = sc$offset,
+                     sparse = TRUE, ic = "icl", ncores = 2)
+fit_zinb
+table(Predicted = fit_zinb$cluster, True = sc$cluster)
+```
+
+## 2. Pseudocount-Free Microbiome Clustering (`cluster_dm()`)
+
+Microbiome count profiles exhibit strong compositional overdispersion. `cluster_dm()` fits exact Dirichlet-Multinomial mixtures on raw counts via Minka's $O(p)$ monotone fixed-point EM without adding arbitrary pseudocounts:
+
+```{r dm}
+dm <- sim_cluster(n = 210, p = 35, K = 3, family = "dm", sep = 1.8, seed = 4)
+fit_dm <- gcluster(dm$Y, K_max = 5, family = cluster_dm(), ic = "icl", ncores = 2)
+fit_dm
+table(Predicted = fit_dm$cluster, True = dm$cluster)
+```
+
+## 3. Mixed-Type Medical Patient Phenotyping (with `NA`s & Limit-of-Detection Censoring)
+
+Clinical cohorts combine continuous markers, left-censored assays below limit of detection (`cluster_tobit(lod = 0)`), binary comorbidities, ordered severity scales (`cluster_ordinal()`), and count visits alongside missing entries (`NA`). Passing a per-column family list aligns every modality onto a single log-likelihood scale:
+
+```{r mixed}
+mx <- sim_mixed_cluster(n = 300, K = 3, na_frac = 0.12, seed = 5)
+fit_mx <- gcluster(mx$data, K_max = 5, family = mx$families, ic = "icl", ncores = 2)
+fit_mx
+table(Predicted = fit_mx$cluster, True = mx$cluster)
+```
+
+## 4. Ecological Co-Clustering (`gbicluster()` on `vegan::mite`)
+
+`gbicluster()` jointly clusters ecological sites and species guilds via a Latent Block Model with automatic $(K_r, K_c)$ selection:
+
+```{r mite, eval = requireNamespace("vegan", quietly = TRUE)}
+data(mite, mite.env, package = "vegan")
+fb <- gbicluster(as.matrix(mite), Kr = 2:4, Kc = 2:4, family = cluster_nb(theta = 2), ncores = 2)
+cat(sprintf("Selected %d site blocks x %d species guilds (Water R2 = %.3f)\n",
+            fb$Kr, fb$Kc, summary(lm(mite.env$WatrCont ~ factor(fb$row_cluster)))$r.squared))
+```

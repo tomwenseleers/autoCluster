@@ -1,0 +1,8 @@
+bibentry(
+  bibtype = "Manual",
+  title   = "autoCluster: Unified Exponential-Family Mixture, Bregman, Feature-Sparse, and Co-Clustering with Automatic K Selection and Universal Inference",
+  author  = person("Tom", "Wenseleers"),
+  year    = "2026",
+  note    = paste("R package version", meta$Version),
+  url     = "https://tomwenseleers.github.io/autoCluster/"
+)

@@ -1,0 +1,51 @@
+\section{The Hard-Clustering Null-Splitting Pathology}
+\label{app:nullsplit}
+
+\begin{theorem}[Linear-in-$n$ Null Deviance Drop of Hard $k$-Means]
+\label{thm:nullsplit}
+Let $Y_1, \dots, Y_n \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0, \phi I_p)$ ($K^\star = 1$). Splitting the sample into two hard clusters $C_+ = \{i : u^\top Y_i \ge 0\}$ and $C_- = \{i : u^\top Y_i < 0\}$ along any fixed unit direction $u \in \mathbb{S}^{p-1}$ yields a scaled deviance reduction
+\[
+  \frac{\Delta D_{\mathrm{hard}}(u)}{\phi} \;=\; \frac{1}{\phi}\left(\sum_{i=1}^n \|Y_i - \bar Y\|_2^2 - \sum_{i \in C_+} \|Y_i - \bar Y_+\|_2^2 - \sum_{i \in C_-} \|Y_i - \bar Y_-\|_2^2\right)
+  \;\xrightarrow{\;p\;}\; \frac{2}{\pi}\, n \quad \text{as } n \to \infty.
+\]
+Maximising over $u \in \mathbb{S}^{p-1}$ in the proportional regime $p / n \to \gamma > 0$ yields $\sup_{\|u\|=1} \Delta D_{\mathrm{hard}}(u)/\phi \ge \frac{2}{\pi}\big(\sqrt{n} + \sqrt{p}\big)^2 (1 + o_p(1))$. Consequently, any hard-clustering criterion penalising $K=2$ vs.\ $K=1$ by $o(n)$ (such as AIC $2p$ or BIC $p\log n$) rejects $K^\star = 1$ with probability approaching $1$.
+\end{theorem}
+
+\begin{proof}
+Projecting onto $u$, let $Z_i = u^\top Y_i / \sqrt{\phi} \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0, 1)$. By the law of large numbers, $|C_+|/n \to 1/2$, $\bar Z_+ = \frac{1}{|C_+|}\sum_{Z_i \ge 0} Z_i \to \E[Z \mid Z \ge 0] = \sqrt{2/\pi}$, and $\bar Z_- \to -\sqrt{2/\pi}$. Since the orthogonal complement $(I - uu^\top)Y_i$ is independent of $Z_i$, its between-group sum of squares is $O_p(p)$, while along $u$ the between-group sum of squares is $|C_+|\bar Z_+^2 + |C_-|\bar Z_-^2 = \frac{2}{\pi} n (1 + o_p(1))$. Choosing $u$ to be the leading right singular vector of $Y$ scales the variance along $u$ by the Marchenko--Pastur upper edge $(1 + \sqrt{p/n})^2$, multiplying the split energy accordingly.
+\end{proof}
+
+\section{Monotone EM Updates for ZIP, ZINB, Student-\texorpdfstring{$t$}{t}, Tobit, and Dirichlet-Multinomial}
+\label{app:em}
+
+\begin{proposition}[Strict EM Monotonicity Across Extended Families]
+\label{prop:em_monotone}
+In \code{mixture\_em\_cpp}, each M-step strictly increases (or preserves) the exact observed-data marginal mixture log-likelihood \eqref{eq:mixll}:
+\begin{enumerate}
+  \item \textbf{ZIP / ZINB:} Introducing structural-zero indicators $S_{ij} \in \{0, 1\}$ with posterior $\tau_{ijk} = \Prob(S_{ij}=1 \mid Y_{ij}=0, z_i=k)$ yields the exact complete-data $Q$-function decomposing additively into a Binomial log-likelihood for $\pi_{0,jk}$ and an exposure-weighted Poisson/NB2 log-likelihood with weights $\gamma_{ik}(1 - \tau_{ijk})$.
+  \item \textbf{Student-$t$ ($\nu > 1.5$):} Representing $Y_{ij} \mid u_{ijk} \sim \mathcal{N}(\mu_{jk}, \sigma^2_{jk}/u_{ijk})$ with $u_{ijk} \sim \mathrm{Gamma}(\nu/2, \nu/2)$ yields exact posterior precision weights $\widehat u_{ijk} = (\nu + 1)/(\nu + r_{ijk}^2/\sigma^2_{jk})$ and closed-form weighted Gaussian M-steps.
+  \item \textbf{Tobit Left-Censored Gaussian:} Imputing censored cells $Y_{ij} \le \mathrm{lod}_j$ via exact truncated-normal moments $\tilde y_{ijk} = \mu_{jk} - \sigma_{jk} m(z)$ and $\widetilde{y^2}_{ijk} = \tilde y_{ijk}^2 + \sigma_{jk}^2(1 - z m(z) - m(z)^2)$, where $m(z) = \phi(z)/\Phi(z)$ and $z = (\mathrm{lod}_j - \mu_{jk})/\sigma_{jk}$, maximises the exact observed-data censored likelihood.
+  \item \textbf{Dirichlet-Multinomial (Minka Fixed-Point):} By convexity of $\eta \mapsto \log\Gamma(y + e^\eta) - \log\Gamma(e^\eta)$ and concavity of $A \mapsto \log\Gamma(N + A) - \log\Gamma(A)$, the multiplicative update
+  \[
+    \alpha_{jk}^{\mathrm{new}} \;=\; \alpha_{jk} \frac{\sum_{i=1}^n \gamma_{ik}\big[\psi(Y_{ij} + \alpha_{jk}) - \psi(\alpha_{jk})\big]}{\sum_{i=1}^n \gamma_{ik}\big[\psi(N_i + A_k) - \psi(A_k)\big]}
+  \]
+  maximises a tight global lower bound on the exact DM $Q$-function in $O(p)$ time per cluster, guaranteeing monotone ascent of $\ell_{\mathrm{mix}}$ \citep{minka2000}.
+\end{enumerate}
+\end{proposition}
+
+\section{Exact Finite-Sample Validity of Universal \texorpdfstring{$K$}{K}-Testing and Count Thinning}
+\label{app:inference}
+
+\begin{theorem}[Exact Validity of \code{validate\_K()}, \code{validate\_cluster\_features()}, and \code{confirm\_thinning\_clusters()}]
+\label{thm:univ_K}
+Let $\widehat\theta_{K_1, \mathrm{tr}}$ be fitted on training data independent of $Y_{\mathrm{val}}$.
+\begin{enumerate}
+  \item Under $H_0: \theta^\star \in \mathcal{M}_{K_0}$, the universal e-value $E_{K_1/K_0} = L_{\mathrm{val}}(\widehat\theta_{K_1,\mathrm{tr}}) / \sup_{\theta \in \mathcal{M}_{K_0}} L_{\mathrm{val}}(\theta)$ satisfies $\E_{\theta^\star}[E_{K_1/K_0}] \le 1$, so $\Prob_{\theta^\star}(E_{K_1/K_0} \ge 1/\alpha) \le \alpha$ in exact finite samples regardless of label switching, boundary weights, missing values, or model dimensionality.
+  \item For any feature $j$ with identical distribution across clusters under $H_{0,j}$, replacing only column $j$ in the frozen model by its validation $K = 1$ MLE yields $\E_{H_{0,j}}[E_j] \le 1$; hence weighted e-Bonferroni controls exact FWER $\le \alpha$ and weighted e-BH controls exact FDR $\le \alpha$ under arbitrary feature correlation \citep{wang2022ebh}.
+  \item For independent Poisson counts $Y_{ij} \sim \mathrm{Poisson}(\mu_{ij})$, binomial thinning $Y_{\mathrm{tr}} \sim \mathrm{Binomial}(Y, \rho)$ and $Y_{\mathrm{val}} = Y - Y_{\mathrm{tr}}$ are strictly independent Poisson matrices with exact mean ratio $(1-\rho)/\rho$, so (1)--(2) apply verbatim to single-matrix \code{confirm\_thinning\_clusters()} (and analogously for Gaussian \code{cluster\_fission()}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Immediate from Markov's inequality and $\sup_{\theta \in \Theta_0} L_{\mathrm{val}}(\theta) \ge L_{\mathrm{val}}(\theta^\star)$ pointwise, yielding $\E_{\theta^\star}[L_{\mathrm{val}}(\widehat\theta_{\mathrm{tr}})/\sup_{\theta\in\Theta_0} L_{\mathrm{val}}(\theta)] \le \int p_{\mathrm{val}}(y; \widehat\theta_{\mathrm{tr}})\,dy = 1$ \citep{wasserman2020}, combined with standard Poisson thinning independence \citep{neufeld2024} and Gaussian fission orthogonality \citep{leiner2023}.
+\end{proof}

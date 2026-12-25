@@ -1,0 +1,88 @@
+\documentclass[twoside,11pt]{article}
+
+\usepackage[preprint]{jmlr2e}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\definecolor{ink}{HTML}{1B2A4A}
+\definecolor{tealink}{HTML}{0E7490}
+\definecolor{indigoink}{HTML}{3730A3}
+\definecolor{coralink}{HTML}{C2410C}
+\definecolor{greenink}{HTML}{15803D}
+\definecolor{amberink}{HTML}{B45309}
+\definecolor{slateink}{HTML}{475569}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=tealink,
+  citecolor=indigoink,
+  urlcolor=tealink
+}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pkg}[1]{\textsf{#1}}
+\newcommand{\auto}{\pkg{autoCluster}}
+\newcommand{\fig}[2][0.96]{\includegraphics[width=#1\linewidth]{figures/#2}}
+
+\newenvironment{algbox}[2]{%
+  \par\medskip\noindent
+  \begin{center}
+  \begin{minipage}{0.97\linewidth}
+  \hrule height 1pt\smallskip
+  \noindent\textbf{Algorithm #1:\; #2}\par\smallskip\hrule height 0.4pt\smallskip
+  \small
+}{%
+  \smallskip\hrule height 1pt
+  \end{minipage}
+  \end{center}\medskip
+}
+
+\ShortHeadings{Unified Exponential-Family, Mixed-Type, and Feature-Sparse Clustering}{Wenseleers}
+\firstpageno{1}
+
+\begin{document}
+
+\title{A Unified Framework for Exponential-Family Mixture, Bregman, Feature-Sparse, and Co-Clustering with Automatic $K$ Selection and Universal Inference}
+
+\author{\name Tom Wenseleers \email tom.wenseleers@kuleuven.be \\
+        \addr Laboratory of Socioecology and Social Evolution, Department of Biology\\
+        KU Leuven, Naamsestraat 59, 3000 Leuven, Belgium}
+
+\editor{Draft Preprint}
+
+\maketitle
+
+\begin{abstract}%
+Clustering across modern bioinformatics, clinical phenotyping, microbiome genomics, chemometrics, and ecology remains fragmented across incompatible ad-hoc tools: $k$-means on log-transformed counts, separate Dirichlet-Multinomial wrappers for microbiome profiles, heuristic Gower distances for mixed-type medical tables, fragile post-clustering differential-expression tests that suffer severe double-dipping inflation, and bespoke agglomerative channel pre-clusterers. We show how all of these clustering paradigms unify cleanly as structurally constrained generalised matrix factorisations—while identifying and resolving the fundamental null-splitting pathology ($\frac{2}{\pi}n$ variance inflation) that causes naive hard-clustering information criteria to over-split homogeneous populations. Implemented in the lean, OpenMP-parallelised R/C++17 package \auto\ (\code{gcluster()} / \code{auto\_cluster()}), our framework spans thirteen statistical noise families—Gaussian (diagonal, shared, spherical), outlier-robust Student-$t$, Poisson, binomial/Bernoulli, Negative Binomial (NB2), Gamma, inverse Gaussian, Zero-Inflated Poisson (ZIP), Zero-Inflated Negative Binomial (ZINB), overdispersed Dirichlet-Multinomial (DM), categorical/multinomial, ordinal cumulative logit, and left-censored Tobit Gaussian—either homogeneously or combined column-by-column in heterogeneous mixed-type tables, with native missing values (\code{NA}), sparse inputs, offsets, observation weights, high-dimensional group-$L_0$ feature selection (\code{sparse = TRUE}), Latent Block Model co-clustering (\code{gbicluster()}), and drop-in agglomerative Bregman/Ward channel aggregation (\code{glmCluster()} / \code{glmAggregate()} / \code{glmDist()}). Automatic $K$ selection is paired with exact finite-sample Universal Inference for testing the number of clusters (\code{validate\_K()}), split-sample universal feature confirmation (\code{validate\_cluster\_features()}), exact Poisson count thinning (\code{confirm\_thinning\_clusters()}), and Gaussian data fission (\code{cluster\_fission()}), completely eliminating post-clustering double-dipping. Applications to single-cell RNA-seq (ZINB), microbiome (Dirichlet-Multinomial), mixed-type clinical phenotyping with limits of detection, high-dimensional gene panels, real ecology (\code{vegan::mite}), evolutionary morphology (\code{ape::carnivora}), and GC/MS channel pre-clustering demonstrate the accuracy, scalability, and rigorous calibration of \auto.
+\end{abstract}
+
+\begin{keywords}
+exponential-family mixture models, zero-inflated negative binomial, Dirichlet-Multinomial clustering, mixed-type clustering, Bregman clustering, sparse clustering, universal inference, Poisson count thinning
+\end{keywords}
+
+\input{model}
+\input{algorithm}
+\input{inference}
+\input{experiments}
+\input{discussion}
+
+\acks{The author thanks colleagues in bioinformatics and chemometrics for feedback on single-cell dropout modelling, microbiome compositional clustering, and GC/MS channel pre-clustering in \pkg{logconNMF}.}
+
+\bibliography{references}
+
+\appendix
+\input{theory}
+
+\end{document}

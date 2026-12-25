@@ -1,0 +1,4 @@
+"method","seconds","K_hat","K_true","ARI"
+"autoCluster Dirichlet-Multinomial",2.66,4,4,1
+"autoCluster Poisson + log(depth)",0.42,6,4,0.8449
+"CLR + k-means (pseudocount, oracle K)",0.02,4,4,1

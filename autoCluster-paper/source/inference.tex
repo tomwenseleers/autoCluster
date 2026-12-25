@@ -1,0 +1,40 @@
+\section{Exact Finite-Sample Post-Clustering Inference}
+\label{sec:inference}
+
+Standard hypothesis testing breaks down at two critical steps of cluster analysis:
+\begin{enumerate}
+  \item \textbf{Testing the number of clusters $K$:} Comparing a $K_1$-component mixture against a $K_0$-component null ($K_1 > K_0$) violates classical Wilks' chi-square asymptotics due to boundary mixing weights ($\pi_k = 0$), label switching, and singular Fisher information.
+  \item \textbf{Post-clustering differential expression ("double-dipping"):} Clustering observations into $\widehat K$ groups and then running two-sample $t$-tests or Wilcoxon tests between those groups on the \emph{same} data produces massive false-positive rates—often $>90\%$ FWER even when the data are pure i.i.d.\ noise ($K^\star = 1$; \citealp{gao2024})!
+\end{enumerate}
+
+\auto\ resolves both problems in exact finite samples through four harmonised inference tools sharing a uniform \code{control = "FWER" | "FDR"} interface (Table~\ref{tab:inference}):
+
+\begin{itemize}
+  \item \textbf{Universal Inference for $K$ (\code{validate\_K()}):} Given a model $\widehat\theta_{K_1,\mathrm{tr}}$ trained on independent data and validation data $Y_{\mathrm{val}}$, \code{validate\_K(fit\_tr, Y\_val, K0)} computes the exact split-sample universal likelihood-ratio e-value \citep{wasserman2020}:
+  \begin{equation}
+    E_{K_1 / K_0} \;=\; \frac{L_{\mathrm{val}}(\widehat\theta_{K_1,\mathrm{tr}})}{\sup_{\theta \in \mathcal{M}_{K_0}} L_{\mathrm{val}}(\theta)},
+    \label{eq:valK}
+  \end{equation}
+  rejecting $H_0: K \le K_0$ when $E_{K_1/K_0} \ge 1/\alpha$. Because $\E_{H_0}[E_{K_1/K_0}] \le 1$ in exact finite samples without any regularity assumptions (Theorem~\ref{thm:univ_K} in Appendix~\ref{app:inference}), \code{validate\_K()} works identically across Gaussian, Student-$t$, ZIP, ZINB, Dirichlet-Multinomial, and mixed-type tables with \code{NA}s.
+  \item \textbf{Split-Sample Universal Feature Confirmation (\code{validate\_cluster\_features()}):} For each feature $j$, replaces only column $j$'s cluster parameters in the frozen training model by its $K = 1$ validation MLE while holding all other columns frozen, producing an exact composite-null e-value $E_j$ for $H_{0,j}: \theta_{j1} = \dots = \theta_{jK}$ with finite-sample FWER (weighted e-Bonferroni) and FDR (weighted e-BH; \citealp{wang2022ebh}) control under arbitrary inter-feature dependence.
+  \item \textbf{Single-Matrix Poisson Count Thinning (\code{confirm\_thinning\_clusters()}):} When no separate validation cohort exists (e.g.\ a single scRNA-seq count matrix), binomial thinning draws $Y_{\mathrm{tr}} \sim \mathrm{Binomial}(Y, \rho)$ and holds out the strictly independent complement $Y_{\mathrm{val}} = Y - Y_{\mathrm{tr}}$ on the \emph{same} $n$ cells \citep{neufeld2024}, clustering $Y_{\mathrm{tr}}$ and running exact universal validation of both $K$ and differentially expressed marker genes on $Y_{\mathrm{val}}$ with exact offset rescaling.
+  \item \textbf{Single-Matrix Gaussian Data Fission (\code{cluster\_fission()}):} For a single continuous Gaussian matrix with known variance $\phi$, splits $Y_{\mathrm{tr}} = Y + \gamma Z$ and $Y_{\mathrm{val}} = Y - \gamma^{-1} Z$ \citep{leiner2023}, clustering $Y_{\mathrm{tr}}$ and confirming both $K$ and differentiating features on the independent copy $Y_{\mathrm{val}}$.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Post-clustering inference suite in \auto.} All four engines provide exact finite-sample error guarantees without regularity assumptions or double-dipping inflation.}
+\label{tab:inference}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Function} & \textbf{Null Tested} & \textbf{Guarantee} & \textbf{Valid Regimes} \\
+\midrule
+\code{validate\_K()} & $H_0: K \le K_0$ & Exact finite-sample Type~I $\le \alpha$ & Any family (ZINB, DM, mixed, \code{NA}); sample split \\
+\code{validate\_cluster\_features()} & $H_{0,j}: \theta_{j1}=\dots=\theta_{jK}$ & Exact FWER / FDR (e-Bonf. / e-BH) & Any column-factorised family; sample split \\
+\code{confirm\_thinning\_clusters()} & Both $K$ and per-gene DE & Exact finite-sample FWER / FDR & Single Poisson count matrix (scRNA-seq, counts) \\
+\code{cluster\_fission()} & Both $K$ and per-feature diff. & Exact finite-sample FWER / FDR & Single Gaussian matrix with known variance $\phi$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

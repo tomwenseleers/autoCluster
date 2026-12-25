@@ -1,0 +1,7 @@
+/* Ensure plain <pre> blocks have high-contrast light text on github-dark */
+pre {
+  color: #e1e4e8;
+}
+pre code {
+  color: #e1e4e8;
+}

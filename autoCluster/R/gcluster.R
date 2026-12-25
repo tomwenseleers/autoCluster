@@ -1,0 +1,365 @@
+# Fast deterministic/seeded k-means++ initialisation on transformed working matrix
+.init_kmeanspp <- function(Y_work, K, seed = 1L) {
+  n <- nrow(Y_work)
+  if (K == 1L) return(matrix(1.0, n, 1L))
+  set.seed(seed)
+  # Replace any NAs with column medians for initial seeding only
+  Z <- Y_work
+  for (j in seq_len(ncol(Z))) {
+    na_j <- !is.finite(Z[, j])
+    if (any(na_j)) {
+      med <- stats::median(Z[!na_j, j])
+      Z[na_j, j] <- if (is.finite(med)) med else 0.0
+    }
+  }
+  # Column-scale so mixed scales do not dominate seeding
+  sds <- apply(Z, 2L, stats::sd)
+  sds[!is.finite(sds) | sds < 1e-8] <- 1.0
+  Z <- sweep(Z, 2L, sds, "/")
+  centers <- matrix(0, K, ncol(Z))
+  idx1 <- sample.int(n, 1L)
+  centers[1L, ] <- Z[idx1, ]
+  d2 <- rowSums((sweep(Z, 2L, centers[1L, ], "-"))^2)
+  for (k in 2L:K) {
+    probs <- pmax(0, d2)
+    s <- sum(probs)
+    idx <- if (is.finite(s) && s > 1e-12) sample.int(n, 1L, prob = probs / s) else sample.int(n, 1L)
+    centers[k, ] <- Z[idx, ]
+    d2_new <- rowSums((sweep(Z, 2L, centers[k, ], "-"))^2)
+    d2 <- pmin(d2, d2_new)
+  }
+  # Assign soft responsibilities with temperature
+  D_mat <- matrix(0, n, K)
+  for (k in seq_len(K)) D_mat[, k] <- rowSums((sweep(Z, 2L, centers[k, ], "-"))^2)
+  scale_t <- max(1e-6, stats::median(D_mat) * 0.25)
+  L <- -D_mat / scale_t
+  L <- L - apply(L, 1L, max)
+  G <- exp(L)
+  G / rowSums(G)
+}
+
+# Effective parameter count for mixture IC scoring
+.count_params <- function(K, fid_vec, n_levels_vec, cov_type, active_feat, sparse_features) {
+  p <- length(fid_vec)
+  if (p > 0L && fid_vec[1L] == 9L) {
+    # Dirichlet-Multinomial: (K - 1) mixing weights + K * p concentration params
+    return((K - 1L) + K * p)
+  }
+  # Base null (K=1) parameters + extra (K-1) parameters ONLY for active features
+  act <- if (sparse_features && K > 1L) active_feat else rep(TRUE, p)
+  df <- (K - 1L)
+  n_cont_act <- 0L
+  for (j in seq_len(p)) {
+    fid <- fid_vec[j]
+    k_eff <- if (act[j]) K else 1L
+    if (fid %in% c(0L, 6L, 12L)) {
+      df <- df + k_eff # means
+      if (cov_type == 0L) df <- df + k_eff # diagonal per-cluster variances
+      else if (cov_type == 1L) df <- df + 1L # shared variance per feature
+      if (act[j]) n_cont_act <- n_cont_act + 1L
+    } else if (fid %in% c(7L, 8L)) {
+      df <- df + 2L * k_eff # mean + structural zero prob pi0
+    } else if (fid == 10L) {
+      df <- df + k_eff * max(1L, n_levels_vec[j] - 1L)
+    } else if (fid == 11L) {
+      df <- df + max(1L, n_levels_vec[j] - 1L) + max(0L, k_eff - 1L)
+    } else {
+      df <- df + k_eff
+    }
+  }
+  if (cov_type == 2L && any(fid_vec %in% c(0L, 6L, 12L))) df <- df + 1L
+  df
+}
+
+#' Unified Exponential-Family Mixture, Bregman, Feature-Sparse, and Mixed-Type Clustering
+#'
+#' Fits probabilistic exponential-family mixture models, hard Bregman
+#' clustering, high-dimensional group-\eqn{L_0} feature-selecting clustering,
+#' and mixed-type data table clustering with automatic selection of the number
+#' of clusters \eqn{K}.
+#'
+#' Supports Gaussian (diagonal, shared, or spherical variance), outlier-robust
+#' \code{\link{cluster_student_t}()}, Poisson, binomial/Bernoulli, Negative
+#' Binomial (\code{\link{cluster_nb}()}), Gamma, inverse Gaussian,
+#' Zero-Inflated Poisson (\code{\link{cluster_zip}()}), Zero-Inflated Negative
+#' Binomial (\code{\link{cluster_zinb}()}), overdispersed Dirichlet-Multinomial
+#' (\code{\link{cluster_dm}()}), categorical (\code{\link{cluster_multinom}()}),
+#' cumulative-logit ordinal (\code{\link{cluster_ordinal}()}), and left-censored
+#' Tobit Gaussian (\code{\link{cluster_tobit}()}) distributions—either as a
+#' homogeneous family across all columns or as a per-column \code{list()} for
+#' heterogeneous mixed-type tables—with native missing values (\code{NA}),
+#' sparse \code{dgCMatrix} inputs, offsets, and observation weights.
+#'
+#' @param Y Data table: numeric \code{matrix}, sparse \code{Matrix::dgCMatrix},
+#'   or mixed-type \code{data.frame} (with numeric, integer, binary, factor,
+#'   or ordered columns). Missing entries (\code{NA}) are handled natively by
+#'   marginalising each observation over its observed features.
+#' @param K Optional fixed positive integer number of clusters. Leave
+#'   \code{NULL} (default) to automatically select \eqn{K \in 1..K_{\max}} via
+#'   \code{ic}.
+#' @param K_max Maximum number of clusters considered during automatic selection
+#'   (default \code{8L}).
+#' @param family Single GLM/autoCluster family object or name, a length-\code{p}
+#'   list of column-specific families (mixed-type table), or \code{"auto"}
+#'   (automatically infers column families from a \code{data.frame}).
+#' @param mode \code{"mixture"} (default: marginalised log-sum-exp EM mixture)
+#'   or \code{"hard"} (hard Bregman / \eqn{k}-means assignments).
+#' @param ic Automatic \eqn{K} selection criterion: \code{"icl"} (Integrated
+#'   Completed Likelihood, default—penalises overlapping clusters),
+#'   \code{"bic"} (Bayesian Information Criterion with Kraft sparsity cost),
+#'   \code{"prediction"} (minimax AIC + Kraft feature-subset complexity), or
+#'   \code{"support"} (strict FWER-calibrated cluster & feature selection).
+#' @param sparse Logical; enable group-\eqn{L_0} feature selection on cluster
+#'   contrasts so uninformative noise variables share a common null distribution
+#'   across all clusters (ideal for high-dimensional omics, \eqn{p \gg n}).
+#' @param alpha Nominal FWER level in \code{(0, 1)} used for feature contrast
+#'   selection when \code{sparse = TRUE} and \code{ic = "support"} (default \code{0.05}).
+#' @param cov_type Variance structure for continuous (Gaussian / Student-t / Tobit)
+#'   features: \code{"shared"} (default, pooled variance across clusters per
+#'   feature—most stable in high dimensions), \code{"diagonal"} (cluster-specific
+#'   variances), or \code{"spherical"} (single shared variance).
+#' @param offset Optional numeric offset (scalar, length-\code{n} vector such
+#'   as log library size, or \code{n x p} matrix).
+#' @param weights Optional nonnegative observation/trial weights (scalar,
+#'   length-\code{n}, or \code{n x p} matrix).
+#' @param nstart Number of random \eqn{k}-means++ initialisations per candidate
+#'   \eqn{K} (default \code{4L}).
+#' @param max_iter Maximum EM iterations per start (default \code{100L}).
+#' @param tol Relative log-likelihood convergence tolerance (default \code{1e-6}).
+#' @param ncores Number of OpenMP threads.
+#' @param seed Random seed for reproducible initialisation.
+#' @param keep_data Logical; retain input matrix in fitted object for plotting
+#'   and diagnostics (default \code{TRUE} when \eqn{n \times p \le 5\times 10^5}).
+#' @return An object of class \code{"autoCluster"} containing \code{K},
+#'   \code{cluster}, \code{gamma}, \code{pi}, \code{mu}, \code{disp},
+#'   \code{pi0}, \code{alpha_dm}, \code{active_features}, \code{loglik},
+#'   \code{ic_table}, and model metadata.
+#' @aliases auto_cluster
+#' @export
+gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
+                     mode = c("mixture", "hard"),
+                     ic = c("icl", "bic", "prediction", "support"),
+                     sparse = FALSE, alpha = 0.05,
+                     cov_type = c("shared", "diagonal", "spherical"),
+                     offset = NULL, weights = NULL,
+                     nstart = 4L, max_iter = 100L, tol = 1e-6,
+                     ncores = NULL, seed = 1L, keep_data = NULL) {
+  t0 <- proc.time()[3L]
+  mode <- match.arg(mode)
+  ic <- match.arg(ic)
+  cov_type <- match.arg(cov_type)
+  ncores <- .check_ncores(ncores)
+
+  prep <- .prepare_cluster_input(Y, family)
+  Ym <- prep$Y
+  n <- nrow(Ym); p <- ncol(Ym)
+  fid_vec <- prep$fid_vec
+  cov_id <- match(cov_type, c("diagonal", "shared", "spherical")) - 1L
+  hard_mode <- (mode == "hard")
+
+  # Offsets and weights as matrices
+  Om <- if (is.null(offset)) matrix(0.0, 1L, 1L) else if (is.matrix(offset)) offset else
+    if (length(offset) == 1L) matrix(as.numeric(offset), 1L, 1L) else matrix(as.numeric(offset), n, 1L)
+  storage.mode(Om) <- "double"
+  Wm <- if (is.null(weights)) matrix(1.0, 1L, 1L) else if (is.matrix(weights)) weights else
+    if (length(weights) == 1L) matrix(as.numeric(weights), 1L, 1L) else matrix(as.numeric(weights), n, 1L)
+  storage.mode(Wm) <- "double"
+
+  # Working transform for k-means++ seeding (log1p for count/DM/positive data)
+  Y_seed <- Ym
+  for (j in seq_len(p)) {
+    if (fid_vec[j] %in% c(1L, 3L, 4L, 5L, 7L, 8L, 9L)) {
+      v <- Ym[, j]
+      off_j <- if (nrow(Om) == n && ncol(Om) == p) Om[, j] else if (nrow(Om) == n) Om[, 1L] else Om[1L, 1L]
+      Y_seed[, j] <- log1p(pmax(0, v) / exp(pmax(-15, pmin(15, off_j))))
+    }
+  }
+  if (all(fid_vec == 9L)) {
+    # Compositional CLR-like seeding for Dirichlet-Multinomial
+    Y_pos <- pmax(Ym, 0)
+    rs <- pmax(1, rowSums(Y_pos, na.rm = TRUE))
+    Y_seed <- log1p(1000 * sweep(Y_pos, 1L, rs, "/"))
+  }
+
+  Ks <- if (!is.null(K)) as.integer(K) else seq_len(min(as.integer(K_max), max(1L, n - 1L)))
+  n_obs_tot <- sum(is.finite(Ym))
+
+  fit_one_K <- function(k_cand) {
+    # Feature contrast threshold for group-L0 sparse clustering
+    df_per_feat <- vapply(seq_len(p), function(j) {
+      fid <- fid_vec[j]
+      if (fid == 10L) max(1L, prep$n_levels_vec[j] - 1L) * max(1L, k_cand - 1L)
+      else if (fid %in% c(7L, 8L)) 2L * max(1L, k_cand - 1L)
+      else if (fid %in% c(0L, 6L, 12L) && cov_id == 0L) 2L * max(1L, k_cand - 1L)
+      else max(1L, k_cand - 1L)
+    }, 0L)
+    feat_price <- if (!sparse || k_cand == 1L) {
+      rep(0.0, p)
+    } else if (ic == "support") {
+      stats::qchisq(alpha / max(1L, p), df = df_per_feat, lower.tail = FALSE)
+    } else if (ic == "prediction") {
+      2.0 * df_per_feat + 2.0 * log(max(2.0, p))
+    } else {
+      # BIC / ICL + Kraft feature-subset search price
+      df_per_feat * log(max(3.0, n)) + 2.0 * log(max(2.0, p))
+    }
+
+    best_raw <- NULL
+    ns <- if (k_cand == 1L) 1L else max(1L, as.integer(nstart))
+    for (st in seq_len(ns)) {
+      g0 <- .init_kmeanspp(Y_seed, k_cand, seed = seed + 97L * k_cand + 13L * st)
+      raw <- mixture_em_cpp(
+        Y = Ym, O = Om, W = Wm, fid_vec = fid_vec, init_disp = prep$init_disp,
+        param2_vec = prep$param2_vec, n_levels_vec = prep$n_levels_vec,
+        cuts_list = prep$cuts_list, init_gamma = g0,
+        K = k_cand, cov_type = cov_id, hard_mode = hard_mode,
+        sparse_features = isTRUE(sparse), feat_price = feat_price,
+        max_iter = as.integer(max_iter), tol = tol, ncores = ncores
+      )
+      if (is.null(best_raw) || raw$loglik > best_raw$loglik) best_raw <- raw
+    }
+
+    # Compute IC score cleanly
+    df_k <- .count_params(k_cand, fid_vec, prep$n_levels_vec, cov_id,
+                          best_raw$active_features, isTRUE(sparse))
+    s_act <- sum(best_raw$active_features)
+    kraft_s <- if (isTRUE(sparse) && k_cand > 1L) 2.0 * lchoose(p, s_act) else 0.0
+    # Classification entropy for ICL (Biernacki et al. 2000)
+    G <- pmax(1e-15, best_raw$gamma)
+    ent <- -2.0 * sum(best_raw$gamma * log(G))
+    # Hard-clustering null-split surcharge when mode == "hard"
+    hard_pen <- if (hard_mode && k_cand > 1L) 2.0 * n * log(k_cand) else 0.0
+
+    bic_val <- -2.0 * best_raw$loglik + df_k * log(max(3.0, n)) + kraft_s + hard_pen
+    icl_val <- bic_val + ent
+    pred_val <- -2.0 * best_raw$loglik + 2.0 * df_k + kraft_s + hard_pen
+    supp_val <- -2.0 * best_raw$loglik + df_k * (log(max(3.0, n)) + 2.0 * log(max(2.0, K_max))) + kraft_s + hard_pen
+
+    score <- switch(ic, icl = icl_val, bic = bic_val, prediction = pred_val, support = supp_val)
+    list(raw = best_raw, K = k_cand, df = df_k, n_active = s_act,
+         loglik = best_raw$loglik, bic = bic_val, icl = icl_val,
+         score = score, entropy = ent)
+  }
+
+  fits <- lapply(Ks, fit_one_K)
+  ic_tab <- data.frame(
+    K = vapply(fits, `[[`, 0L, "K"),
+    loglik = vapply(fits, `[[`, 0.0, "loglik"),
+    df = vapply(fits, `[[`, 0L, "df"),
+    active_features = vapply(fits, `[[`, 0L, "n_active"),
+    bic = vapply(fits, `[[`, 0.0, "bic"),
+    icl = vapply(fits, `[[`, 0.0, "icl"),
+    score = vapply(fits, `[[`, 0.0, "score")
+  )
+  best_idx <- which.min(ic_tab$score)
+  win <- fits[[best_idx]]
+  raw <- win$raw
+
+  # Attach clean names
+  cl_names <- paste0("C", seq_len(win$K))
+  colnames(raw$gamma) <- cl_names
+  rownames(raw$gamma) <- rownames(Ym)
+  names(raw$pi) <- cl_names
+  colnames(raw$mu) <- cl_names
+  rownames(raw$mu) <- colnames(Ym)
+  if (!is.null(raw$disp)) { colnames(raw$disp) <- cl_names; rownames(raw$disp) <- colnames(Ym) }
+  if (!is.null(raw$pi0))  { colnames(raw$pi0) <- cl_names; rownames(raw$pi0) <- colnames(Ym) }
+  if (!is.null(raw$alpha_dm)) { colnames(raw$alpha_dm) <- cl_names; rownames(raw$alpha_dm) <- colnames(Ym) }
+  names(raw$active_features) <- colnames(Ym)
+
+  if (is.null(keep_data)) keep_data <- (n * p <= 5e5)
+  structure(list(
+    K = win$K,
+    cluster = as.integer(raw$cluster),
+    gamma = raw$gamma,
+    pi = raw$pi,
+    mu = raw$mu,
+    disp = raw$disp,
+    pi0 = raw$pi0,
+    alpha_dm = raw$alpha_dm,
+    cat_p = raw$cat_p,
+    null_mu = raw$null_mu,
+    null_disp = raw$null_disp,
+    null_pi0 = raw$null_pi0,
+    null_cat_p = raw$null_cat_p,
+    active_features = raw$active_features,
+    selected_features = colnames(Ym)[raw$active_features],
+    loglik = win$loglik,
+    bic = win$bic,
+    icl = win$icl,
+    ic = ic,
+    ic_table = ic_tab,
+    mode = mode,
+    sparse = isTRUE(sparse),
+    cov_type = cov_type,
+    fid_vec = fid_vec,
+    fspecs = prep$fspecs,
+    param2_vec = prep$param2_vec,
+    n_levels_vec = prep$n_levels_vec,
+    cuts_list = prep$cuts_list,
+    n = n, p = p,
+    n_missing = sum(!is.finite(Ym)),
+    iterations = raw$iterations,
+    converged = raw$converged,
+    elapsed = as.numeric(proc.time()[3L] - t0),
+    data = if (isTRUE(keep_data)) list(Y = Ym, O = Om, W = Wm) else NULL,
+    call = match.call()
+  ), class = "autoCluster")
+}
+
+#' @rdname gcluster
+#' @export
+auto_cluster <- gcluster
+
+#' Latent Block Model Co-Clustering / Biclustering with Automatic Block Selection
+#'
+#' Simultaneously clusters rows (\eqn{K_r} row blocks) and columns (\eqn{K_c}
+#' column blocks) via variational EM for Gaussian, Poisson, binomial, NB2, ZIP,
+#' and ZINB matrices with native missing-entry (\code{NA}) handling.
+#'
+#' @param Y Numeric or sparse data matrix (\code{n x p}).
+#' @param Kr Integer row-cluster count (or vector of candidates for ICL selection).
+#' @param Kc Integer column-cluster count (or vector of candidates for ICL selection).
+#' @param family Family specification (Gaussian, Poisson, binomial, NB2, ZIP, ZINB).
+#' @param max_iter Maximum variational EM iterations.
+#' @param tol Convergence tolerance.
+#' @param ncores Number of OpenMP threads.
+#' @param seed Random seed.
+#' @return A list of class \code{"autoBicluster"} containing \code{Kr}, \code{Kc},
+#'   \code{row_cluster}, \code{col_cluster}, \code{U}, \code{V}, \code{block_mean},
+#'   \code{elbo}, and \code{icl_table}.
+#' @export
+gbicluster <- function(Y, Kr = 2L:4L, Kc = 2L:4L, family = stats::gaussian(),
+                       max_iter = 60L, tol = 1e-5, ncores = NULL, seed = 1L) {
+  t0 <- proc.time()[3L]
+  ncores <- .check_ncores(ncores)
+  prep <- .prepare_cluster_input(Y, family)
+  Ym <- prep$Y; n <- nrow(Ym); p <- ncol(Ym)
+  fid <- prep$fid_vec[1L]
+  if (!fid %in% c(0L, 1L, 2L, 5L, 7L, 8L)) {
+    stop("gbicluster() supports Gaussian, Poisson, binomial, NB2, ZIP, and ZINB.")
+  }
+  disp0 <- stats::median(prep$init_disp)
+  Y_seed <- if (fid %in% c(1L, 5L, 7L, 8L)) log1p(pmax(Ym, 0)) else Ym
+
+  grid <- expand.grid(Kr = as.integer(Kr), Kc = as.integer(Kc))
+  best <- NULL
+  rows_tab <- vector("list", nrow(grid))
+  for (g in seq_len(nrow(grid))) {
+    kr <- grid$Kr[g]; kc <- grid$Kc[g]
+    U0 <- .init_kmeanspp(Y_seed, kr, seed = seed + 31L * g)
+    V0 <- .init_kmeanspp(t(Y_seed), kc, seed = seed + 73L * g)
+    res <- bicluster_em_cpp(Ym, fid, disp0, U0, V0, as.integer(max_iter), tol, ncores)
+    df_b <- (kr - 1L) * log(n) + (kc - 1L) * log(p) +
+      kr * kc * (if (fid %in% c(0L, 7L, 8L)) 2 else 1) * log(max(3, n * p))
+    icl <- -2.0 * res$elbo + df_b
+    rows_tab[[g]] <- data.frame(Kr = kr, Kc = kc, elbo = res$elbo, icl = icl)
+    if (is.null(best) || icl < best$icl) best <- c(res, list(Kr = kr, Kc = kc, icl = icl))
+  }
+  dimnames(best$block_mean) <- list(paste0("R", seq_len(best$Kr)), paste0("C", seq_len(best$Kc)))
+  structure(c(best, list(
+    icl_table = do.call(rbind, rows_tab),
+    family = prep$fspecs[[1L]]$name,
+    elapsed = as.numeric(proc.time()[3L] - t0)
+  )), class = "autoBicluster")
+}

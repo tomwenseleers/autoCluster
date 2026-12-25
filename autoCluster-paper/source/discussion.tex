@@ -1,0 +1,15 @@
+\section{Discussion and Practitioner's Guide}
+\label{sec:discussion}
+
+\auto\ demonstrates that clustering across exponential dispersion families, zero-inflated omics counts, overdispersed simplex compositions, outlier-prone and left-censored clinical tables, high-dimensional noisy feature spaces, and multichannel mass-spectrometry profiles can be unified cleanly inside one lean, OpenMP-parallelised R/C++17 framework. By grounding automatic $K$ selection in marginalised mixture likelihoods rather than uncalibrated hard partitions—and pairing discovery with exact finite-sample Universal Inference, Poisson count thinning, and Gaussian data fission—\auto\ eliminates both the distribution-mismatch biases of ad-hoc preprocessing and the post-clustering double-dipping crisis.
+
+\paragraph{Practitioner's Decision Guide.}
+\begin{enumerate}
+  \item \emph{Single-cell RNA-seq counts:} Pass raw integer counts with library-size \code{offset = log(colSums)} (or row sums), \code{family = cluster\_zinb()}, and \code{sparse = TRUE} to discover cell types and marker genes jointly; use \code{confirm\_thinning\_clusters()} for double-dipping-free differential-expression confirmation.
+  \item \emph{Microbiome / compositional counts:} Pass raw taxon count tables directly to \code{family = cluster\_dm()} without pseudocounts, and verify enterotype count $K$ with \code{validate\_K()}.
+  \item \emph{Mixed-type clinical cohorts:} Pass a \code{data.frame} with native \code{NA}s and per-column families (including \code{cluster\_tobit(lod)} for left-censored assays and \code{cluster\_ordinal()} for severity scores), using \code{cluster\_student\_t(df = 4)} whenever extreme measurement outliers occur.
+  \item \emph{Multichannel deconvolution pipelines (\pkg{logconNMF}):} Call \code{glmCluster()} / \code{glmAggregate()} / \code{glmDist()} as drop-in OpenMP replacements for \pkg{L0glm}'s channel pre-clustering utilities.
+\end{enumerate}
+
+\paragraph{Position Within the Unified \texorpdfstring{\pkg{auto}}{auto}-Suite.}
+Together with \pkg{autoGMF} (matrix factorisation and mixed-type GLRM), \pkg{autoGTF} (tensor factorisation), \pkg{autoGRRR} (reduced-rank regression and constrained ordination), and \pkg{autoSelect} (best subset and group selection), \auto\ completes a five-package statistical ecosystem sharing harmonised noise families (including ZIP, ZINB, Dirichlet-Multinomial, and Student-$t$), native missing-value handling, OpenMP C++17 execution, and exact finite-sample universal and data-thinning inference.

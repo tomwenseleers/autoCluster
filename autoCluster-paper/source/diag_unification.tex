@@ -1,0 +1,73 @@
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  >=Stealth,
+  top/.style={rectangle, rounded corners=4pt, draw=ink, fill=ink!6, line width=0.95pt,
+              align=center, inner sep=5.5pt, text width=12.6cm},
+  mid/.style={rectangle, rounded corners=4pt, draw=tealink, fill=tealink!8, line width=0.95pt,
+              align=center, inner sep=5pt, text width=12.6cm},
+  box/.style={rectangle, rounded corners=3.5pt, draw=#1, fill=#1!7, line width=0.85pt,
+              align=left, inner sep=4.5pt, text width=3.75cm}
+]
+\node[top] (mod) {
+  \textbf{\small Clustering as Structurally Constrained Generalised Matrix Factorisation}\\[2pt]
+  $Y_{ij} \mid (z_i = k) \sim p_j\!\big(\cdot \mid \theta_{jk}, O_{ij}, w_{ij}\big)$ \quad
+  {\scriptsize (observed cells $\Omega_i$ skipping \code{NA}; hard $u_i \in \{e_1,\dots,e_K\}$ or marginalised EM $\gamma_i \in \Delta^{K-1}$)}
+};
+
+\node[mid, below=4.5mm of mod] (obj) {
+  \textbf{Marginalised Mixture Objective, Kraft Feature Sparsity \& Automatic $K$ Selection}\\[2pt]
+  $\displaystyle \mathcal{C}(K, S) = -2\sum_{i=1}^n \log\!\left(\sum_{k=1}^K \pi_k \prod_{j\in\Omega_i} p_j(Y_{ij}\mid \theta_{jk})\right) + \mathcal{P}_{\text{IC}}(K, S) + \ind_{\text{ICL}}\cdot 2H(\Gamma)$
+};
+
+\node[box=indigoink, below=5.5mm of obj, xshift=-4.25cm] (f1) {
+  \textbf{1.\;scRNA-seq \& Count Mixtures}\\[1pt]
+  \scriptsize $\bullet$ Poisson, NB2 (auto $\theta$)\\[-1pt]
+  $\bullet$ \textbf{ZIP \& ZINB} (exact dropout EM)\\[-1pt]
+  $\bullet$ Library-size \code{offset}, \code{sparse=TRUE}\\[-1pt]
+  \color{indigoink}\code{cluster\_zinb() / cluster\_zip()}
+};
+\node[box=tealink, right=3.5mm of f1] (f2) {
+  \textbf{2.\;Microbiome Compositional}\\[1pt]
+  \scriptsize $\bullet$ \textbf{Dirichlet-Multinomial (DM)}\\[-1pt]
+  $\bullet$ Zero-pseudocount exact simplex\\[-1pt]
+  $\bullet$ Minka $O(p)$ monotone EM\\[-1pt]
+  \color{tealink}\code{family = cluster\_dm()}
+};
+\node[box=coralink, right=3.5mm of f2] (f3) {
+  \textbf{3.\;Mixed-Type \& Robust Tables}\\[1pt]
+  \scriptsize $\bullet$ Per-column \code{family = list(...)}\\[-1pt]
+  $\bullet$ \textbf{Tobit LOD}, Ordinal, Categorical\\[-1pt]
+  $\bullet$ \textbf{Student-$t$} outlier resistance + \code{NA}\\[-1pt]
+  \color{coralink}\code{cluster\_tobit() / student\_t()}
+};
+
+\node[box=greenink, below=4mm of f1] (f4) {
+  \textbf{4.\;High-Dim Sparse Clustering}\\[1pt]
+  \scriptsize $\bullet$ Group-$L_0$ contrast selection\\[-1pt]
+  $\bullet$ Noise features pooled to null\\[-1pt]
+  $\bullet$ Exact Kraft cost $2\log\binom{p}{s}$\\[-1pt]
+  \color{greenink}\code{sparse = TRUE, ic = "icl"}
+};
+\node[box=amberink, right=3.5mm of f4] (f5) {
+  \textbf{5.\;Co-Clustering (LBM)}\\[1pt]
+  \scriptsize $\bullet$ Joint $K_r$ row $\times$ $K_c$ col blocks\\[-1pt]
+  $\bullet$ Variational EM across EDF/ZINB\\[-1pt]
+  $\bullet$ Native missing entries (\code{NA})\\[-1pt]
+  \color{amberink}\code{gbicluster(Y, Kr, Kc)}
+};
+\node[box=slateink, right=3.5mm of f5] (f6) {
+  \textbf{6.\;Channel Aggregation (GC/MS)}\\[1pt]
+  \scriptsize $\bullet$ OpenMP Witten \code{poissondist}\\[-1pt]
+  $\bullet$ Exact Bregman priority-queue tree\\[-1pt]
+  $\bullet$ Drop-in for \pkg{logconNMF}\\[-1pt]
+  \color{slateink}\code{glmCluster() / glmAggregate()}
+};
+
+\draw[->, line width=0.9pt, ink] (mod.south) -- (obj.north);
+\draw[->, line width=0.8pt, indigoink] ([xshift=-4.25cm]obj.south) -- (f1.north);
+\draw[->, line width=0.8pt, tealink] (obj.south) -- (f2.north);
+\draw[->, line width=0.8pt, coralink] ([xshift=4.25cm]obj.south) -- (f3.north);
+\draw[->, line width=0.8pt, greenink] (f1.south) -- (f4.north);
+\draw[->, line width=0.8pt, amberink] (f2.south) -- (f5.north);
+\draw[->, line width=0.8pt, slateink] (f3.south) -- (f6.north);
+\end{tikzpicture}

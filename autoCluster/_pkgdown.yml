@@ -1,0 +1,80 @@
+url: https://tomwenseleers.github.io/autoCluster/
+title: autoCluster
+llm-docs: false
+repo:
+  url:
+    home: https://github.com/tomwenseleers/autoCluster/
+    source: https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster/
+    issue: https://github.com/tomwenseleers/autoCluster/issues
+    user: https://github.com/
+destination: ../docs
+home:
+  title: "autoCluster — Unified exponential-family, mixed-type, and feature-sparse clustering"
+  description: >-
+    One lean R/C++17 OpenMP framework for probabilistic mixture clustering across 13 families (including ZINB, ZIP, Dirichlet-Multinomial, Student-t, Tobit, Ordinal, and mixed-type tables), native NAs, group-L0 feature selection, co-clustering, drop-in GC/MS channel aggregation, and exact universal/count-thinning inference.
+template:
+  bootstrap: 5
+  math-rendering: katex
+  theme: github-dark
+  bslib:
+    bg: "#fcfdfe"
+    fg: "#0f2537"
+    primary: "#00798c"
+    secondary: "#e6eff3"
+    base_font: "system-ui"
+    heading_font: "system-ui"
+    code_font: "Consolas"
+    border-radius: 0.55rem
+    navbar-bg: "#0b1d2e"
+    navbar-dark-color: "#e2f1f6"
+navbar:
+  bg: dark
+  type: dark
+  structure:
+    left: [intro, omics, inference, benchmarks, reference, news]
+    right: [search, github]
+  components:
+    intro:
+      text: Get Started
+      href: articles/autoCluster.html
+    omics:
+      text: Omics & Mixed Data
+      href: articles/omics-and-mixed.html
+    inference:
+      text: Inference
+      href: articles/inference.html
+    benchmarks:
+      text: Benchmarks
+      href: articles/benchmarks.html
+reference:
+- title: Core Unified Mixture, Feature-Sparse & Co-Clustering
+  desc: Fit exponential-family mixtures, mixed-type tables, group-L0 feature-selecting clustering, and Latent Block Model co-clustering with automatic K selection and native NAs.
+  contents:
+  - gcluster
+  - gbicluster
+  - print.autoCluster
+- title: Harmonised Noise Families
+  desc: Zero-inflated scRNA-seq (ZIP/ZINB), overdispersed compositional microbiome (Dirichlet-Multinomial), outlier-robust Student-t, left-censored Tobit, NB2, categorical, and ordinal families.
+  contents:
+  - cluster_zinb
+  - cluster_zip
+  - cluster_dm
+  - cluster_nb
+  - cluster_student_t
+  - cluster_tobit
+  - cluster_ordinal
+  - cluster_multinom
+- title: Drop-In Channel Clustering & Aggregation (logconNMF / GC-MS)
+  desc: OpenMP Witten Poisson distance, exact priority-queue Bregman agglomeration, and sufficient-statistic channel aggregation compatible with L0glm::glmCluster and L0glm::glmAggregate.
+  contents:
+  - cluster_dist
+  - cluster_channels
+- title: Exact Finite-Sample Post-Clustering Inference & Simulation
+  desc: Universal inference for K, universal feature confirmation, Poisson count thinning, Gaussian data fission, and simulation benchmarks.
+  contents:
+  - validate_K
+  - validate_cluster_features
+  - confirm_thinning_clusters
+  - cluster_fission
+  - sim_cluster
+  - sim_mixed_cluster

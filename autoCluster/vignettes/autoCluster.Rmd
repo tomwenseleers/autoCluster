@@ -1,0 +1,65 @@
+---
+title: "Get Started with autoCluster"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get Started with autoCluster}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.4, dpi = 150)
+```
+
+`autoCluster` unifies **probabilistic exponential-family mixture clustering**, **high-dimensional group-$L_0$ feature-selecting clustering**, **mixed-type data table clustering**, **Latent Block Model co-clustering**, and **drop-in Bregman/Ward channel aggregation** inside one OpenMP-parallelised R/C++17 package.
+
+## 1. Automatic $K$ Selection with Missing Values (`NA`)
+
+```{r gauss}
+library(autoCluster)
+
+sim <- sim_cluster(n = 240, p = 15, K = 3, family = "gaussian", sep = 2.0, na_frac = 0.10, seed = 1)
+fit <- gcluster(sim$Y, K_max = 5, family = gaussian(), ic = "icl", ncores = 2)
+summary(fit)
+plot(fit, type = "clusters")
+plot(fit, type = "ic")
+```
+
+## 2. Outlier-Robust Clustering (`cluster_student_t()`)
+
+Heavy measurement spikes corrupt classical $k$-means and Gaussian GMMs. Switching to `cluster_student_t(df = 4)` downweights outliers automatically via exact scale-mixture EM:
+
+```{r student}
+st <- sim_cluster(n = 240, p = 12, K = 3, family = "student_t", sep = 2.0, outlier_frac = 0.08, seed = 2)
+fit_t <- gcluster(st$Y, K_max = 5, family = cluster_student_t(df = 4), ic = "icl", ncores = 2)
+table(Predicted = fit_t$cluster, True = st$cluster)
+```
+
+## 3. High-Dimensional Feature-Selecting Clustering (`sparse = TRUE`)
+
+When only a small subset of genes differentiates cell types ($p \gg s$), setting `sparse = TRUE` applies Kraft-coded group-$L_0$ contrast selection inside EM so noise features pool to a single cluster-invariant null:
+
+```{r sparse}
+hd <- sim_cluster(n = 210, p = 200, K = 3, s = 12, family = "gaussian", sep = 2.0, seed = 6)
+fit_sp <- gcluster(hd$Y, K_max = 5, family = gaussian(), sparse = TRUE, ic = "icl", ncores = 2)
+fit_sp
+cat("Recovered signal features:", sum(hd$active_features %in% fit_sp$selected_features), "/ 12\n")
+plot(fit_sp, type = "centroids", top = 12)
+```
+
+## 4. Drop-In GC/MS Channel Pre-Clustering (`glmCluster()` / `glmAggregate()`)
+
+For multichannel deconvolution workflows (such as `logconNMF`), `glmCluster()`, `glmAggregate()`, and `glmDist()` provide drop-in OpenMP replacements for `L0glm`:
+
+```{r gcms}
+set.seed(8)
+t_g <- seq_len(120)
+shapes <- cbind(dnorm(t_g, 30, 5), dnorm(t_g, 65, 5), dnorm(t_g, 95, 5))
+ch_grp <- rep(1:3, each = 6)
+Y_ch <- matrix(rpois(120 * 18, shapes[, ch_grp] %*% diag(runif(18, 200, 1200))), 120, 18)
+
+cl <- glmCluster(Y_ch, family = poisson("identity"), method = "poissondist",
+                 rowbins = 2L, k = 3L, linkage = "ward", nthreads = 2)
+cat("Aggregated dimensions:", paste(dim(cl$Y_agg), collapse = " x "),
+    "| Exact total count conserved:", sum(cl$Y_agg) == sum(Y_ch), "\n")
+```

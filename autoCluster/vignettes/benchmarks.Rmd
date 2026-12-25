@@ -1,0 +1,52 @@
+---
+title: "Benchmarks & Multi-Disciplinary Applications"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Benchmarks & Multi-Disciplinary Applications}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+All results below are reproduced directly by `benchmarks/01_autoCluster_benchmarks.R`.
+
+## 1. Single-Cell RNA-seq (ZINB) & Microbiome (Dirichlet-Multinomial)
+
+| Dataset | Method | Time (s) | $\widehat K$ ($K^\star$) | ARI | Marker $F_1$ |
+|---|---|---:|---:|---:|---:|
+| scRNA-seq ZINB (`600 × 300`, 40% dropout) | `autoCluster ZINB (sparse=TRUE)` | 17.74 | **4** (4) | **0.991** | **0.909** |
+| scRNA-seq ZINB (`600 × 300`, 40% dropout) | `autoCluster NB2 (sparse=TRUE)` | 6.16 | 3 (4) | 0.682 | 0.824 |
+| scRNA-seq ZINB (`600 × 300`, 40% dropout) | `autoCluster Poisson (sparse=TRUE)` | 6.22 | 6 (4) | 0.708 | 0.908 |
+| scRNA-seq ZINB (`600 × 300`, 40% dropout) | `log1p-CPM PCA + k-means (oracle K)` | 0.09 | 4 (4) | 0.761 | — |
+| Microbiome DM (`300 × 80` taxa) | `autoCluster Dirichlet-Multinomial` | 2.66 | **4** (4) | **1.000** | — |
+| Microbiome DM (`300 × 80` taxa) | `autoCluster Poisson + log(depth)` | 0.42 | 6 (4) | 0.845 | — |
+
+![Single-cell RNA-seq ZINB and microbiome Dirichlet-Multinomial clustering benchmarks](figures/fig1_scrna_and_dm.png){width=100%}
+
+## 2. Mixed-Type Medical Phenotyping (15% `NA`, Tobit LOD) & Outlier Robustness
+
+| Scenario | Method | Time (s) | $\widehat K$ ($K^\star$) | ARI |
+|---|---|---:|---:|---:|
+| Mixed-Type Medical (15% `NA`, Tobit/Ord/Bin/Pois) | `autoCluster Mixed-Type (exact)` | 1.06 | **3** (3) | **0.986** |
+| Mixed-Type Medical (15% `NA`, Tobit/Ord/Bin/Pois) | Mean-Imputed Scaled `k-means` (oracle $K$) | 0.00 | 3 (3) | 0.979 |
+| Heavy Outliers (8% extreme spikes) | `autoCluster Student-t (df=4)` | 0.92 | **3** (3) | **0.992** |
+| Heavy Outliers (8% extreme spikes) | `autoCluster Gaussian GMM` | 0.13 | 6 (3) | 0.430 |
+| Heavy Outliers (8% extreme spikes) | Classical `k-means` (oracle $K$) | 0.00 | 3 (3) | 0.587 |
+
+![Mixed-type clinical phenotyping and Student-t outlier robustness benchmarks](figures/fig2_medical_and_outliers.png){width=100%}
+
+## 3. High-Dim Sparse, Ecology, Evolution & GC/MS Channel Pre-Clustering
+
+| Task | Method | Time (s) | Key Result |
+|---|---|---:|---|
+| High-Dim Sparse (`300 × 1,500`, $s=30$) | `autoCluster Sparse L0 (ICL)` | 1.91 | $\widehat K = 3$, **ARI = 1.000**, Feature $F_1 = 0.947$ ($k = 27$) |
+| Real Ecology `vegan::mite` (`70 × 35` NB2) | `autoCluster` LBM Co-clustering | 0.18 | $4$ site blocks $\times$ $4$ species guilds (Water $R^2 = 0.549$) |
+| Real Evolution `ape::carnivora` (`112 × 8`, 122 `NA`s) | `autoCluster Student-t` (native `NA`) | 0.14 | $K = 5$ convergent allometric body-plan guilds |
+| GC/MS Pre-clustering (`5,000 × 226 → 32`) | `glmCluster()` / `glmAggregate()` | 0.44 | **Exact channel ARI = 1.000**, exact count conservation |
+
+## 4. 100-Replicate Universal $K$-Test & Post-Clustering Double-Dipping Calibration
+
+![100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission](figures/fig3_calibration_double_dipping.png){width=100%}

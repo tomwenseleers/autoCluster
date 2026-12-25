@@ -1,0 +1,6 @@
+"scenario","method","seconds","K_hat","K_true","ARI"
+"Mixed-Type Medical (15% NA, Tobit)","autoCluster Mixed-Type (exact)",1.06,3,3,0.9857
+"Mixed-Type Medical (15% NA, Tobit)","Mean-Imputed Scaled k-means (oracle K)",0,3,3,0.9786
+"Heavy Outliers (8% extreme spikes)","autoCluster Student-t (df=4)",0.92,3,3,0.9922
+"Heavy Outliers (8% extreme spikes)","autoCluster Gaussian GMM",0.13,6,3,0.4299
+"Heavy Outliers (8% extreme spikes)","Classical k-means (oracle K)",0,3,3,0.5872

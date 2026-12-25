@@ -1,0 +1,38 @@
+\section{Algorithms: Sparse EM, Co-Clustering, and Channel Aggregation}
+\label{sec:algorithm}
+
+\subsection{OpenMP Multi-Start EM with Group-\texorpdfstring{$L_0$}{L0} Feature Selection}
+
+In high-dimensional omics ($p \gg n$), most genes or features are uninformative noise whose inclusion swamps cluster distances and inflates the degrees of freedom of $K$-selection criteria. Setting \code{sparse = TRUE} in \code{gcluster()} solves this directly inside the OpenMP C++17 EM loop (\code{src/mixture\_em.cpp}): for every feature $j \in \{1,\dots,p\}$, the algorithm precomputes its exact $K = 1$ null distribution $\widehat\theta_{j0}$ and compares the weighted cluster log-likelihood gain against a Kraft-coded or FWER-calibrated group-$L_0$ contrast price $\tau_j$:
+\begin{equation}
+  j \in \widehat S \iff 2 \left(\sum_{i=1}^n \sum_{k=1}^K \gamma_{ik} \log p_j(Y_{ij} \mid \widehat\theta_{jk}) - \sum_{i=1}^n \log p_j(Y_{ij} \mid \widehat\theta_{j0})\right) > \tau_j.
+  \label{eq:sparse_feat}
+\end{equation}
+Inactive features ($j \notin \widehat S$) are pooled identically to $\widehat\theta_{j0}$ across all $K$ clusters, so they drop out of the E-step responsibilities and pay zero extra $(K-1)$ cluster parameters in the model complexity criterion—which instead charges only the exact active contrast count plus the Kraft subset-search penalty $2\log\binom{p}{|\widehat S|}$.
+
+\begin{algbox}{1}{Unified Feature-Sparse Exponential-Family Mixture EM (\code{gcluster()})}
+\textbf{Input:} $Y$ (dense, sparse \code{dgCMatrix}, or mixed-type \code{data.frame}), families $f_1,\dots,f_p$, $K \in 1..K_{\max}$, \code{sparse}, \code{ic} $\in \{\text{\code{"icl"}}, \text{\code{"bic"}}, \text{\code{"prediction"}}, \text{\code{"support"}}\}$.
+\begin{enumerate}\setlength{\itemsep}{1.5pt}
+  \item \textbf{Null Baseline \& Seeding:} Fit exact $K = 1$ null parameters $\widehat\theta_{j0}$ per column; form log/CLR working transform for multi-start $k$-means++ seeding (replacing \code{NA} only for seeding).
+  \item \textbf{OpenMP EM Loop (per $K$ and start):}
+  \begin{enumerate}\setlength{\itemsep}{1pt}
+    \item \emph{M-step (parallel across $p$ columns):} Update $\widehat\theta_{jk}$ via exact closed-form (Gaussian, Poisson, Binomial, Gamma, IG, Categorical), exact scale-mixture EM (Student-$t$), exact inverse-Mills EM (Tobit), exact nested structural-zero EM (ZIP/ZINB), 1-D Newton (NB2, Ordinal), or Minka's $O(p)$ fixed-point EM (Dirichlet-Multinomial).
+    \item \emph{Group-$L_0$ Feature Pruning (if \code{sparse = TRUE}):} Pool any column failing \eqref{eq:sparse_feat} back to $\widehat\theta_{j0}$.
+    \item \emph{E-step (parallel across $n$ rows):} Evaluate exact marginalised $\ell_{\text{mix}}$ over observed cells $\Omega_i$ and update responsibilities $\gamma_{ik}$ (or hard one-hot MAP labels if \code{mode = "hard"}).
+  \end{enumerate}
+  \item \textbf{Automatic $K$ Selection:} Minimise $\mathcal{C}(K, \widehat S)$ across $K = 1,\dots,K_{\max}$, adding classification entropy $2 H(\Gamma)$ for \code{ic = "icl"} and exact Kraft complexity $2\log\binom{p}{|\widehat S|}$ when \code{sparse = TRUE}.
+\end{enumerate}
+\end{algbox}
+
+\subsection{Latent Block Model Co-Clustering (\texorpdfstring{\code{gbicluster()}}{gbicluster()})}
+
+When rows and columns form joint checkerboard modules—such as ecological sites clustered by species guilds—\code{gbicluster(Y, Kr, Kc, family)} fits a two-way Latent Block Model ($\eta \approx U C V^\top$ with $U \in \Delta^{K_r-1}$ and $V \in \Delta^{K_c-1}$) via OpenMP variational EM (\code{bicluster\_em\_cpp}) across Gaussian, Poisson, binomial, NB2, ZIP, and ZINB matrices with native \code{NA} handling, automatically selecting $(K_r, K_c)$ by variational ICL.
+
+\subsection{Drop-In Agglomerative Bregman \& Ward Channel Aggregation}
+
+In multichannel mass spectrometry deconvolution (such as \pkg{logconNMF}), pre-clustering hundreds of $m/z$ channels into $k \ll m$ profile-homogeneous channel groups dramatically accelerates PSF estimation and non-negative deconvolution while conserving exact counts. \auto\ provides OpenMP C++17 drop-in replacements for \pkg{L0glm}'s channel utilities (\code{src/bregman\_agg.cpp}):
+\begin{itemize}
+  \item \code{cluster\_dist()} / \code{glmDist()}: OpenMP Witten (2011) size-adjusted Gamma(1,1)-smoothed Poisson dissimilarity (\code{method = "poissondist"}) and pooled-deviance Bregman dissimilarity (\code{method = "deviance"}) with native \code{NA} handling.
+  \item \code{cluster\_channels()} / \code{glmCluster()}: Exact priority-queue agglomerative Bregman merging \citep{banerjee2005,telgarsky2012} or Ward clustering with optional \code{rowbins} acceleration, automatic GIC/BIC/AIC/EBIC/MBIC/dynamic cut selection, and exact profile centroids.
+  \item \code{cluster\_aggregate()} / \code{glmAggregate()}: Sufficient-statistic channel aggregation conserving exact total counts for Poisson/NB/ZIP/ZINB and precision/trial-weighted means for Gaussian/binomial/Gamma/IG.
+\end{itemize}

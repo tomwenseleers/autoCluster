@@ -1,0 +1,7 @@
+"check","target","empirical","replicates"
+"Naive double-dipped DE after k-means (K*=1 null)",0.05,1,100
+"Universal validate_K() FWER (K*=1 null, K=2 vs 1)",0.05,0,100
+"Poisson count-thinning DE FWER (K*=1 null, forced K=2)",0.05,0,100
+"Gaussian data-fission DE FWER (K*=1 null, forced K=2)",0.05,0,100
+"Universal validate_K() power (K*=3 alt, K=3 vs 1)",1,1,30
+"Poisson count-thinning DE mean F1 (K*=3, s=8/20 markers)",1,0.9087,30
