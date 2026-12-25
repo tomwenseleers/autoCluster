@@ -210,6 +210,32 @@ heterogeneous mixed-type tables—with native missing values (<code>NA</code>),
 sparse <code>dgCMatrix</code> inputs, offsets, and observation weights.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># 1. Automatic-K Gaussian &amp; sparse feature-selecting clustering</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">150</span>, p <span class="op">=</span> <span class="fl">30</span>, K <span class="op">=</span> <span class="fl">3</span>, s <span class="op">=</span> <span class="fl">8</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>, sep <span class="op">=</span> <span class="fl">2.4</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">gcluster</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, K_max <span class="op">=</span> <span class="fl">5</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"icl"</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (gaussian | mode = mixture)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 150, p = 30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -6667.11, ICL = 13756.30, time = 0.30s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=49 (32.7%), C2=53 (35.3%), C3=48 (32.0%) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Active feat: 8 / 30 differentiating features</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Zero-Inflated NB2 (scRNA-seq), Dirichlet-Multinomial (microbiome), &amp; Mixed-Type</span></span></span>
+<span class="r-in"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">120</span>, p <span class="op">=</span> <span class="fl">20</span>, K <span class="op">=</span> <span class="fl">2</span>, s <span class="op">=</span> <span class="fl">10</span>, family <span class="op">=</span> <span class="st">"zinb"</span>, sep <span class="op">=</span> <span class="fl">2.0</span>, seed <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">gcluster</span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">Y</span>, K_max <span class="op">=</span> <span class="fl">4</span>, family <span class="op">=</span> <span class="fu"><a href="cluster_zinb.html">cluster_zinb</a></span><span class="op">(</span><span class="op">)</span>, offset <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">offset</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">K</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">dm</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">120</span>, p <span class="op">=</span> <span class="fl">15</span>, K <span class="op">=</span> <span class="fl">2</span>, family <span class="op">=</span> <span class="st">"dm"</span>, sep <span class="op">=</span> <span class="fl">2.0</span>, seed <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">gcluster</span><span class="op">(</span><span class="va">dm</span><span class="op">$</span><span class="va">Y</span>, K_max <span class="op">=</span> <span class="fl">4</span>, family <span class="op">=</span> <span class="fu"><a href="cluster_dm.html">cluster_dm</a></span><span class="op">(</span><span class="op">)</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">K</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">mx</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_mixed_cluster.html">sim_mixed_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">150</span>, K <span class="op">=</span> <span class="fl">3</span>, na_frac <span class="op">=</span> <span class="fl">0.10</span>, seed <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">gcluster</span><span class="op">(</span><span class="va">mx</span><span class="op">$</span><span class="va">data</span>, K_max <span class="op">=</span> <span class="fl">4</span>, family <span class="op">=</span> <span class="va">mx</span><span class="op">$</span><span class="va">families</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">K</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

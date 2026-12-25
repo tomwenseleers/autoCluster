@@ -45,3 +45,9 @@ count matrix (e.g., single-cell RNA-seq counts) by binomial count thinning:
 cluster-differentiating genes on \eqn{Y_{\mathrm{val}}} via exact universal
 e-values with FWER or FDR control.
 }
+\examples{
+sim <- sim_cluster(n = 140, p = 12, K = 3, s = 6, family = "poisson", sep = 2.0, seed = 2)
+res <- confirm_thinning_clusters(sim$Y, train_frac = 0.5, K = 3, sparse = TRUE,
+                                 control = "FWER", ncores = 1)
+res$confirmed_features
+}

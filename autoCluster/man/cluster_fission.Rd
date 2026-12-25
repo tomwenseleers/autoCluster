@@ -41,3 +41,9 @@ Splits a single continuous Gaussian matrix \eqn{Y} with known variance
 et al. 2024), clusters \eqn{Y_{\mathrm{tr}}}, and runs exact universal
 validation for \eqn{K} and differentiating features on \eqn{Y_{\mathrm{val}}}.
 }
+\examples{
+sim <- sim_cluster(n = 140, p = 12, K = 3, s = 6, family = "gaussian", sep = 2.5, seed = 3)
+res <- cluster_fission(sim$Y, dispersion = 1.0, K = 3, sparse = TRUE,
+                       control = "FWER", ncores = 1)
+res$confirmed_features
+}

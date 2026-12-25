@@ -128,3 +128,19 @@ homogeneous family across all columns or as a per-column \code{list()} for
 heterogeneous mixed-type tables—with native missing values (\code{NA}),
 sparse \code{dgCMatrix} inputs, offsets, and observation weights.
 }
+\examples{
+# 1. Automatic-K Gaussian & sparse feature-selecting clustering
+sim <- sim_cluster(n = 150, p = 30, K = 3, s = 8, family = "gaussian", sep = 2.4, seed = 1)
+fit <- gcluster(sim$Y, K_max = 5, sparse = TRUE, ic = "icl", ncores = 1)
+fit
+
+# 2. Zero-Inflated NB2 (scRNA-seq), Dirichlet-Multinomial (microbiome), & Mixed-Type
+sc <- sim_cluster(n = 120, p = 20, K = 2, s = 10, family = "zinb", sep = 2.0, seed = 2)
+gcluster(sc$Y, K_max = 4, family = cluster_zinb(), offset = sc$offset, sparse = TRUE, ncores = 1)$K
+
+dm <- sim_cluster(n = 120, p = 15, K = 2, family = "dm", sep = 2.0, seed = 3)
+gcluster(dm$Y, K_max = 4, family = cluster_dm(), ncores = 1)$K
+
+mx <- sim_mixed_cluster(n = 150, K = 3, na_frac = 0.10, seed = 4)
+gcluster(mx$data, K_max = 4, family = mx$families, ncores = 1)$K
+}

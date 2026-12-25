@@ -58,3 +58,40 @@ fb <- gbicluster(as.matrix(mite), Kr = 2:4, Kc = 2:4, family = cluster_nb(theta 
 cat(sprintf("Selected %d site blocks x %d species guilds (Water R2 = %.3f)\n",
             fb$Kr, fb$Kc, summary(lm(mite.env$WatrCont ~ factor(fb$row_cluster)))$r.squared))
 ```
+
+
+## 5. Zero-Inflated Poisson (`cluster_zip()`) & Outlier-Robust Student-*t* (`cluster_student_t()`)
+
+`cluster_zip()` separates excess structural zeros from Poisson counts, while `cluster_student_t(df = 4)` resists gross measurement outliers that severely distort classical Gaussian mixtures:
+
+```{r zip-and-robust}
+# (A) Zero-Inflated Poisson (35% structural zeros)
+zp <- sim_cluster(n = 210, p = 25, K = 3, s = 12, family = "zip",
+                  sep = 1.9, dropout = 0.35, seed = 21)
+fit_zip <- gcluster(zp$Y, K_max = 5, family = cluster_zip(), sparse = TRUE, ic = "icl", ncores = 2)
+table(Predicted = fit_zip$cluster, True = zp$cluster)
+
+# (B) Heavy-tailed outlier resistance: Student-t (df=4) vs Gaussian under 8% gross spikes
+rob <- sim_cluster(n = 210, p = 15, K = 3, s = 15, family = "gaussian", sep = 2.6, seed = 22)
+Y_sp <- rob$Y
+oi <- sample.int(length(Y_sp), round(0.08 * length(Y_sp)))
+Y_sp[oi] <- Y_sp[oi] + sample(c(-1, 1), length(oi), TRUE) * 20
+fit_t <- gcluster(Y_sp, K_max = 5, family = cluster_student_t(df = 4), ic = "icl", ncores = 2)
+fit_g <- gcluster(Y_sp, K_max = 5, family = gaussian(), ic = "icl", ncores = 2)
+c(student_t_K = fit_t$K, gaussian_K = fit_g$K)
+table(Student_t = fit_t$cluster, True = rob$cluster)
+```
+
+## 6. Evolutionary Comparative Traits with Natural `NA`s (`ape::carnivora`)
+
+Missing entries (`NA`) are marginalised analytically per feature without dropping incomplete species. On the classic mammalian carnivore life-history table (`ape::carnivora`, 112 species × 10 traits, 122 natural `NA`s), `gcluster()` clusters all 112 species directly:
+
+```{r carnivora, eval = requireNamespace("ape", quietly = TRUE)}
+data(carnivora, package = "ape")
+tr_cols <- c("FW", "SW", "FB", "SB", "LS", "GL", "BW", "WA", "AI", "LY")
+Y_carn <- scale(log(as.matrix(carnivora[, tr_cols]) + 1e-6))
+fit_carn <- gcluster(Y_carn, K_max = 6, family = gaussian(), ic = "icl", ncores = 2)
+cat(sprintf("Clustered all %d species (%d natural NAs) into K = %d life-history syndromes.\n",
+            nrow(Y_carn), sum(is.na(Y_carn)), fit_carn$K))
+table(Cluster = fit_carn$cluster, Family = carnivora$Family)
+```

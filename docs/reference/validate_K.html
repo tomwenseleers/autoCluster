@@ -127,6 +127,54 @@ homogeneity vs. <code>fit_tr$K</code> clusters; or pass <code>fit_tr$K - 1L</cod
   (\(\min(1, 1/E)\)), and <code>rejected</code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">160</span>, p <span class="op">=</span> <span class="fl">12</span>, K <span class="op">=</span> <span class="fl">3</span>, s <span class="op">=</span> <span class="fl">6</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>, sep <span class="op">=</span> <span class="fl">2.5</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">80</span>, <span class="op">]</span>, K <span class="op">=</span> <span class="fl">3</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">validate_K</span><span class="op">(</span><span class="va">fit_tr</span>, <span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="fl">81</span><span class="op">:</span><span class="fl">160</span>, <span class="op">]</span>, K0 <span class="op">=</span> <span class="fl">1L</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $K0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $K1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ll_alt</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -1511.396</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ll_null</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -1667.142</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $log_e</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 155.7451</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.294814e-68</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $rejected</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $alpha</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"class")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "autoCluster_Ktest"</span>
+<span class="r-in"><span><span class="fu"><a href="validate_cluster_features.html">validate_cluster_features</a></span><span class="op">(</span><span class="va">fit_tr</span>, <span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="fl">81</span><span class="op">:</span><span class="fl">160</span>, <span class="op">]</span>, control <span class="op">=</span> <span class="st">"FWER"</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   feature    log_e      p_value     adjusted confirmed              method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      F1 40.34551 3.007223e-18 1.804334e-17      TRUE split-universal-LRT</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2      F2 12.35669 4.300897e-06 2.580538e-05      TRUE split-universal-LRT</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3      F3 47.44227 2.489343e-21 1.493606e-20      TRUE split-universal-LRT</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4      F4 53.82516 4.207551e-24 2.524531e-23      TRUE split-universal-LRT</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      F5 50.93364 7.582300e-23 4.549380e-22      TRUE split-universal-LRT</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6      F6 47.20024 3.171005e-21 1.902603e-20      TRUE split-universal-LRT</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                        control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 FWER (weighted e-Bonferroni)</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

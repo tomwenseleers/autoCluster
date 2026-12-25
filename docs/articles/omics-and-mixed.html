@@ -84,7 +84,7 @@ cluster-defining marker genes:</p>
 <span><span class="va">fit_zinb</span></span>
 <span><span class="co">#&gt; autoCluster fit (zinb | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 240, p = 60</span></span>
-<span><span class="co">#&gt;   Selected K : 2 (ic = 'icl', loglik = -24111.30, ICL = 49131.68, time = 5.39s)</span></span>
+<span><span class="co">#&gt;   Selected K : 2 (ic = 'icl', loglik = -24111.30, ICL = 49131.68, time = 6.33s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=86 (35.6%), C2=154 (64.4%) </span></span>
 <span><span class="co">#&gt;   Active feat: 15 / 60 differentiating features</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Predicted <span class="op">=</span> <span class="va">fit_zinb</span><span class="op">$</span><span class="va">cluster</span>, True <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
@@ -107,7 +107,7 @@ arbitrary pseudocounts:</p>
 <span><span class="va">fit_dm</span></span>
 <span><span class="co">#&gt; autoCluster fit (dirichlet_multinomial | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 210, p = 35</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -17946.80, ICL = 36465.75, time = 1.54s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -17946.80, ICL = 36465.75, time = 1.52s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=72 (34.3%), C2=68 (32.4%), C3=70 (33.3%)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Predicted <span class="op">=</span> <span class="va">fit_dm</span><span class="op">$</span><span class="va">cluster</span>, True <span class="op">=</span> <span class="va">dm</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          True</span></span>
@@ -132,7 +132,7 @@ log-likelihood scale:</p>
 <span><span class="va">fit_mx</span></span>
 <span><span class="co">#&gt; autoCluster fit (mixed (gaussian, tobit, binomial, ordinal, poisson) | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 300, p = 14 (496 NAs)</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -4461.77, ICL = 9239.26, time = 0.51s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -4461.77, ICL = 9239.26, time = 0.55s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=107 (35.6%), C2=93 (31.1%), C3=100 (33.3%)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Predicted <span class="op">=</span> <span class="va">fit_mx</span><span class="op">$</span><span class="va">cluster</span>, True <span class="op">=</span> <span class="va">mx</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          True</span></span>
@@ -153,6 +153,80 @@ species guilds via a Latent Block Model with automatic <span class="math inline"
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Selected %d site blocks x %d species guilds (Water R2 = %.3f)\n"</span>,</span>
 <span>            <span class="va">fb</span><span class="op">$</span><span class="va">Kr</span>, <span class="va">fb</span><span class="op">$</span><span class="va">Kc</span>, <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">mite.env</span><span class="op">$</span><span class="va">WatrCont</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">fb</span><span class="op">$</span><span class="va">row_cluster</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">r.squared</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Selected 2 site blocks x 4 species guilds (Water R2 = 0.484)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="zero-inflated-poisson-cluster_zip-outlier-robust-student-t-cluster_student_t">5. Zero-Inflated Poisson (<code>cluster_zip()</code>) &amp;
+Outlier-Robust Student-<em>t</em>
+(<code>cluster_student_t()</code>)<a class="anchor" aria-label="anchor" href="#zero-inflated-poisson-cluster_zip-outlier-robust-student-t-cluster_student_t"></a>
+</h2>
+<p><code><a href="../reference/cluster_zip.html">cluster_zip()</a></code> separates excess structural zeros from
+Poisson counts, while <code>cluster_student_t(df = 4)</code> resists
+gross measurement outliers that severely distort classical Gaussian
+mixtures:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># (A) Zero-Inflated Poisson (35% structural zeros)</span></span>
+<span><span class="va">zp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">210</span>, p <span class="op">=</span> <span class="fl">25</span>, K <span class="op">=</span> <span class="fl">3</span>, s <span class="op">=</span> <span class="fl">12</span>, family <span class="op">=</span> <span class="st">"zip"</span>,</span>
+<span>                  sep <span class="op">=</span> <span class="fl">1.9</span>, dropout <span class="op">=</span> <span class="fl">0.35</span>, seed <span class="op">=</span> <span class="fl">21</span><span class="op">)</span></span>
+<span><span class="va">fit_zip</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcluster.html">gcluster</a></span><span class="op">(</span><span class="va">zp</span><span class="op">$</span><span class="va">Y</span>, K_max <span class="op">=</span> <span class="fl">5</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/cluster_zip.html">cluster_zip</a></span><span class="op">(</span><span class="op">)</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"icl"</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Predicted <span class="op">=</span> <span class="va">fit_zip</span><span class="op">$</span><span class="va">cluster</span>, True <span class="op">=</span> <span class="va">zp</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          True</span></span>
+<span><span class="co">#&gt; Predicted  1  2  3</span></span>
+<span><span class="co">#&gt;         1 58  1 11</span></span>
+<span><span class="co">#&gt;         2  1 33  2</span></span>
+<span><span class="co">#&gt;         3  5  1 53</span></span>
+<span><span class="co">#&gt;         4  1 42  2</span></span>
+<span></span>
+<span><span class="co"># (B) Heavy-tailed outlier resistance: Student-t (df=4) vs Gaussian under 8% gross spikes</span></span>
+<span><span class="va">rob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">210</span>, p <span class="op">=</span> <span class="fl">15</span>, K <span class="op">=</span> <span class="fl">3</span>, s <span class="op">=</span> <span class="fl">15</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>, sep <span class="op">=</span> <span class="fl">2.6</span>, seed <span class="op">=</span> <span class="fl">22</span><span class="op">)</span></span>
+<span><span class="va">Y_sp</span> <span class="op">&lt;-</span> <span class="va">rob</span><span class="op">$</span><span class="va">Y</span></span>
+<span><span class="va">oi</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">Y_sp</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">0.08</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">Y_sp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">Y_sp</span><span class="op">[</span><span class="va">oi</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">Y_sp</span><span class="op">[</span><span class="va">oi</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">oi</span><span class="op">)</span>, <span class="cn">TRUE</span><span class="op">)</span> <span class="op">*</span> <span class="fl">20</span></span>
+<span><span class="va">fit_t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcluster.html">gcluster</a></span><span class="op">(</span><span class="va">Y_sp</span>, K_max <span class="op">=</span> <span class="fl">5</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/cluster_student_t.html">cluster_student_t</a></span><span class="op">(</span>df <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"icl"</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">fit_g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcluster.html">gcluster</a></span><span class="op">(</span><span class="va">Y_sp</span>, K_max <span class="op">=</span> <span class="fl">5</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"icl"</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>student_t_K <span class="op">=</span> <span class="va">fit_t</span><span class="op">$</span><span class="va">K</span>, gaussian_K <span class="op">=</span> <span class="va">fit_g</span><span class="op">$</span><span class="va">K</span><span class="op">)</span></span>
+<span><span class="co">#&gt; student_t_K  gaussian_K </span></span>
+<span><span class="co">#&gt;           3           4</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Student_t <span class="op">=</span> <span class="va">fit_t</span><span class="op">$</span><span class="va">cluster</span>, True <span class="op">=</span> <span class="va">rob</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          True</span></span>
+<span><span class="co">#&gt; Student_t  1  2  3</span></span>
+<span><span class="co">#&gt;         1  0  0 70</span></span>
+<span><span class="co">#&gt;         2 68  0  0</span></span>
+<span><span class="co">#&gt;         3  0 72  0</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="evolutionary-comparative-traits-with-natural-nas-apecarnivora">6. Evolutionary Comparative Traits with Natural <code>NA</code>s
+(<code>ape::carnivora</code>)<a class="anchor" aria-label="anchor" href="#evolutionary-comparative-traits-with-natural-nas-apecarnivora"></a>
+</h2>
+<p>Missing entries (<code>NA</code>) are marginalised analytically per
+feature without dropping incomplete species. On the classic mammalian
+carnivore life-history table (<code><a href="https://rdrr.io/pkg/ape/man/carnivora.html" class="external-link">ape::carnivora</a></code>, 112 species ×
+10 traits, 122 natural <code>NA</code>s), <code><a href="../reference/gcluster.html">gcluster()</a></code>
+clusters all 112 species directly:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">carnivora</span>, package <span class="op">=</span> <span class="st">"ape"</span><span class="op">)</span></span>
+<span><span class="va">tr_cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FW"</span>, <span class="st">"SW"</span>, <span class="st">"FB"</span>, <span class="st">"SB"</span>, <span class="st">"LS"</span>, <span class="st">"GL"</span>, <span class="st">"BW"</span>, <span class="st">"WA"</span>, <span class="st">"AI"</span>, <span class="st">"LY"</span><span class="op">)</span></span>
+<span><span class="va">Y_carn</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">carnivora</span><span class="op">[</span>, <span class="va">tr_cols</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1e-6</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fit_carn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcluster.html">gcluster</a></span><span class="op">(</span><span class="va">Y_carn</span>, K_max <span class="op">=</span> <span class="fl">6</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"icl"</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Clustered all %d species (%d natural NAs) into K = %d life-history syndromes.\n"</span>,</span>
+<span>            <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">Y_carn</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">Y_carn</span><span class="op">)</span><span class="op">)</span>, <span class="va">fit_carn</span><span class="op">$</span><span class="va">K</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Clustered all 112 species (267 natural NAs) into K = 6 life-history syndromes.</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Cluster <span class="op">=</span> <span class="va">fit_carn</span><span class="op">$</span><span class="va">cluster</span>, Family <span class="op">=</span> <span class="va">carnivora</span><span class="op">$</span><span class="va">Family</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        Family</span></span>
+<span><span class="co">#&gt; Cluster Ailuridae Canidae Felidae Hyaenidae Mustelidae Procyonidae Ursidae</span></span>
+<span><span class="co">#&gt;       1         0      11       9         1          8           2       0</span></span>
+<span><span class="co">#&gt;       2         1       0       3         1          0           0       4</span></span>
+<span><span class="co">#&gt;       3         0       0       0         0         12           0       0</span></span>
+<span><span class="co">#&gt;       4         0       0       0         0          2           0       0</span></span>
+<span><span class="co">#&gt;       5         0       5       5         2          3           0       0</span></span>
+<span><span class="co">#&gt;       6         0       2       2         0          5           2       0</span></span>
+<span><span class="co">#&gt;        Family</span></span>
+<span><span class="co">#&gt; Cluster Viverridae</span></span>
+<span><span class="co">#&gt;       1          4</span></span>
+<span><span class="co">#&gt;       2          0</span></span>
+<span><span class="co">#&gt;       3         10</span></span>
+<span><span class="co">#&gt;       4          0</span></span>
+<span><span class="co">#&gt;       5          0</span></span>
+<span><span class="co">#&gt;       6         18</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

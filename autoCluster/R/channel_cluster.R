@@ -118,6 +118,19 @@ glmDist <- cluster_dist
 #'   \code{size_fac}, \code{linkage}, \code{criterion}, \code{rowbins},
 #'   \code{Y_agg}, and \code{weights_agg}. \code{cluster_aggregate()} /
 #'   \code{glmAggregate()} returns \code{list(Y_agg, weights_agg)}.
+#' @examples
+#' set.seed(1)
+#' # 300-scan x 24-channel GC/MS-style matrix from 4 pure chromatographic peaks
+#' x <- seq_len(300)
+#' peaks <- cbind(dnorm(x, 60, 6), dnorm(x, 120, 7), dnorm(x, 190, 6), dnorm(x, 250, 8))
+#' spectra <- matrix(0, 4, 24)
+#' for (g in 1:4) spectra[g, ((g - 1) * 6 + 1):(g * 6)] <- runif(6, 50, 150)
+#' Y <- matrix(rpois(300 * 24, 0.5 + peaks %*% spectra), 300, 24)
+#' cl <- glmCluster(Y, family = poisson("identity"), method = "poissondist",
+#'                  rowbins = 5L, k.max = 10L, nthreads = 1L)
+#' table(cl$clusterids)
+#' agg <- glmAggregate(Y, family = poisson("identity"), clusterids = cl$clusterids)
+#' c(orig_total = sum(Y), agg_total = sum(agg$Y_agg), n_groups = ncol(agg$Y_agg))
 #' @aliases glmCluster glmAggregate cluster_aggregate
 #' @export
 cluster_channels <- function(Y, weights = NULL, family = stats::poisson("identity"),

@@ -51,3 +51,9 @@ in \emph{exact finite samples} for every family supported by
 \code{\link{gcluster}} (Gaussian, Student-t, Poisson, NB2, ZIP, ZINB,
 Dirichlet-Multinomial, and mixed-type tables with \code{NA}s).
 }
+\examples{
+sim <- sim_cluster(n = 160, p = 12, K = 3, s = 6, family = "gaussian", sep = 2.5, seed = 1)
+fit_tr <- gcluster(sim$Y[1:80, ], K = 3, sparse = TRUE, ncores = 1)
+validate_K(fit_tr, sim$Y[81:160, ], K0 = 1L, ncores = 1)
+validate_cluster_features(fit_tr, sim$Y[81:160, ], control = "FWER", ncores = 1)
+}

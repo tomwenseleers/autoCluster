@@ -42,3 +42,11 @@ Simultaneously clusters rows (\eqn{K_r} row blocks) and columns (\eqn{K_c}
 column blocks) via variational EM for Gaussian, Poisson, binomial, NB2, ZIP,
 and ZINB matrices with native missing-entry (\code{NA}) handling.
 }
+\examples{
+set.seed(1)
+z_r <- rep(1:3, each = 20); z_c <- rep(1:2, each = 10)
+B <- matrix(c(2.5, 0.2, 1.0, 0.3, 2.6, 1.2), 3, 2)
+Y <- matrix(rpois(60 * 20, exp(B[z_r, z_c])), 60, 20)
+fit_bi <- gbicluster(Y, Kr = 2:3, Kc = 2:3, family = poisson(), ncores = 1)
+c(Kr = fit_bi$Kr, Kc = fit_bi$Kc)
+}

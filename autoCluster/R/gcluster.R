@@ -134,6 +134,21 @@
 #'   \code{cluster}, \code{gamma}, \code{pi}, \code{mu}, \code{disp},
 #'   \code{pi0}, \code{alpha_dm}, \code{active_features}, \code{loglik},
 #'   \code{ic_table}, and model metadata.
+#' @examples
+#' # 1. Automatic-K Gaussian & sparse feature-selecting clustering
+#' sim <- sim_cluster(n = 150, p = 30, K = 3, s = 8, family = "gaussian", sep = 2.4, seed = 1)
+#' fit <- gcluster(sim$Y, K_max = 5, sparse = TRUE, ic = "icl", ncores = 1)
+#' fit
+#'
+#' # 2. Zero-Inflated NB2 (scRNA-seq), Dirichlet-Multinomial (microbiome), & Mixed-Type
+#' sc <- sim_cluster(n = 120, p = 20, K = 2, s = 10, family = "zinb", sep = 2.0, seed = 2)
+#' gcluster(sc$Y, K_max = 4, family = cluster_zinb(), offset = sc$offset, sparse = TRUE, ncores = 1)$K
+#'
+#' dm <- sim_cluster(n = 120, p = 15, K = 2, family = "dm", sep = 2.0, seed = 3)
+#' gcluster(dm$Y, K_max = 4, family = cluster_dm(), ncores = 1)$K
+#'
+#' mx <- sim_mixed_cluster(n = 150, K = 3, na_frac = 0.10, seed = 4)
+#' gcluster(mx$data, K_max = 4, family = mx$families, ncores = 1)$K
 #' @aliases auto_cluster
 #' @export
 gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
@@ -328,6 +343,13 @@ auto_cluster <- gcluster
 #' @return A list of class \code{"autoBicluster"} containing \code{Kr}, \code{Kc},
 #'   \code{row_cluster}, \code{col_cluster}, \code{U}, \code{V}, \code{block_mean},
 #'   \code{elbo}, and \code{icl_table}.
+#' @examples
+#' set.seed(1)
+#' z_r <- rep(1:3, each = 20); z_c <- rep(1:2, each = 10)
+#' B <- matrix(c(2.5, 0.2, 1.0, 0.3, 2.6, 1.2), 3, 2)
+#' Y <- matrix(rpois(60 * 20, exp(B[z_r, z_c])), 60, 20)
+#' fit_bi <- gbicluster(Y, Kr = 2:3, Kc = 2:3, family = poisson(), ncores = 1)
+#' c(Kr = fit_bi$Kr, Kc = fit_bi$Kc)
 #' @export
 gbicluster <- function(Y, Kr = 2L:4L, Kc = 2L:4L, family = stats::gaussian(),
                        max_iter = 60L, tol = 1e-5, ncores = NULL, seed = 1L) {

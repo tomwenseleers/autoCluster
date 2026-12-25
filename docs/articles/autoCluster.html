@@ -84,7 +84,7 @@ Missing Values (<code>NA</code>)<a class="anchor" aria-label="anchor" href="#aut
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; autoCluster fit (gaussian | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 240, p = 15 (360 NAs)</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -4981.35, ICL = 10302.51, time = 0.15s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -4981.35, ICL = 10302.51, time = 0.17s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=84 (35.0%), C2=71 (29.6%), C3=85 (35.4%) </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model selection table across K:</span></span>
@@ -130,7 +130,7 @@ null:</p>
 <span><span class="va">fit_sp</span></span>
 <span><span class="co">#&gt; autoCluster fit (gaussian | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 210, p = 200</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -59678.43, ICL = 121721.26, time = 0.76s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -59678.43, ICL = 121721.26, time = 0.85s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=71 (33.8%), C2=75 (35.7%), C3=64 (30.5%) </span></span>
 <span><span class="co">#&gt;   Active feat: 12 / 200 differentiating features</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Recovered signal features:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">hd</span><span class="op">$</span><span class="va">active_features</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">fit_sp</span><span class="op">$</span><span class="va">selected_features</span><span class="op">)</span>, <span class="st">"/ 12\n"</span><span class="op">)</span></span>
