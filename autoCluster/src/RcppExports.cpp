@@ -130,9 +130,30 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// spectral_admixture_init_cpp
+List spectral_admixture_init_cpp(SEXP Y_dense_or_null, const IntegerVector& sp_p, const IntegerVector& sp_i, const NumericVector& sp_x, int n, int p, int trials, int rank_max, int power_iters, int ncores, int seed);
+RcppExport SEXP _autoCluster_spectral_admixture_init_cpp(SEXP Y_dense_or_nullSEXP, SEXP sp_pSEXP, SEXP sp_iSEXP, SEXP sp_xSEXP, SEXP nSEXP, SEXP pSEXP, SEXP trialsSEXP, SEXP rank_maxSEXP, SEXP power_itersSEXP, SEXP ncoresSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type Y_dense_or_null(Y_dense_or_nullSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_p(sp_pSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_i(sp_iSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type sp_x(sp_xSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type p(pSEXP);
+    Rcpp::traits::input_parameter< int >::type trials(trialsSEXP);
+    Rcpp::traits::input_parameter< int >::type rank_max(rank_maxSEXP);
+    Rcpp::traits::input_parameter< int >::type power_iters(power_itersSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(spectral_admixture_init_cpp(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, rank_max, power_iters, ncores, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
 // binomial_admixture_cpp
-List binomial_admixture_cpp(SEXP Y_dense_or_null, const IntegerVector& sp_p, const IntegerVector& sp_i, const NumericVector& sp_x, int n, int p, int trials, const NumericMatrix& init_Q, const NumericMatrix& init_F, int max_iter, double tol, int ncores);
-RcppExport SEXP _autoCluster_binomial_admixture_cpp(SEXP Y_dense_or_nullSEXP, SEXP sp_pSEXP, SEXP sp_iSEXP, SEXP sp_xSEXP, SEXP nSEXP, SEXP pSEXP, SEXP trialsSEXP, SEXP init_QSEXP, SEXP init_FSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
+List binomial_admixture_cpp(SEXP Y_dense_or_null, const IntegerVector& sp_p, const IntegerVector& sp_i, const NumericVector& sp_x, int n, int p, int trials, const NumericMatrix& init_Q, const NumericMatrix& init_F, int max_iter, double tol, int ncores, int em_warm_iters, int newton_max_iters);
+RcppExport SEXP _autoCluster_binomial_admixture_cpp(SEXP Y_dense_or_nullSEXP, SEXP sp_pSEXP, SEXP sp_iSEXP, SEXP sp_xSEXP, SEXP nSEXP, SEXP pSEXP, SEXP trialsSEXP, SEXP init_QSEXP, SEXP init_FSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP, SEXP em_warm_itersSEXP, SEXP newton_max_itersSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -148,7 +169,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
     Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
-    rcpp_result_gen = Rcpp::wrap(binomial_admixture_cpp(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores));
+    Rcpp::traits::input_parameter< int >::type em_warm_iters(em_warm_itersSEXP);
+    Rcpp::traits::input_parameter< int >::type newton_max_iters(newton_max_itersSEXP);
+    rcpp_result_gen = Rcpp::wrap(binomial_admixture_cpp(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores, em_warm_iters, newton_max_iters));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -258,7 +281,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_autoCluster_cluster_profile_cpp", (DL_FUNC) &_autoCluster_cluster_profile_cpp, 7},
     {"_autoCluster_bregman_emeans_cpp", (DL_FUNC) &_autoCluster_bregman_emeans_cpp, 24},
     {"_autoCluster_sparse_eval_loglik_cpp", (DL_FUNC) &_autoCluster_sparse_eval_loglik_cpp, 14},
-    {"_autoCluster_binomial_admixture_cpp", (DL_FUNC) &_autoCluster_binomial_admixture_cpp, 12},
+    {"_autoCluster_spectral_admixture_init_cpp", (DL_FUNC) &_autoCluster_spectral_admixture_init_cpp, 11},
+    {"_autoCluster_binomial_admixture_cpp", (DL_FUNC) &_autoCluster_binomial_admixture_cpp, 14},
     {"_autoCluster_mixture_em_cpp", (DL_FUNC) &_autoCluster_mixture_em_cpp, 17},
     {"_autoCluster_eval_mixture_loglik_cpp", (DL_FUNC) &_autoCluster_eval_mixture_loglik_cpp, 13},
     {"_autoCluster_bicluster_em_cpp", (DL_FUNC) &_autoCluster_bicluster_em_cpp, 8},

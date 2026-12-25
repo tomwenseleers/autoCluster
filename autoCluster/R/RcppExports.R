@@ -25,8 +25,12 @@ sparse_eval_loglik_cpp <- function(sp_p, sp_i, sp_x, n, p, off_vec, fid, cov_typ
     .Call(`_autoCluster_sparse_eval_loglik_cpp`, sp_p, sp_i, sp_x, n, p, off_vec, fid, cov_type, param2, pi_k, mu, disp, pi0, ncores)
 }
 
-binomial_admixture_cpp <- function(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores) {
-    .Call(`_autoCluster_binomial_admixture_cpp`, Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores)
+spectral_admixture_init_cpp <- function(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, rank_max, power_iters, ncores, seed) {
+    .Call(`_autoCluster_spectral_admixture_init_cpp`, Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, rank_max, power_iters, ncores, seed)
+}
+
+binomial_admixture_cpp <- function(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores, em_warm_iters = 4L, newton_max_iters = 15L) {
+    .Call(`_autoCluster_binomial_admixture_cpp`, Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores, em_warm_iters, newton_max_iters)
 }
 
 mixture_em_cpp <- function(Y, O, W, fid_vec, init_disp, param2_vec, n_levels_vec, cuts_list, init_gamma, K, cov_type, hard_mode, sparse_features, feat_price, max_iter, tol, ncores) {

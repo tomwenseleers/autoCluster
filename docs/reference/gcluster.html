@@ -141,9 +141,9 @@ list of column-specific families (mixed-type table), or <code>"auto"</code>
 <code>"hard"</code> (hard Bregman / \(k\)-means assignments), or
 <code>"admixture"</code> (continuous mixed-membership diploid/binomial admixture
 \(G_{ij} \sim \mathrm{Binomial}(\text{trials}, \sum_k Q_{ik} F_{jk})\)
-via SQUAREM-accelerated OpenMP EM warm-started from sparse Bregman X-e-means,
-unifying <code>ADMIXTURE</code> / <code>fastSTRUCTURE</code> / <code>sNMF</code> with
-automatic \(K\) selection).</p></dd>
+via randomized EIGENSTRAT spectral SVD + QN-3 accelerated block-relaxation
+projected-Newton MLE, unifying <code>ADMIXTURE</code> / <code>fastmixture</code> /
+<code>fastSTRUCTURE</code> / <code>sNMF</code> with automatic \(K\) selection).</p></dd>
 
 
 <dt id="arg-ic">ic<a class="anchor" aria-label="anchor" href="#arg-ic"></a></dt>
@@ -277,7 +277,7 @@ sparse <code>dgCMatrix</code> inputs, offsets, and observation weights.</p>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (gaussian | mode = mixture)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 150, p = 30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -6667.11, ICL = 13756.30, time = 0.26s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -6667.11, ICL = 13756.30, time = 0.27s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=49 (32.7%), C2=53 (35.3%), C3=48 (32.0%) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Active feat: 8 / 30 differentiating features</span>
 <span class="r-in"><span></span></span>

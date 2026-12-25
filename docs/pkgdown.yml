@@ -6,7 +6,7 @@ articles:
   benchmarks: benchmarks.html
   inference: inference.html
   omics-and-mixed: omics-and-mixed.html
-last_built: 2026-12-25T19:33Z
+last_built: 2026-12-25T20:33Z
 urls:
   reference: https://tomwenseleers.github.io/autoCluster/reference
   article: https://tomwenseleers.github.io/autoCluster/articles

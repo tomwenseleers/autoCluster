@@ -34,7 +34,7 @@ Mixture EM (\code{mode="mixture"}) & Cell types, patient endotypes, enterotypes 
 \code{sparse = TRUE} & Marker gene discovery during clustering & Group-$L_0$ Kraft-coded contrast sparsity on $V$ \\
 \code{engine = "emeans"} & Atlas-scale ($20\text{k}\times 20\text{k}$) sparse scRNA-seq clustering & Cosine-EMA online Bregman sufficient-statistic EM \\
 \code{K\_search = "xmeans"} & Automatic cell-type / population discovery without $K$-grids & Divisive Bregman X-e-means with ICL split/merge \\
-\code{mode = "admixture"} & Continuous genetic ancestry ($Q \in \Delta^{K-1}$; \pkg{ADMIXTURE}/\pkg{sNMF}) & Diploid Binomial mixed-membership SQUAREM EM \\
+\code{mode = "admixture"} & Continuous genetic ancestry ($Q \in \Delta^{K-1}$; \pkg{ADMIXTURE}/\pkg{fastmixture}) & Spectral + QN-3 Projected-Newton Binomial MLE \\
 \code{gbicluster()} & Ecological site $\times$ species guilds & Latent Block Model (2-way discrete Tucker) \\
 \code{validate\_K()} & Testing whether clusters truly exist & Split-sample universal LRT e-value ($K_1$ vs $K_0$) \\
 \code{confirm\_thinning\_clusters()} & Double-dipping-free scRNA-seq DE testing & Exact binomial Poisson count splitting \\

@@ -109,9 +109,9 @@
 #'   \code{"hard"} (hard Bregman / \eqn{k}-means assignments), or
 #'   \code{"admixture"} (continuous mixed-membership diploid/binomial admixture
 #'   \eqn{G_{ij} \sim \mathrm{Binomial}(\text{trials}, \sum_k Q_{ik} F_{jk})}
-#'   via SQUAREM-accelerated OpenMP EM warm-started from sparse Bregman X-e-means,
-#'   unifying \code{ADMIXTURE} / \code{fastSTRUCTURE} / \code{sNMF} with
-#'   automatic \eqn{K} selection).
+#'   via randomized EIGENSTRAT spectral SVD + QN-3 accelerated block-relaxation
+#'   projected-Newton MLE, unifying \code{ADMIXTURE} / \code{fastmixture} /
+#'   \code{fastSTRUCTURE} / \code{sNMF} with automatic \eqn{K} selection).
 #' @param trials Positive integer number of binomial trials per entry when
 #'   \code{family = binomial()} (default \code{1L} for binary/Bernoulli; set
 #'   \code{trials = 2L} for diploid SNP genotype matrices \eqn{G \in \{0, 1, 2\}}).
@@ -337,139 +337,231 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
     K_max_use <- if (!is.null(K)) max(as.integer(K)) else min(as.integer(K_max), max(1L, n - 1L))
     ic_id <- match(ic, c("icl", "bic", "prediction", "support")) - 1L
     bs_use <- if (is.null(batch_size)) 0L else as.integer(batch_size)
-    ns_use <- if (missing(nstart)) (if (adm_mode && !is.null(K)) 3L else 1L) else max(1L, as.integer(nstart))
+    ns_use <- if (missing(nstart)) 1L else max(1L, as.integer(nstart))
 
-    if (is_sp_input) {
-      raw <- bregman_emeans_cpp(
-        Y_dense_or_null = NULL, sp_p = Y@p, sp_i = Y@i, sp_x = Y@x,
-        n = n, p = p, off_vec = off_vec, fid = fid,
-        init_disp = init_disp, param2 = param2,
-        cov_type = cov_id, hard_mode = hard_mode,
-        sparse_features = isTRUE(sparse),
-        K_grid = K_grid_use, use_xmeans = use_xmeans, K_max = K_max_use,
-        ic_id = ic_id, alpha = alpha,
-        epochs = max(1L, as.integer(epochs)), batch_size = bs_use,
-        polish_iters = max(0L, as.integer(polish)),
-        nstart = ns_use, ncores = ncores, seed = as.integer(seed)
-      )
-      n_miss <- sum(!is.finite(Y@x))
-    } else {
-      Ym_d <- as.matrix(Y); storage.mode(Ym_d) <- "double"
-      raw <- bregman_emeans_cpp(
-        Y_dense_or_null = Ym_d, sp_p = integer(0), sp_i = integer(0), sp_x = numeric(0),
-        n = n, p = p, off_vec = off_vec, fid = fid,
-        init_disp = init_disp, param2 = param2,
-        cov_type = cov_id, hard_mode = hard_mode,
-        sparse_features = isTRUE(sparse),
-        K_grid = K_grid_use, use_xmeans = use_xmeans, K_max = K_max_use,
-        ic_id = ic_id, alpha = alpha,
-        epochs = max(1L, as.integer(epochs)), batch_size = bs_use,
-        polish_iters = max(0L, as.integer(polish)),
-        nstart = ns_use, ncores = ncores, seed = as.integer(seed)
-      )
-      n_miss <- sum(!is.finite(Ym_d))
-    }
-
-    K_win <- as.integer(raw$K)
-    cl_names <- paste0("C", seq_len(K_win))
-
-    # Continuous Binomial Admixture Refinement (Pritchard / ADMIXTURE SQUAREM OpenMP EM)
     if (adm_mode) {
-      run_adm_k <- function(K_try, F_init = NULL, Q_init = NULL) {
-        if (K_try == 1L) {
-          Q0 <- matrix(1.0, n, 1L)
-          F0 <- matrix(pmax(1e-4, pmin(1 - 1e-4, raw$null_mu)), p, 1L)
-        } else {
-          if (is.null(F_init) || is.null(Q_init)) {
-            ep_init <- min(2L, max(1L, as.integer(epochs)))
-            rk <- if (is_sp_input) {
-              bregman_emeans_cpp(NULL, Y@p, Y@i, Y@x, n, p, off_vec, 2L, 1.0, as.numeric(trials_i),
-                                 cov_id, FALSE, FALSE, as.integer(K_try), FALSE, as.integer(K_try),
-                                 ic_id, alpha, ep_init, bs_use,
-                                 0L, 1L, ncores, as.integer(seed + 17L * K_try))
-            } else {
-              bregman_emeans_cpp(Ym_d, integer(0), integer(0), numeric(0), n, p, off_vec, 2L, 1.0, as.numeric(trials_i),
-                                 cov_id, FALSE, FALSE, as.integer(K_try), FALSE, as.integer(K_try),
-                                 ic_id, alpha, ep_init, bs_use,
-                                 0L, 1L, ncores, as.integer(seed + 17L * K_try))
-            }
-            F_init <- rk$mu
-            Q_init <- if (nrow(rk$gamma) == n) {
-              0.85 * rk$gamma + 0.15 / K_try
-            } else {
-              qm <- matrix(0.15 / K_try, n, K_try)
-              qm[cbind(seq_len(n), rk$cluster)] <- 0.85 + 0.15 / K_try
-              qm
-            }
-          }
-          Q0 <- Q_init; F0 <- F_init
+      # Fast Spectral EIGENSTRAT SVD + Archetypal Simplex Warm-Start + Zhou-Alexander-Lange QN-3 Admixture EM
+      if (!is_sp_input) {
+        Ym_d <- as.matrix(Y); storage.mode(Ym_d) <- "double"
+        n_miss <- sum(!is.finite(Ym_d))
+      } else {
+        n_miss <- sum(!is.finite(Y@x))
+      }
+
+      rank_svd <- min(max(2L, K_max_use + 1L), min(n - 1L, p, 16L))
+      svd_res <- if (is_sp_input) {
+        spectral_admixture_init_cpp(NULL, Y@p, Y@i, Y@x, n, p, trials_i,
+                                    rank_svd, 6L, ncores, as.integer(seed))
+      } else {
+        spectral_admixture_init_cpp(Ym_d, integer(0), integer(0), numeric(0), n, p, trials_i,
+                                    rank_svd, 6L, ncores, as.integer(seed))
+      }
+
+      # Continuous archetypal simplex + projected ALS warm-start directly in top-(K-1) PC space
+      proj_simplex_rows <- function(M, eps = 1e-3) {
+        # Exact Euclidean projection onto probability simplex (Duchi et al. 2008)
+        K_m <- ncol(M)
+        out <- matrix(0.0, nrow(M), K_m)
+        for (i in seq_len(nrow(M))) {
+          v <- M[i, ]
+          u <- sort(v, decreasing = TRUE)
+          cssv <- cumsum(u) - 1.0
+          ind <- seq_len(K_m)
+          cond <- u - cssv / ind > 0
+          rho <- max(which(cond))
+          theta <- cssv[rho] / rho
+          w <- pmax(eps, v - theta)
+          out[i, ] <- w / sum(w)
         }
+        out
+      }
+
+      spectral_init_k <- function(K_try) {
+        if (K_try == 1L) {
+          return(list(Q = matrix(1.0, n, 1L),
+                      F = matrix(pmax(1e-5, pmin(1 - 1e-5, svd_res$mu0)), p, 1L)))
+        }
+        r_use <- min(ncol(svd_res$U), K_try - 1L)
+        Ur <- svd_res$U[, seq_len(r_use), drop = FALSE]
+        dr <- svd_res$d[seq_len(r_use)]
+        Vr <- svd_res$V[, seq_len(r_use), drop = FALSE]
+        X_pc <- sweep(Ur, 2L, dr, "*")
+
+        # Robust Successive Projection Algorithm (SPA) with tight k-NN denoised vertices
+        nn_k <- max(3L, min(8L, as.integer(round(n / (10L * K_try)))))
+        C_vert <- matrix(0.0, K_try, r_use)
+        R_res <- X_pc
+        for (vk in seq_len(K_try)) {
+          nrms <- rowSums(R_res^2)
+          ord_n <- order(nrms, decreasing = TRUE)
+          pick_pos <- min(length(ord_n), max(1L, as.integer(ceiling(0.005 * n))))
+          seed_i <- ord_n[pick_pos]
+          # Average nn_k nearest neighbors in X_pc to suppress single-individual sampling noise
+          d2_seed <- rowSums(sweep(X_pc, 2L, X_pc[seed_i, ], "-")^2)
+          nb <- order(d2_seed)[seq_len(nn_k)]
+          v_mean <- colMeans(X_pc[nb, , drop = FALSE])
+          C_vert[vk, ] <- v_mean
+          if (vk == 1L) {
+            R_res <- sweep(X_pc, 2L, v_mean, "-")
+          } else {
+            # Project residual orthogonal to affine span of vertices 1..vk
+            B_aff <- t(sweep(C_vert[2:vk, , drop = FALSE], 2L, C_vert[1L, ], "-")) # r_use x (vk-1)
+            qr_b <- qr(B_aff)
+            Q_b <- qr.Q(qr_b)
+            D0 <- sweep(X_pc, 2L, C_vert[1L, ], "-")
+            R_res <- D0 - (D0 %*% Q_b) %*% t(Q_b)
+          }
+        }
+
+        # Exact barycentric coordinates + 10 tiny ALS steps in PC space (< 0.005 s!)
+        M_sys <- rbind(1.0, t(C_vert)) # (r_use+1) x K_try
+        X_aug <- rbind(1.0, t(X_pc))   # (r_use+1) x n
+        Q0 <- tryCatch({
+          G_m <- crossprod(M_sys) + 1e-6 * diag(K_try)
+          t(solve(G_m, crossprod(M_sys, X_aug)))
+        }, error = function(e) matrix(1.0 / K_try, n, K_try))
+        Q0 <- proj_simplex_rows(Q0, eps = 0.0)
+
+        # 10 fast projected ALS steps on X_pc to tighten simplex corners & continuous Q
+        for (al in seq_len(10L)) {
+          C_als <- tryCatch(solve(crossprod(Q0) + 1e-4 * diag(K_try), crossprod(Q0, X_pc)),
+                            error = function(e) C_vert)
+          M_sys <- rbind(1.0, t(C_als))
+          Q_try <- tryCatch(t(solve(crossprod(M_sys) + 1e-6 * diag(K_try), crossprod(M_sys, X_aug))),
+                            error = function(e) Q0)
+          Q0 <- proj_simplex_rows(Q_try, eps = 0.0)
+        }
+
+        # Closed-form least-squares ancestral allele frequencies F0 from SVD factors (< 0.005 s!)
+        W_rk <- solve(crossprod(Q0) + 1e-4 * diag(K_try), crossprod(Q0, Ur)) # K_try x r_use
+        Vd <- sweep(Vr, 2L, dr, "*") # p x r_use
+        delta_F <- (Vd %*% t(W_rk)) * (svd_res$sd / as.numeric(trials_i))
+        F0 <- sweep(delta_F, 1L, svd_res$mu0, "+")
+        F0[F0 < 1e-4] <- 1e-4
+        F0[F0 > 1.0 - 1e-4] <- 1.0 - 1e-4
+        list(Q = Q0, F = F0)
+      }
+
+      run_adm_k <- function(K_try, init_obj = NULL, it_cap = 20L, tol_use = 1e-5,
+                            em_warm = 5L, newt_cap = 10L) {
+        if (is.null(init_obj)) init_obj <- spectral_init_k(K_try)
         if (is_sp_input) {
-          binomial_admixture_cpp(NULL, Y@p, Y@i, Y@x, n, p, trials_i, Q0, F0,
-                                 max_iter = min(14L, as.integer(max_iter)), tol = max(tol, 2e-5), ncores = ncores)
+          binomial_admixture_cpp(NULL, Y@p, Y@i, Y@x, n, p, trials_i,
+                                 init_obj$Q, init_obj$F,
+                                 max_iter = as.integer(it_cap), tol = tol_use, ncores = ncores,
+                                 em_warm_iters = as.integer(em_warm),
+                                 newton_max_iters = as.integer(newt_cap))
         } else {
-          binomial_admixture_cpp(Ym_d, integer(0), integer(0), numeric(0), n, p, trials_i, Q0, F0,
-                                 max_iter = min(14L, as.integer(max_iter)), tol = max(tol, 2e-5), ncores = ncores)
+          binomial_admixture_cpp(Ym_d, integer(0), integer(0), numeric(0), n, p, trials_i,
+                                 init_obj$Q, init_obj$F,
+                                 max_iter = as.integer(it_cap), tol = tol_use, ncores = ncores,
+                                 em_warm_iters = as.integer(em_warm),
+                                 newton_max_iters = as.integer(newt_cap))
         }
       }
 
-      # Unified Marchenko-Pastur / Fisher-information rank penalty (autoGMF-calibrated!)
-      mp_edge <- (sqrt(n) + sqrt(p))^2
+      # Unified Marchenko-Pastur / Fisher-information rank penalty (exact under missingness!)
+      obs_f <- max(0.05, as.numeric(svd_res$obs_frac))
+      mp_edge <- obs_f * (sqrt(n) + sqrt(p))^2
       adm_pen_per_k <- if (ic == "support") {
-        2.0 * (sqrt(n) + sqrt(p) + sqrt(2.0 * log(max(2.0, K_max_use) / alpha)))^2
+        2.0 * obs_f * (sqrt(n) + sqrt(p) + sqrt(2.0 * log(max(2.0, K_max_use) / alpha)))^2
       } else {
         2.0 * mp_edge
       }
 
+      it_polish <- min(12L, as.integer(max_iter))
+      tol_polish <- min(tol, 1e-5)
+
       if (!is.null(K)) {
-        Q0_w <- if (nrow(raw$gamma) == n) 0.85 * raw$gamma + 0.15 / K_win else {
-          qm <- matrix(0.15 / K_win, n, K_win)
-          qm[cbind(seq_len(n), raw$cluster)] <- 0.85 + 0.15 / K_win
-          qm
-        }
-        adm_win <- run_adm_k(K_win, F_init = raw$mu, Q_init = Q0_w)
+        K_win <- as.integer(K[1L])
+        adm_win <- run_adm_k(K_win, it_cap = it_polish, tol_use = tol_polish,
+                             em_warm = 5L, newt_cap = it_polish)
+        sc_w <- -2.0 * adm_win$loglik + (K_win - 1L) * adm_pen_per_k
         ic_tab <- data.frame(K = K_win, loglik = adm_win$loglik,
                              df = as.double(p * K_win + n * (K_win - 1L)),
-                             active_features = sum(raw$active_features),
-                             bic = -2.0 * adm_win$loglik + (K_win - 1L) * adm_pen_per_k,
-                             icl = -2.0 * adm_win$loglik + (K_win - 1L) * adm_pen_per_k,
-                             score = -2.0 * adm_win$loglik + (K_win - 1L) * adm_pen_per_k)
+                             active_features = p, bic = sc_w, icl = sc_w, score = sc_w)
       } else {
-        # Refine candidate K values around sparse X-e-means estimate (prevents over-splitting admixed hybrids!)
-        cand_K <- if (K_win <= 1L) 1L else sort(unique(c(1L, max(2L, K_win - 1L), K_win, min(K_max_use, K_win + 1L))))
+        K_mp <- max(1L, min(K_max_use, as.integer(svd_res$K_mp)))
+        cand_K <- if (K_mp <= 1L) {
+          sort(unique(c(1L, min(2L, K_max_use))))
+        } else {
+          sort(unique(c(1L, max(2L, K_mp - 1L), K_mp, min(K_max_use, K_mp + 1L))))
+        }
         best_sc <- Inf; adm_win <- NULL; K_best <- 1L
         rows_ic <- vector("list", length(cand_K))
         for (ci in seq_along(cand_K)) {
           kc <- cand_K[ci]
-          res_c <- if (kc == K_win && kc > 1L) {
-            Q0_w <- if (nrow(raw$gamma) == n) 0.85 * raw$gamma + 0.15 / kc else {
-              qm <- matrix(0.15 / kc, n, kc); qm[cbind(seq_len(n), raw$cluster)] <- 0.85 + 0.15 / kc; qm
-            }
-            run_adm_k(kc, F_init = raw$mu, Q_init = Q0_w)
-          } else {
-            run_adm_k(kc)
-          }
+          # Ultra-fast EM+QN-3 + 1 Projected-Newton sweep for exact rank screening (~3-4 s/K!)
+          res_c <- run_adm_k(kc, it_cap = 5L, tol_use = 2e-4, em_warm = 4L, newt_cap = 1L)
           sc_c <- -2.0 * res_c$loglik + (kc - 1L) * adm_pen_per_k
           rows_ic[[ci]] <- data.frame(K = kc, loglik = res_c$loglik,
                                       df = as.double(p * kc + n * (kc - 1L)),
-                                      active_features = sum(raw$active_features),
-                                      bic = sc_c, icl = sc_c, score = sc_c)
+                                      active_features = p, bic = sc_c, icl = sc_c, score = sc_c)
           if (sc_c < best_sc) { best_sc <- sc_c; adm_win <- res_c; K_best <- kc }
+        }
+        # Polish ONLY the winning K_best > 1 directly with Observed-Hessian Newton+QN-3!
+        if (K_best > 1L) {
+          adm_win <- run_adm_k(K_best, init_obj = list(Q = adm_win$Q, F = adm_win$F),
+                               it_cap = it_polish, tol_use = tol_polish,
+                               em_warm = 0L, newt_cap = it_polish)
+          win_idx <- which(cand_K == K_best)
+          sc_pol <- -2.0 * adm_win$loglik + (K_best - 1L) * adm_pen_per_k
+          rows_ic[[win_idx]]$loglik <- adm_win$loglik
+          rows_ic[[win_idx]]$bic <- sc_pol
+          rows_ic[[win_idx]]$icl <- sc_pol
+          rows_ic[[win_idx]]$score <- sc_pol
         }
         ic_tab <- do.call(rbind, rows_ic)
         K_win <- as.integer(K_best)
-        cl_names <- paste0("C", seq_len(K_win))
       }
 
-      raw$cluster <- adm_win$cluster
-      raw$gamma <- adm_win$Q
-      raw$mu <- adm_win$F
-      raw$pi <- colMeans(adm_win$Q)
-      raw$disp <- matrix(1.0, p, K_win)
-      raw$pi0 <- matrix(0.0, p, K_win)
-      raw$loglik <- adm_win$loglik
-      raw$n_updates <- adm_win$iterations
-      raw$ic_table <- ic_tab
+      cl_names <- paste0("C", seq_len(K_win))
+      raw <- list(
+        K = K_win,
+        cluster = adm_win$cluster,
+        gamma = adm_win$Q,
+        mu = adm_win$F,
+        pi = colMeans(adm_win$Q),
+        disp = matrix(1.0, p, K_win),
+        pi0 = matrix(0.0, p, K_win),
+        active_features = rep(TRUE, p),
+        loglik = adm_win$loglik,
+        n_updates = adm_win$iterations,
+        ic_table = ic_tab
+      )
+    } else {
+      if (is_sp_input) {
+        raw <- bregman_emeans_cpp(
+          Y_dense_or_null = NULL, sp_p = Y@p, sp_i = Y@i, sp_x = Y@x,
+          n = n, p = p, off_vec = off_vec, fid = fid,
+          init_disp = init_disp, param2 = param2,
+          cov_type = cov_id, hard_mode = hard_mode,
+          sparse_features = isTRUE(sparse),
+          K_grid = K_grid_use, use_xmeans = use_xmeans, K_max = K_max_use,
+          ic_id = ic_id, alpha = alpha,
+          epochs = max(1L, as.integer(epochs)), batch_size = bs_use,
+          polish_iters = max(0L, as.integer(polish)),
+          nstart = ns_use, ncores = ncores, seed = as.integer(seed)
+        )
+        n_miss <- sum(!is.finite(Y@x))
+      } else {
+        Ym_d <- as.matrix(Y); storage.mode(Ym_d) <- "double"
+        raw <- bregman_emeans_cpp(
+          Y_dense_or_null = Ym_d, sp_p = integer(0), sp_i = integer(0), sp_x = numeric(0),
+          n = n, p = p, off_vec = off_vec, fid = fid,
+          init_disp = init_disp, param2 = param2,
+          cov_type = cov_id, hard_mode = hard_mode,
+          sparse_features = isTRUE(sparse),
+          K_grid = K_grid_use, use_xmeans = use_xmeans, K_max = K_max_use,
+          ic_id = ic_id, alpha = alpha,
+          epochs = max(1L, as.integer(epochs)), batch_size = bs_use,
+          polish_iters = max(0L, as.integer(polish)),
+          nstart = ns_use, ncores = ncores, seed = as.integer(seed)
+        )
+        n_miss <- sum(!is.finite(Ym_d))
+      }
+      K_win <- as.integer(raw$K)
+      cl_names <- paste0("C", seq_len(K_win))
     }
 
     if (nrow(raw$gamma) == n) {

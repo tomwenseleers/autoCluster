@@ -81,9 +81,9 @@ list of column-specific families (mixed-type table), or \code{"auto"}
 \code{"hard"} (hard Bregman / \eqn{k}-means assignments), or
 \code{"admixture"} (continuous mixed-membership diploid/binomial admixture
 \eqn{G_{ij} \sim \mathrm{Binomial}(\text{trials}, \sum_k Q_{ik} F_{jk})}
-via SQUAREM-accelerated OpenMP EM warm-started from sparse Bregman X-e-means,
-unifying \code{ADMIXTURE} / \code{fastSTRUCTURE} / \code{sNMF} with
-automatic \eqn{K} selection).}
+via randomized EIGENSTRAT spectral SVD + QN-3 accelerated block-relaxation
+projected-Newton MLE, unifying \code{ADMIXTURE} / \code{fastmixture} /
+\code{fastSTRUCTURE} / \code{sNMF} with automatic \eqn{K} selection).}
 
 \item{ic}{Automatic \eqn{K} selection criterion: \code{"icl"} (Integrated
 Completed Likelihood, default—penalises overlapping clusters),
