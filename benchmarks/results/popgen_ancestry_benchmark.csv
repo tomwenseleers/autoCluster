@@ -1,0 +1,14 @@
+"scenario","method","auto_K","K_true","K_hat","ARI","Q_RMSE","Q_cor","elapsed_s"
+"1: 1000G Scale 2.5k x 50k (F_ST=0.08)","autoCluster Diploid X-e-means (discrete)",TRUE,5,5,0.986,NA,NA,7.97
+"1: 1000G Scale 2.5k x 50k (F_ST=0.08)","autoCluster Diploid Admixture (auto K)",TRUE,5,5,0.986,0.0225,0.9997,158.47
+"1: 1000G Scale 2.5k x 50k (F_ST=0.08)","LEA::snmf (K=1:7 cross-entropy, C)",TRUE,5,5,0.9871,0.0203,0.9995,914.33
+"1: 1000G Scale 2.5k x 50k (F_ST=0.08)","adegenet::find.clusters (DAPC BIC)",TRUE,5,8,0.7402,NA,NA,21.92
+"1: 1000G Scale 2.5k x 50k (F_ST=0.08)","EIGENSTRAT PCA(10) + mclust GMM",TRUE,5,8,0.586,NA,NA,38.8
+"2: Fine-Scale 1.5k x 50k (F_ST=0.015, 5% NA)","autoCluster Diploid Admixture (auto K)",TRUE,4,4,0.9876,0.0498,0.9974,662.08
+"2: Fine-Scale 1.5k x 50k (F_ST=0.015, 5% NA)","LEA::snmf (K=1:6 cross-entropy, C)",TRUE,4,4,0.9805,0.0853,0.9963,438.87
+"2: Fine-Scale 1.5k x 50k (F_ST=0.015, 5% NA)","adegenet::find.clusters (DAPC BIC)",TRUE,4,7,0.6915,NA,NA,20.91
+"2: Fine-Scale 1.5k x 50k (F_ST=0.015, 5% NA)","EIGENSTRAT PCA(10) + mclust GMM",TRUE,4,7,0.7052,NA,NA,30.88
+"3: Panmictic Null 1k x 20k (K*=1)","autoCluster Diploid Admixture (auto K)",TRUE,1,1,1,NA,NA,0.58
+"3: Panmictic Null 1k x 20k (K*=1)","LEA::snmf (K=1:5 cross-entropy, C)",TRUE,1,1,1,NA,NA,75.31
+"3: Panmictic Null 1k x 20k (K*=1)","adegenet::find.clusters (DAPC BIC)",TRUE,1,6,0,NA,NA,2.86
+"3: Panmictic Null 1k x 20k (K*=1)","EIGENSTRAT PCA(10) + mclust GMM",TRUE,1,1,1,NA,NA,8.04

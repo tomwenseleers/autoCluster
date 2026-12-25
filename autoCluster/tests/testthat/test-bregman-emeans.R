@@ -82,4 +82,74 @@ test_that("Sparse CSR Bregman e-means & divisive Bregman X-e-means work across e
     p_t <- plot(fit_g, type = "tsne")
     expect_s3_class(p_t, "ggplot")
   }
+
+  # 9. Diploid SNP population structure (trials = 2) & continuous Binomial Admixture EM
+  set.seed(16)
+  n_pop <- 180L; p_snp <- 400L; K_pop <- 3L
+  p0 <- stats::runif(p_snp, 0.1, 0.45)
+  fst <- 0.10; s_bn <- (1 - fst) / fst
+  F_true <- matrix(0, p_snp, K_pop)
+  for (k in seq_len(K_pop)) F_true[, k] <- stats::rbeta(p_snp, p0 * s_bn, (1 - p0) * s_bn)
+  Q_true <- matrix(0, n_pop, K_pop)
+  # 120 unadmixed + 60 admixed individuals
+  Q_true[cbind(1:120, rep(1:3, each = 40))] <- 1.0
+  for (i in 121:180) { g <- stats::rgamma(3, 0.4); Q_true[i, ] <- g / sum(g) }
+  P_ij <- Q_true %*% t(F_true)
+  G_mat <- matrix(stats::rbinom(n_pop * p_snp, 2L, as.numeric(P_ij)), n_pop, p_snp)
+  G_sp <- Matrix::Matrix(G_mat, sparse = TRUE)
+
+  fit_adm <- gcluster(G_sp, K_max = 5L, family = binomial(), trials = 2L,
+                      mode = "admixture", ncores = 2L, seed = 1L)
+  expect_equal(fit_adm$K, 3L)
+  expect_equal(dim(fit_adm$Q), c(n_pop, 3L))
+  expect_true(all(abs(rowSums(fit_adm$Q) - 1) < 1e-6))
+  # Check Q correlation against true Q after column matching
+  cors <- abs(stats::cor(fit_adm$Q, Q_true))
+  best_r <- mean(apply(cors, 1L, max))
+  expect_gt(best_r, 0.94)
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    p_adm <- plot(fit_adm, type = "admixture")
+    expect_s3_class(p_adm, "ggplot")
+  }
+
+  # 10. Direct 2-bit PLINK .bed/.bim/.fam round-trip (with NAs) + direct gcluster("*.bed")
+  G_na <- G_mat
+  G_na[sample.int(length(G_na), 100L)] <- NA_real_
+  pref <- tempfile("ac_plink_test_")
+  on.exit(unlink(paste0(pref, c(".bed", ".bim", ".fam"))), add = TRUE)
+  write_plink(G_na, pref)
+  G_rt <- read_plink(pref, sparse = FALSE)
+  expect_equal(dim(G_rt), dim(G_na))
+  expect_true(all(is.na(G_rt) == is.na(G_na)))
+  expect_true(all(G_rt[!is.na(G_na)] == G_na[!is.na(G_na)]))
+  G_sp_rt <- read_plink(pref, sparse = TRUE)
+  expect_s4_class(G_sp_rt, "dgCMatrix")
+  expect_equal(as.integer(attr(G_sp_rt, "n_missing")), sum(is.na(G_na)))
+
+  fit_bed <- gcluster(paste0(pref, ".bed"), K_max = 5L, mode = "admixture",
+                      ncores = 2L, seed = 1L)
+  expect_equal(fit_bed$K, 3L)
+  expect_gt(mean(apply(abs(stats::cor(fit_bed$Q, Q_true)), 1L, max)), 0.93)
+
+  # 11. Direct 10x Genomics .mtx.gz directory & 10x .h5 round-trip + direct gcluster(path)
+  d10x <- tempfile("ac_10x_dir_")
+  on.exit(unlink(d10x, recursive = TRUE), add = TRUE)
+  write_10x(sc_p$Y, d10x, format = "mtx", gzip = TRUE)
+  Y_10x <- read_10x(d10x)
+  expect_s4_class(Y_10x, "dgCMatrix")
+  expect_equal(dim(Y_10x), dim(sc_p$Y))
+  expect_equal(Matrix::nnzero(Y_10x), Matrix::nnzero(sc_p$Y))
+  expect_equal(length(attr(Y_10x, "offset")), nrow(sc_p$Y))
+  fit_10x <- gcluster(d10x, K_max = 6L, family = poisson(), epochs = 5L, ncores = 2L, seed = 1L)
+  expect_equal(fit_10x$K, 3L)
+  expect_gt(ari_simple(fit_10x$cluster, sc_p$cluster), 0.88)
+  if (requireNamespace("rhdf5", quietly = TRUE)) {
+    h5_f <- tempfile("ac_10x_", fileext = ".h5")
+    on.exit(unlink(h5_f), add = TRUE)
+    write_10x(sc_p$Y, h5_f, format = "h5")
+    Y_h5 <- read_10x(h5_f)
+    expect_s4_class(Y_h5, "dgCMatrix")
+    expect_equal(dim(Y_h5), dim(sc_p$Y))
+    expect_equal(sum(abs(Y_h5 - sc_p$Y)), 0)
+  }
 })

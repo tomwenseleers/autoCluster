@@ -130,6 +130,28 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// binomial_admixture_cpp
+List binomial_admixture_cpp(SEXP Y_dense_or_null, const IntegerVector& sp_p, const IntegerVector& sp_i, const NumericVector& sp_x, int n, int p, int trials, const NumericMatrix& init_Q, const NumericMatrix& init_F, int max_iter, double tol, int ncores);
+RcppExport SEXP _autoCluster_binomial_admixture_cpp(SEXP Y_dense_or_nullSEXP, SEXP sp_pSEXP, SEXP sp_iSEXP, SEXP sp_xSEXP, SEXP nSEXP, SEXP pSEXP, SEXP trialsSEXP, SEXP init_QSEXP, SEXP init_FSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type Y_dense_or_null(Y_dense_or_nullSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_p(sp_pSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_i(sp_iSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type sp_x(sp_xSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type p(pSEXP);
+    Rcpp::traits::input_parameter< int >::type trials(trialsSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type init_Q(init_QSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type init_F(init_FSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(binomial_admixture_cpp(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
 // mixture_em_cpp
 List mixture_em_cpp(const NumericMatrix& Y, const NumericMatrix& O, const NumericMatrix& W, const IntegerVector& fid_vec, const NumericVector& init_disp, const NumericVector& param2_vec, const IntegerVector& n_levels_vec, const List& cuts_list, const NumericMatrix& init_gamma, int K, int cov_type, bool hard_mode, bool sparse_features, const NumericVector& feat_price, int max_iter, double tol, int ncores);
 RcppExport SEXP _autoCluster_mixture_em_cpp(SEXP YSEXP, SEXP OSEXP, SEXP WSEXP, SEXP fid_vecSEXP, SEXP init_dispSEXP, SEXP param2_vecSEXP, SEXP n_levels_vecSEXP, SEXP cuts_listSEXP, SEXP init_gammaSEXP, SEXP KSEXP, SEXP cov_typeSEXP, SEXP hard_modeSEXP, SEXP sparse_featuresSEXP, SEXP feat_priceSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
@@ -198,6 +220,36 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// read_plink_bed_cpp
+List read_plink_bed_cpp(const std::string& bed_path, int n, int p, bool as_sparse);
+RcppExport SEXP _autoCluster_read_plink_bed_cpp(SEXP bed_pathSEXP, SEXP nSEXP, SEXP pSEXP, SEXP as_sparseSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::string& >::type bed_path(bed_pathSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type p(pSEXP);
+    Rcpp::traits::input_parameter< bool >::type as_sparse(as_sparseSEXP);
+    rcpp_result_gen = Rcpp::wrap(read_plink_bed_cpp(bed_path, n, p, as_sparse));
+    return rcpp_result_gen;
+END_RCPP
+}
+// write_plink_bed_cpp
+void write_plink_bed_cpp(const std::string& bed_path, SEXP Y_dense_or_null, const IntegerVector& sp_p, const IntegerVector& sp_i, const NumericVector& sp_x, int n, int p);
+RcppExport SEXP _autoCluster_write_plink_bed_cpp(SEXP bed_pathSEXP, SEXP Y_dense_or_nullSEXP, SEXP sp_pSEXP, SEXP sp_iSEXP, SEXP sp_xSEXP, SEXP nSEXP, SEXP pSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const std::string& >::type bed_path(bed_pathSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type Y_dense_or_null(Y_dense_or_nullSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_p(sp_pSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_i(sp_iSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type sp_x(sp_xSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type p(pSEXP);
+    write_plink_bed_cpp(bed_path, Y_dense_or_null, sp_p, sp_i, sp_x, n, p);
+    return R_NilValue;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_autoCluster_poissondist_cpp", (DL_FUNC) &_autoCluster_poissondist_cpp, 4},
@@ -206,9 +258,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"_autoCluster_cluster_profile_cpp", (DL_FUNC) &_autoCluster_cluster_profile_cpp, 7},
     {"_autoCluster_bregman_emeans_cpp", (DL_FUNC) &_autoCluster_bregman_emeans_cpp, 24},
     {"_autoCluster_sparse_eval_loglik_cpp", (DL_FUNC) &_autoCluster_sparse_eval_loglik_cpp, 14},
+    {"_autoCluster_binomial_admixture_cpp", (DL_FUNC) &_autoCluster_binomial_admixture_cpp, 12},
     {"_autoCluster_mixture_em_cpp", (DL_FUNC) &_autoCluster_mixture_em_cpp, 17},
     {"_autoCluster_eval_mixture_loglik_cpp", (DL_FUNC) &_autoCluster_eval_mixture_loglik_cpp, 13},
     {"_autoCluster_bicluster_em_cpp", (DL_FUNC) &_autoCluster_bicluster_em_cpp, 8},
+    {"_autoCluster_read_plink_bed_cpp", (DL_FUNC) &_autoCluster_read_plink_bed_cpp, 4},
+    {"_autoCluster_write_plink_bed_cpp", (DL_FUNC) &_autoCluster_write_plink_bed_cpp, 7},
     {NULL, NULL, 0}
 };
 

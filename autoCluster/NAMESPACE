@@ -24,11 +24,15 @@ export(gcluster)
 export(glmAggregate)
 export(glmCluster)
 export(glmDist)
+export(read_10x)
+export(read_plink)
 export(sim_cluster)
 export(sim_mixed_cluster)
 export(sim_sparse_scrna)
 export(validate_K)
 export(validate_cluster_features)
+export(write_10x)
+export(write_plink)
 importFrom(Matrix,
   Matrix,
   sparseMatrix

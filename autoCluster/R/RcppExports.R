@@ -25,6 +25,10 @@ sparse_eval_loglik_cpp <- function(sp_p, sp_i, sp_x, n, p, off_vec, fid, cov_typ
     .Call(`_autoCluster_sparse_eval_loglik_cpp`, sp_p, sp_i, sp_x, n, p, off_vec, fid, cov_type, param2, pi_k, mu, disp, pi0, ncores)
 }
 
+binomial_admixture_cpp <- function(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores) {
+    .Call(`_autoCluster_binomial_admixture_cpp`, Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores)
+}
+
 mixture_em_cpp <- function(Y, O, W, fid_vec, init_disp, param2_vec, n_levels_vec, cuts_list, init_gamma, K, cov_type, hard_mode, sparse_features, feat_price, max_iter, tol, ncores) {
     .Call(`_autoCluster_mixture_em_cpp`, Y, O, W, fid_vec, init_disp, param2_vec, n_levels_vec, cuts_list, init_gamma, K, cov_type, hard_mode, sparse_features, feat_price, max_iter, tol, ncores)
 }
@@ -35,5 +39,13 @@ eval_mixture_loglik_cpp <- function(Y, O, W, fid_vec, pi_k, mu, disp, pi0, alpha
 
 bicluster_em_cpp <- function(Y, fid, disp_init, init_U, init_V, max_iter, tol, ncores) {
     .Call(`_autoCluster_bicluster_em_cpp`, Y, fid, disp_init, init_U, init_V, max_iter, tol, ncores)
+}
+
+read_plink_bed_cpp <- function(bed_path, n, p, as_sparse) {
+    .Call(`_autoCluster_read_plink_bed_cpp`, bed_path, n, p, as_sparse)
+}
+
+write_plink_bed_cpp <- function(bed_path, Y_dense_or_null, sp_p, sp_i, sp_x, n, p) {
+    invisible(.Call(`_autoCluster_write_plink_bed_cpp`, bed_path, Y_dense_or_null, sp_p, sp_i, sp_x, n, p))
 }
 

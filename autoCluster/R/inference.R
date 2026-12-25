@@ -59,6 +59,13 @@
   Wv <- if (is.null(weights_val)) matrix(1.0, 1L, 1L) else if (is.matrix(weights_val)) weights_val else
     if (length(weights_val) == 1L) matrix(as.numeric(weights_val), 1L, 1L) else matrix(as.numeric(weights_val), n, 1L)
   storage.mode(Ov) <- "double"; storage.mode(Wv) <- "double"
+  # Harmonise diploid/multi-trial binomial counts {0..trials} with cell_loglik (y in [0,1], wt = trials)
+  if (length(unique(fit$fid_vec)) == 1L && fit$fid_vec[1L] == 2L && fit$param2_vec[1L] > 1.0 + 1e-8) {
+    tr <- fit$param2_vec[1L]
+    ymx <- suppressWarnings(max(Yv, na.rm = TRUE))
+    if (is.finite(ymx) && ymx > 1.0 + 1e-8) Yv <- Yv / tr
+    Wv <- Wv * tr
+  }
   eval_mixture_loglik_cpp(
     Y = Yv, O = Ov, W = Wv, fid_vec = fit$fid_vec, pi_k = fit$pi,
     mu = fit$mu,
@@ -117,9 +124,13 @@ validate_K <- function(fit_tr, Y_val, K0 = 1L, offset_val = NULL,
   }
   ev_alt <- .eval_fit_val(fit_tr, Y_val, offset_val, weights_val, ncores)
   fam_null <- if (length(unique(fit_tr$fid_vec)) == 1L) fit_tr$fspecs[[1L]]$f else lapply(fit_tr$fspecs, `[[`, "f")
+  tr_null <- if (length(unique(fit_tr$fid_vec)) == 1L && fit_tr$fid_vec[1L] == 2L) {
+    max(1L, as.integer(round(fit_tr$param2_vec[1L])))
+  } else 1L
   fit_null <- gcluster(Y_val, K = K0, family = fam_null,
                        mode = "mixture", sparse = FALSE, cov_type = fit_tr$cov_type,
                        engine = if (!is.null(fit_tr$engine)) fit_tr$engine else "auto",
+                       trials = tr_null,
                        offset = offset_val, weights = weights_val,
                        nstart = nstart, ncores = ncores, keep_data = FALSE)
   log_e <- ev_alt$loglik - fit_null$loglik

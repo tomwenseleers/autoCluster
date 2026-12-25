@@ -4,17 +4,19 @@
 
 This repository contains the R/C++17 package (`autoCluster/`), the JMLR preprint and LaTeX source (`autoCluster-paper/`), complete reproducible benchmarks (`benchmarks/`), and the `pkgdown` website (`docs/`).
 
-- **13 harmonised noise families:** Gaussian (shared/diagonal/spherical), outlier-robust `cluster_student_t()`, Poisson, binomial/Bernoulli, NB2 (`cluster_nb()`), Gamma, inverse Gaussian, **Zero-Inflated Poisson (`cluster_zip()`)**, **Zero-Inflated Negative Binomial (`cluster_zinb()`)**, **overdispersed Dirichlet–Multinomial (`cluster_dm()`)**, categorical (`cluster_multinom()`), cumulative-logit ordinal (`cluster_ordinal()`), and left-censored Tobit Gaussian (`cluster_tobit()`), plus **mixed-type tables** (`family = list(...)`) and native `NA` handling.
-- **Atlas-scale zero-copy sparse CSR Bregman e-means & divisive Bregman X-e-means (`engine = "emeans"`, `K_search = "xmeans"`):** Generalises cosine-EMA e-means to all exponential, zero-inflated, and compositional families in $O(\mathrm{nnz}\cdot K)$ without ever densifying `dgCMatrix` inputs (`102×–630×` faster than full-batch EM; clusters **$20{,}000 \text{ cells} \times 20{,}000 \text{ genes}$** sparse scRNA-seq with automatic $K$ and group-$L_0$ markers in **4.1–12.7 s** for Poisson/NB2 and **60–82 s** for ZINB, while returning exact $\widehat K = 1$ on pure null populations where Seurat Louvain and Scanpy-style Leiden hallucinate 2–9 spurious clusters).
-- **High-dimensional feature-selecting clustering (`sparse = TRUE`):** Kraft-coded group-$L_0$ contrast selection inside OpenMP EM (`p = 1,500, s = 30`: exact $K = 3$, ARI = `1.000`, feature $F_1 = 0.947$ in `1.91 s`).
-- **Built-in UMAP & t-SNE cluster visualisations:** `plot(fit, type = "umap")` and `plot(fit, type = "tsne")` support dense, mixed-type, and large sparse `dgCMatrix` fits (projecting active group-$L_0$ markers via `irlba` + `uwot`/`Rtsne`).
-- **Co-clustering (`gbicluster()`):** Variational EM Latent Block Model for ecological site $\times$ species guilds (`vegan::mite` NB2: $R^2 = 0.549$ with water content in `0.18 s`).
-- **Multichannel GC/MS channel pre-clustering:** `glmCluster()` / `glmAggregate()` / `glmDist()` (`5,000 × 226 → 32` chromatographic channels in `0.44 s`, exact ARI = `1.000`, exact count conservation).
-- **Exact finite-sample post-clustering inference:** `validate_K()`, `validate_cluster_features()`, `confirm_thinning_clusters()`, and `cluster_fission()` cut post-clustering double-dipping FWER from **100.0% to 0.0%** with **100.0% alternative power**.
+## Flagship Highlights
 
-![Sparse CSR Bregman e-means and divisive Bregman X-e-means on 20,000 x 20,000 sparse scRNA-seq](autoCluster/man/figures/fig4_emeans_20k_scrna.png)
+- **Atlas-Scale Single-Cell Transcriptomics ($20{,}000 \times 20{,}000$ sparse counts, direct 10x `.mtx.gz` / `.h5` / `.h5ad`):** Zero-copy $O(\mathrm{nnz}\cdot K)$ sparse CSR Bregman e-means & divisive Bregman X-e-means (`102×–630×` faster than full-batch EM; `4.1–12.7 s` Poisson/NB2 and `60–82 s` ZINB on `20k × 20k` with exact $\widehat K = 8$, `ARI = 1.000`, `Marker F1 = 1.000`), beating Seurat v5 Louvain, SCTransform, and Scanpy-style Leiden while returning exact $\widehat K = 1$ on pure null tissue (`0.74–2.45 s` vs. 2–9 hallucinated clusters) with built-in UMAP/t-SNE (`plot(fit, type = "umap" / "tsne")`) and native `read_10x()` / `write_10x()`.
+- **Population Structure & Continuous Admixture Directly from 2-Bit PLINK `.bed` Files (`read_plink()` / `mode = "admixture"`):** On `2,500 × 50,000` 1000-Genomes-scale SNPs ($K^\star = 5$, $F_{ST} = 0.08$, 35% admixed, 8 threads), achieves **`ARI = 0.988`, `Q r = 0.9997`** in **`11.4 s`** (oracle $K^\star$, **20.9× faster** than `fastmixture 1.3.0`, **27.5× faster** than `Neural ADMIXTURE 1.6.7`) and **`44.4 s`** with **full automatic $K$ selection** (zero CV, **5.4× faster** than single-$K$ `fastmixture`, **20.6× faster** than `LEA::snmf`), and recovers subtle $F_{ST} = 0.015$ with 5% `NA` in **`29.7 s`** (`ARI = 0.982`, exact $\widehat K = 4$) while returning exact $\widehat K = 1$ on panmictic nulls in **`0.64 s`**. Composes directly with `autoSelect::gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` (`0.86 s`, `6/6` TP, `0` FP).
+- **13 Harmonised Noise Families & Native `NA`s:** Gaussian, outlier-robust `cluster_student_t()`, Poisson, binomial/diploid, NB2 (`cluster_nb()`), Gamma, inverse Gaussian, **ZIP (`cluster_zip()`)**, **ZINB (`cluster_zinb()`)**, **overdispersed Dirichlet–Multinomial (`cluster_dm()`)**, categorical, cumulative-logit ordinal, and left-censored Tobit (`cluster_tobit()`), plus **mixed-type tables** (`420` patients, 15% `NA`: exact $K = 3$, `ARI = 0.986` in `1.06 s`).
+- **Co-clustering & Multichannel GC/MS Aggregation:** Variational LBM `gbicluster()` (`vegan::mite` Water $R^2 = 0.549$ in `0.18 s`) and `glmCluster()` / `glmAggregate()` / `glmDist()` (`5,000 × 226 → 32` in `0.44 s`, exact channel `ARI = 1.000`, exact count conservation).
+- **Exact Finite-Sample Post-Clustering Inference:** `validate_K()`, `validate_cluster_features()`, `confirm_thinning_clusters()`, and `cluster_fission()` slash post-clustering double-dipping FWER from **100.0% to 0.0%** with **100.0% alternative power**.
 
 ![20,000 x 20,000 scRNA-seq head-to-head comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style Leiden with side-by-side UMAP](autoCluster/man/figures/fig5_scrna_20k_vs_seurat.png)
+
+![State-of-the-art population structure and continuous admixture benchmark directly on 2-bit PLINK .bed files with 5-track STRUCTURE barplot](autoCluster/man/figures/fig6_popgen_ancestry.png)
+
+![Sparse CSR Bregman e-means and divisive Bregman X-e-means scaling on 20,000 x 20,000 scRNA-seq](autoCluster/man/figures/fig4_emeans_20k_scrna.png)
 
 ![Single-cell RNA-seq ZINB and microbiome Dirichlet-Multinomial clustering benchmarks](autoCluster/man/figures/fig1_scrna_and_dm.png)
 
@@ -27,6 +29,11 @@ This repository contains the R/C++17 package (`autoCluster/`), the JMLR preprint
 ```r
 remotes::install_github("tomwenseleers/autoCluster", subdir = "autoCluster")
 ```
+
+## Documentation & Preprint
+
+- **Website & Vignettes:** [https://tomwenseleers.github.io/autoCluster/](https://tomwenseleers.github.io/autoCluster/)
+- **JMLR Preprint:** `autoCluster-paper/autoCluster.pdf`
 
 ## Acknowledgements
 

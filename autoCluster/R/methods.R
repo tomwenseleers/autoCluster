@@ -12,6 +12,8 @@
 #'   \code{"loglik"}. For \code{plot()}: \code{"clusters"} (PCA scatter),
 #'   \code{"umap"} (UMAP 2-D embedding via \pkg{uwot}),
 #'   \code{"tsne"} (Barnes-Hut t-SNE 2-D embedding via \pkg{Rtsne}),
+#'   \code{"admixture"} (STRUCTURE / ADMIXTURE stacked ancestry barplot of
+#'   posterior/admixture proportions \code{gamma}),
 #'   \code{"ic"} (selection curve across \eqn{K}), or \code{"centroids"}
 #'   (heatmap of top differentiating features).
 #' @param top Maximum number of differentiating features in centroid heatmap.
@@ -76,7 +78,7 @@ predict.autoCluster <- function(object, newdata = NULL, offset = NULL,
 
 #' @rdname methods.autoCluster
 #' @export
-plot.autoCluster <- function(x, type = c("clusters", "umap", "tsne", "ic", "centroids"),
+plot.autoCluster <- function(x, type = c("clusters", "umap", "tsne", "admixture", "ic", "centroids"),
                              newdata = NULL, top = 25L, max_points = 5000L,
                              n_pcs = 30L, seed = 1L, ...) {
   type <- match.arg(type)
@@ -84,6 +86,39 @@ plot.autoCluster <- function(x, type = c("clusters", "umap", "tsne", "ic", "cent
   .data <- ggplot2::.data
   pal <- c("#00798c", "#d1495b", "#e88d14", "#15803d", "#3730a3",
            "#0f766e", "#b45309", "#7c3aed", "#be123c", "#475569")
+
+  if (type == "admixture") {
+    Q <- if (!is.null(x$Q)) x$Q else x$gamma
+    if (is.null(Q) || nrow(Q) == 0L) stop("No posterior/admixture matrix stored in fitted object.")
+    n_q <- nrow(Q); K_q <- ncol(Q)
+    dom <- max.col(Q, ties.method = "first")
+    dom_val <- Q[cbind(seq_len(n_q), dom)]
+    ord <- order(dom, -dom_val)
+    if (n_q > as.integer(max_points)) {
+      ord <- ord[round(seq.int(1, n_q, length.out = as.integer(max_points)))]
+    }
+    Qo <- Q[ord, , drop = FALSE]
+    n_p <- nrow(Qo)
+    df <- data.frame(
+      idx = rep(seq_len(n_p), times = K_q),
+      ancestry = factor(rep(paste0("K", seq_len(K_q)), each = n_p), levels = paste0("K", seq_len(K_q))),
+      prop = as.numeric(Qo)
+    )
+    return(
+      ggplot2::ggplot(df, ggplot2::aes(x = .data$idx, y = .data$prop, fill = .data$ancestry)) +
+        ggplot2::geom_col(width = 1.0) +
+        ggplot2::scale_x_continuous(expand = c(0, 0)) +
+        ggplot2::scale_y_continuous(expand = c(0, 0), limits = c(0, 1.001)) +
+        ggplot2::scale_fill_manual(values = rep_len(pal, K_q)) +
+        ggplot2::labs(title = sprintf("Ancestry Proportions (K = %d, mode = '%s')", K_q, x$mode),
+                      x = "Individuals (sorted by primary ancestry)",
+                      y = "Ancestry Proportion (Q)", fill = "Population") +
+        ggplot2::theme_minimal(base_size = 11) +
+        ggplot2::theme(panel.grid = ggplot2::element_blank(),
+                       axis.text.x = ggplot2::element_blank(),
+                       axis.ticks.x = ggplot2::element_blank())
+    )
+  }
 
   if (type == "ic") {
     df <- x$ic_table

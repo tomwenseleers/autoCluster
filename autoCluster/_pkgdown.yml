@@ -11,7 +11,7 @@ destination: ../docs
 home:
   title: "autoCluster — Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference"
   description: >-
-    One lean R/C++17 OpenMP framework for fast probabilistic mixture clustering, zero-copy sparse CSR Bregman e-means & divisive Bregman X-e-means (scaling to 20,000 x 20,000 single-cell atlases), 13 harmonised noise families (including ZINB, ZIP, Dirichlet-Multinomial, Student-t, Tobit, Ordinal, and mixed-type tables), native NAs, group-L0 feature selection, co-clustering, GC/MS channel aggregation, UMAP/t-SNE visualisation, and exact universal/count-thinning inference.
+    One lean R/C++17 OpenMP framework for fast probabilistic mixture clustering, zero-copy sparse CSR Bregman e-means & divisive Bregman X-e-means (scaling to 20,000 x 20,000 single-cell atlases), diploid population structure & continuous admixture (mode = 'admixture', 50k+ SNPs), 13 harmonised noise families (including ZINB, ZIP, Dirichlet-Multinomial, Student-t, Tobit, Ordinal, and mixed-type tables), native NAs, group-L0 feature selection, co-clustering, GC/MS channel aggregation, UMAP/t-SNE/STRUCTURE plots, and exact universal/count-thinning inference.
 template:
   bootstrap: 5
   math-rendering: katex
@@ -47,10 +47,12 @@ navbar:
       text: Benchmarks
       href: articles/benchmarks.html
 reference:
-- title: Core Unified Mixture, Feature-Sparse & Co-Clustering
-  desc: Fit exponential-family mixtures, mixed-type tables, group-L0 feature-selecting clustering, and Latent Block Model co-clustering with automatic K selection and native NAs.
+- title: Core Unified Mixture, Admixture, Feature-Sparse & Co-Clustering
+  desc: Fit exponential-family mixtures, zero-copy sparse CSR Bregman X-e-means, diploid population structure & continuous admixture (including direct 2-bit PLINK .bed/.bim/.fam files), mixed-type tables, group-L0 feature-selecting clustering, and Latent Block Model co-clustering with automatic K selection and native NAs.
   contents:
   - gcluster
+  - read_10x
+  - read_plink
   - gbicluster
   - print.autoCluster
 - title: Harmonised Noise Families

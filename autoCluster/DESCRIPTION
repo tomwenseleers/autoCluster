@@ -29,7 +29,7 @@ Depends: R (>= 4.1.0)
 Imports: Rcpp, Matrix, methods, stats, utils, parallel, MASS
 LinkingTo: Rcpp
 Suggests: ape, vegan, ggplot2, ggrepel, uwot, Rtsne, irlba, fastcluster,
-    dynamicTreeCut, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
+    dynamicTreeCut, rhdf5, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
 VignetteBuilder: knitr
 SystemRequirements: C++17, OpenMP (optional)
 NeedsCompilation: yes

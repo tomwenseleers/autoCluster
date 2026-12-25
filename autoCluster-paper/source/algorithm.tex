@@ -60,6 +60,22 @@ To infer $K$ automatically without a costly $K = 1,\dots,K_{\max}$ grid sweep, \
 \end{enumerate}
 \end{algbox}
 
+\subsection{Diploid Population Structure and Continuous Admixture (\texorpdfstring{\code{mode = "admixture"}}{mode = "admixture"})}
+\label{sec:admixture}
+
+In population genomics, diploid genotypes $G_{ij} \in \{0, 1, 2\}$ (with optional missing calls \code{NA}) arise either from discrete Hardy--Weinberg subpopulations ($G_{ij} \mid (z_i = k) \sim \mathrm{Binomial}(2, F_{jk})$, handled directly in $O(\mathrm{nnz}\cdot K)$ via \code{family = binomial(), trials = 2}) or from continuously admixed individuals carrying ancestry proportions $Q_i \in \Delta^{K-1}$ across $K$ ancestral populations \citep{pritchard2000,alexander2009,raj2014}:
+\begin{equation}
+  G_{ij} \;\sim\; \mathrm{Binomial}\!\left(2,\; \sum_{k=1}^K Q_{ik} F_{jk}\right), \qquad Q_i \in \Delta^{K-1},\; F_{jk} \in (0, 1).
+  \label{eq:admixture}
+\end{equation}
+Notice how \eqref{eq:admixture} fits seamlessly inside our constrained-GMF unification: whereas \code{mode = "hard"} restricts $u_i$ to simplex vertices $\{e_1,\dots,e_K\}$ and \code{mode = "mixture"} marginalises over a single cluster per observation, \code{mode = "admixture"} allows entrywise mixed membership $Q_i \in \Delta^{K-1}$.
+
+To eliminate the slow multi-$K$ cross-validation sweeps of \pkg{ADMIXTURE} and \pkg{LEA::snmf} \citep{frichot2014}, \code{gcluster(..., mode = "admixture", trials = 2)} runs a two-stage OpenMP C++17 pipeline:
+\begin{enumerate}\setlength{\itemsep}{1.5pt}
+  \item \textbf{Zero-copy sparse warm-start:} Sparse CSR Diploid Bregman X-e-means identifies a tight candidate neighbourhood around $\widehat K_{\text{xe}}$ and supplies high-quality initial ancestral allele frequencies $F^{(0)}$ in seconds.
+  \item \textbf{Compact 1-byte SQUAREM Binomial Admixture EM (\code{binomial\_admixture\_cpp}):} Decodes $G$ into a cache-friendly 1-byte-per-SNP row-major array (\code{int8\_t}, $-1$ for \code{NA}; only $125$\,MB for $2{,}500 \times 50{,}000$ SNPs) and accelerates exact monotone Alexander--Novembre--Lange EM updates via SQUAREM extrapolation \citep{varadhan2008}. When $K$ is unspecified, candidate $K$ values around $\widehat K_{\text{xe}}$ (including $K = 1$ panmixia) are scored under the unified Marchenko--Pastur / Fisher-information rank penalty $2(K - 1)(\sqrt{n} + \sqrt{p})^2$, collapsing any spurious hybrid clusters back to the exact ancestral $K^\star$.
+\end{enumerate}
+
 \subsection{Latent Block Model Co-Clustering (\texorpdfstring{\code{gbicluster()}}{gbicluster()})}
 
 When rows and columns form joint checkerboard modules—such as ecological sites clustered by species guilds—\code{gbicluster(Y, Kr, Kc, family)} fits a two-way Latent Block Model ($\eta \approx U C V^\top$ with $U \in \Delta^{K_r-1}$ and $V \in \Delta^{K_c-1}$) via OpenMP variational EM (\code{bicluster\_em\_cpp}) across Gaussian, Poisson, binomial, NB2, ZIP, and ZINB matrices with native \code{NA} handling, automatically selecting $(K_r, K_c)$ by variational ICL.

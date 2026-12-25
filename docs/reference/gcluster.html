@@ -57,7 +57,7 @@ of clusters \(K\).</p>
 <span>  K <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  K_max <span class="op">=</span> <span class="fl">8L</span>,</span>
 <span>  family <span class="op">=</span> <span class="st">"auto"</span>,</span>
-<span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mixture"</span>, <span class="st">"hard"</span><span class="op">)</span>,</span>
+<span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mixture"</span>, <span class="st">"hard"</span>, <span class="st">"admixture"</span><span class="op">)</span>,</span>
 <span>  ic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"icl"</span>, <span class="st">"bic"</span>, <span class="st">"prediction"</span>, <span class="st">"support"</span><span class="op">)</span>,</span>
 <span>  sparse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -67,6 +67,7 @@ of clusters \(K\).</p>
 <span>  epochs <span class="op">=</span> <span class="fl">6L</span>,</span>
 <span>  batch_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  polish <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  trials <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  offset <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nstart <span class="op">=</span> <span class="fl">4L</span>,</span>
@@ -82,7 +83,7 @@ of clusters \(K\).</p>
 <span>  K <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  K_max <span class="op">=</span> <span class="fl">8L</span>,</span>
 <span>  family <span class="op">=</span> <span class="st">"auto"</span>,</span>
-<span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mixture"</span>, <span class="st">"hard"</span><span class="op">)</span>,</span>
+<span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mixture"</span>, <span class="st">"hard"</span>, <span class="st">"admixture"</span><span class="op">)</span>,</span>
 <span>  ic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"icl"</span>, <span class="st">"bic"</span>, <span class="st">"prediction"</span>, <span class="st">"support"</span><span class="op">)</span>,</span>
 <span>  sparse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
@@ -92,6 +93,7 @@ of clusters \(K\).</p>
 <span>  epochs <span class="op">=</span> <span class="fl">6L</span>,</span>
 <span>  batch_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  polish <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  trials <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  offset <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  nstart <span class="op">=</span> <span class="fl">4L</span>,</span>
@@ -109,9 +111,12 @@ of clusters \(K\).</p>
 
 <dl><dt id="arg-y">Y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
 <dd><p>Data table: numeric <code>matrix</code>, sparse <code>Matrix::dgCMatrix</code>,
-or mixed-type <code>data.frame</code> (with numeric, integer, binary, factor,
-or ordered columns). Missing entries (<code>NA</code>) are handled natively by
-marginalising each observation over its observed features.</p></dd>
+mixed-type <code>data.frame</code> (with numeric, integer, binary, factor, or
+ordered columns), or a file path / prefix to a 2-bit PLINK 1.9 binary
+genotype dataset (<code>.bed</code>/<code>.bim</code>/<code>.fam</code>; decoded directly via
+<code><a href="read_plink.html">read_plink</a></code> with diploid <code>family = binomial(), trials = 2L</code>).
+Missing entries (<code>NA</code>) are handled natively by marginalising each
+observation over its observed features.</p></dd>
 
 
 <dt id="arg-k">K<a class="anchor" aria-label="anchor" href="#arg-k"></a></dt>
@@ -132,8 +137,13 @@ list of column-specific families (mixed-type table), or <code>"auto"</code>
 
 
 <dt id="arg-mode">mode<a class="anchor" aria-label="anchor" href="#arg-mode"></a></dt>
-<dd><p><code>"mixture"</code> (default: marginalised log-sum-exp EM mixture)
-or <code>"hard"</code> (hard Bregman / \(k\)-means assignments).</p></dd>
+<dd><p><code>"mixture"</code> (default: marginalised log-sum-exp EM mixture),
+<code>"hard"</code> (hard Bregman / \(k\)-means assignments), or
+<code>"admixture"</code> (continuous mixed-membership diploid/binomial admixture
+\(G_{ij} \sim \mathrm{Binomial}(\text{trials}, \sum_k Q_{ik} F_{jk})\)
+via SQUAREM-accelerated OpenMP EM warm-started from sparse Bregman X-e-means,
+unifying <code>ADMIXTURE</code> / <code>fastSTRUCTURE</code> / <code>sNMF</code> with
+automatic \(K\) selection).</p></dd>
 
 
 <dt id="arg-ic">ic<a class="anchor" aria-label="anchor" href="#arg-ic"></a></dt>
@@ -193,6 +203,12 @@ exponential-family sparse-ICL split and greedy merge checks).</p></dd>
 <dt id="arg-polish">polish<a class="anchor" aria-label="anchor" href="#arg-polish"></a></dt>
 <dd><p>Number of optional full-batch EM polishing sweeps appended after
 <code>engine = "emeans"</code> (default <code>1L</code>; set <code>0L</code> for pure e-means).</p></dd>
+
+
+<dt id="arg-trials">trials<a class="anchor" aria-label="anchor" href="#arg-trials"></a></dt>
+<dd><p>Positive integer number of binomial trials per entry when
+<code>family = binomial()</code> (default <code>1L</code> for binary/Bernoulli; set
+<code>trials = 2L</code> for diploid SNP genotype matrices \(G \in \{0, 1, 2\}\)).</p></dd>
 
 
 <dt id="arg-offset">offset<a class="anchor" aria-label="anchor" href="#arg-offset"></a></dt>
@@ -261,7 +277,7 @@ sparse <code>dgCMatrix</code> inputs, offsets, and observation weights.</p>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (gaussian | mode = mixture)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 150, p = 30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -6667.11, ICL = 13756.30, time = 0.27s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -6667.11, ICL = 13756.30, time = 0.26s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=49 (32.7%), C2=53 (35.3%), C3=48 (32.0%) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Active feat: 8 / 30 differentiating features</span>
 <span class="r-in"><span></span></span>

@@ -1,112 +1,23 @@
-\section{Benchmarks, High-Impact Applications, and Calibration}
+\section{Flagship Applications, SOTA Benchmarks, and Calibration}
 \label{sec:experiments}
 
-We evaluate \auto\ across five realistic and real-data scientific settings plus a 100-replicate double-dipping calibration study (8-core Windows workstation, R~4.5.0, GCC~14.2 \code{-O3 -fopenmp}; scripts in \code{benchmarks/}).
+We showcase \auto\ around its highest-impact scientific applications—leading with atlas-scale single-cell transcriptomics ($20{,}000 \times 20{,}000$ sparse counts vs.\ Seurat~v5 and Leiden) and 1000-Genomes-scale population genomics ($2{,}500 \times 50{,}000$ diploid SNPs directly from 2-bit PLINK \code{.bed} files vs.\ \pkg{fastmixture}, \pkg{Neural ADMIXTURE}, \pkg{LEA::snmf}, DAPC, and EIGENSTRAT PCA)—followed by zero-inflated dropout scRNA-seq, pseudocount-free microbiome enterotyping, incomplete mixed-type clinical cohorts, 100-replicate double-dipping calibration, ecological co-clustering, evolutionary morphology, and multichannel chromatography. All timings were recorded using 8 physical CPU threads on an 8-core Intel Core i9-11950H workstation (R~4.5.0, GCC~14.2 \code{-O2 -fopenmp}; complete reproducibility scripts in \code{benchmarks/}).
 
-\subsection{Single-Cell RNA-seq Clustering with Zero-Inflated Negative Binomial}
-\label{sec:scrna}
-
-Single-cell RNA-seq profiles combine NB2 overdispersion, varying cell library sizes, sparse marker genes, and severe technical dropout zeros. We simulate $n = 600$ cells $\times$ $p = 300$ genes across $K^\star = 4$ cell types ($s = 60$ marker genes, $240$ noise genes, $\theta = 2.0$, $40\%$ technical dropout zeros, and cell-specific log library-size offsets). Table~\ref{tab:scrna_dm} and Figure~\ref{fig:scrna_dm}A show that \auto\ \code{cluster\_zinb()} with \code{sparse = TRUE} recovers the exact cell-type count ($\widehat K = 4$), achieves \textbf{ARI $= 0.991$}, and recovers the marker genes at $F_1 = 0.909$. Ignoring zero inflation under NB2 collapses ARI to $0.682$ ($\widehat K = 3$); ignoring overdispersion under Poisson over-splits to $\widehat K = 6$ (ARI $= 0.708$); and standard $\log(1+\mathrm{CPM})$ PCA + $k$-means—even when handed the oracle $K = 4$—reaches only ARI $= 0.761$.
-
-\subsection{Microbiome Overdispersed Dirichlet-Multinomial Clustering}
-\label{sec:dm}
-
-On $n = 300$ simulated microbiome profiles across $p = 80$ taxa ($K^\star = 4$ enterotypes, strong Dirichlet-Multinomial overdispersion with total precision $A_k = 18$, library depths $500$--$2{,}000$), \auto\ \code{cluster\_dm()} runs directly on raw counts without pseudocounts in \textbf{2.66\,s}, automatically selecting the exact $\widehat K = 4$ with \textbf{ARI $= 1.000$} (Table~\ref{tab:scrna_dm}, Figure~\ref{fig:scrna_dm}B), whereas overdispersion-blind Poisson + log(depth) over-splits to $\widehat K = 6$ (ARI $= 0.845$).
-
-\begin{table}[t]
-\centering
-\caption{\textbf{Single-cell RNA-seq (ZINB) and Microbiome (Dirichlet-Multinomial) clustering benchmarks.} Only the exact likelihood family recovers both exact $K^\star = 4$ automatically and near-perfect ARI.}
-\label{tab:scrna_dm}
-\scriptsize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}llrrrrr@{}}
-\toprule
-\textbf{Dataset} & \textbf{Method} & \textbf{Time (s)} & \textbf{$\widehat K$} & \textbf{$K^\star$} & \textbf{ARI} & \textbf{Marker $F_1$} \\
-\midrule
-scRNA-seq ZINB & \auto\ ZINB (\code{sparse=TRUE}) & 17.74 & \textbf{4} & 4 & \textbf{0.991} & \textbf{0.909} \\
-(600 $\times$ 300, 40\% drop) & \auto\ NB2 (\code{sparse=TRUE}) & 6.16 & 3 & 4 & 0.682 & 0.824 \\
- & \auto\ Poisson (\code{sparse=TRUE}) & 6.22 & 6 & 4 & 0.708 & 0.908 \\
- & $\log(1+\mathrm{CPM})$ PCA + $k$-means (oracle $K$) & 0.09 & 4 & 4 & 0.761 & --- \\
-\midrule
-Microbiome DM & \auto\ Dirichlet-Multinomial & 2.66 & \textbf{4} & 4 & \textbf{1.000} & --- \\
-(300 $\times$ 80 taxa) & \auto\ Poisson + $\log(\text{depth})$ & 0.42 & 6 & 4 & 0.845 & --- \\
- & CLR + $k$-means (pseudocount, oracle $K$) & 0.02 & 4 & 4 & 1.000 & --- \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-  \centering
-  \fig[0.98]{fig1_scrna_and_dm.pdf}
-  \caption{\textbf{Omics clustering benchmarks.} \textbf{(A)} scRNA-seq with 40\% dropout zeros and library-size offsets: \code{cluster\_zinb()} recovers exact $K = 4$ and $\mathrm{ARI} = 0.991$ (+23 to +31 ARI over NB2, Poisson, and $\log(1+\mathrm{CPM})$ PCA+$k$-means). \textbf{(B)} Microbiome compositional counts: \code{cluster\_dm()} achieves exact $K = 4$ and $\mathrm{ARI} = 1.000$ without pseudocounts.}
-  \label{fig:scrna_dm}
-\end{figure}
-
-\subsection{Mixed-Type Clinical Phenotyping and Outlier-Robust Student-\texorpdfstring{$t$}{t} Clustering}
-\label{sec:medical}
-
-We next benchmark a heterogeneous medical cohort (\code{sim\_mixed\_cluster()}, $n = 420$ patients, $K^\star = 3$ endotypes, $15\%$ random \code{NA}s) combining 4 continuous markers, 2 left-censored cytokine assays below limit of detection (\code{cluster\_tobit(lod = 0)}), 3 binary comorbidities, 2 ordinal severity scales (\code{cluster\_ordinal()}), and 3 Poisson visit counts, alongside an extreme-outlier stress test ($n = 360$, $p = 15$, $K^\star = 3$, $8\%$ spikes of magnitude $\pm 8$--$16$). Figure~\ref{fig:medical} shows that \auto\ Mixed-Type recovers exact $\widehat K = 3$ and \textbf{ARI $= 0.986$} natively over observed cells in 1.06\,s without ad-hoc imputation, while under 8\% extreme outliers, \code{cluster\_student\_t(df = 4)} achieves exact $\widehat K = 3$ and \textbf{ARI $= 0.992$} in 0.92\,s whereas Gaussian GMM ($\widehat K = 6$, ARI $= 0.430$) and oracle-$K$ $k$-means (ARI $= 0.587$) break down completely.
-
-\begin{figure}[t]
-  \centering
-  \fig[0.94]{fig2_medical_and_outliers.pdf}
-  \caption{\textbf{Mixed-type clinical phenotyping and outlier robustness.} \auto\ handles 15\% missing entries and left-censored Tobit LOD assays natively ($\widehat K = 3$, $\mathrm{ARI} = 0.986$), and \code{cluster\_student\_t(df = 4)} maintains $\widehat K = 3$, $\mathrm{ARI} = 0.992$ under 8\% extreme outlier spikes where Gaussian GMM and $k$-means collapse.}
-  \label{fig:medical}
-\end{figure}
-
-\subsection{High-Dimensional Sparsity, Real Ecology, Evolution, and GC/MS Channel Pre-Clustering}
-\label{sec:eco_gcms}
-
-Table~\ref{tab:eco} summarises four additional domains demonstrating the breadth of \auto:
-\begin{itemize}
-  \item \textbf{High-dimensional sparse clustering ($300 \times 1{,}500$, $s = 30$ signals):} \code{gcluster(..., sparse = TRUE)} automatically recovers $\widehat K = 3$, \textbf{ARI $= 1.000$}, and informative feature $F_1 = 0.947$ (27/30 true markers) in 1.91\,s.
-  \item \textbf{Real ecology (\code{vegan::mite}, $70 \times 35$ counts):} \code{gbicluster(..., family = cluster\_nb(2))} discovers $K_r = 4$ peatland site blocks $\times$ $K_c = 4$ oribatid mite guilds in 0.18\,s, explaining $R^2 = 0.549$ of habitat water-content variation purely unsupervised.
-  \item \textbf{Real evolution (\code{ape::carnivora}, $112 \times 8$ log traits, 122 \code{NA}s):} \code{cluster\_student\_t(df = 4)} clusters all 112 carnivore species natively across all 122 missing trait entries in 0.14\,s into $K = 5$ convergent allometric body-plan guilds (cutting across Feliformia/Caniformia).
-  \item \textbf{GC/MS channel pre-clustering ($5{,}000 \times 226 \to 32$):} \code{glmCluster(..., method = "poissondist", rowbins = 5L, k = 32L)} completes in \textbf{0.44\,s} with \textbf{exact channel ARI $= 1.000$} and exact total count conservation (\code{sum(Y\_agg) == sum(Y)}).
-\end{itemize}
-
-\begin{table}[t]
-\centering
-\caption{\textbf{High-dimensional sparse clustering, real ecology/evolution, and GC/MS channel aggregation benchmarks.}}
-\label{tab:eco}
-\scriptsize
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{3.5cm} r >{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Task / Dataset} & \textbf{Method} & \textbf{Time (s)} & \textbf{Key Result} \\
-\midrule
-High-Dim.\ Sparse ($300\times 1{,}500$, $s=30$) & \auto\ Sparse $L_0$ (ICL) & 1.91 & $\widehat K=3$, ARI $= 1.000$, Feature $F_1 = 0.947$ ($k=27$) \\
-Real Ecology \code{vegan::mite} ($70\times 35$) & \auto\ NB2 LBM Co-clustering & 0.18 & $4$ site blocks $\times$ $4$ species guilds (Water $R^2 = 0.549$) \\
-Real Evolution \code{ape::carnivora} (122 \code{NA}s) & \auto\ Student-$t$ (native \code{NA}) & 0.14 & $K=5$ allometric body-plan clusters \\
-GC/MS Pre-clustering ($5{,}000\times 226 \to 32$) & \code{glmCluster()} / \code{glmAggregate()} & 0.44 & Exact channel ARI $= 1.000$; exact count conservation \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{100-Replicate Universal \texorpdfstring{$K$}{K}-Test and Double-Dipping Calibration}
-\label{sec:cal}
-
-Finally, Figure~\ref{fig:cal} evaluates 100 independent Monte Carlo replicates under a pure homogeneous Poisson null ($K^\star = 1$, $n = 200$, $p = 20$) forced into $K = 2$ clusters, plus 30 replicates under a genuine $K^\star = 3$ alternative ($s = 8/20$ true markers). Running standard Bonferroni-corrected two-sample $t$-tests after $k$-means ($K = 2$) produces a catastrophic \textbf{100.0\% FWER} (every single pure-null replicate yields spurious "significant" marker genes!). In stark contrast, split-sample \code{validate\_K()}, single-matrix Poisson \code{confirm\_thinning\_clusters()}, and single-matrix Gaussian \code{cluster\_fission()} all achieve \textbf{0.0\% null FWER} ($\le 5\%$ exact guarantee), while maintaining \textbf{100.0\% power} for \code{validate\_K()} and \textbf{0.909 mean marker $F_1$} for \code{confirm\_thinning\_clusters()} under $K^\star = 3$.
-
-\begin{figure}[t]
-  \centering
-  \fig[0.94]{fig3_calibration_double_dipping.pdf}
-  \caption{\textbf{Eliminating post-clustering double-dipping (100 replicates).} Naive post-clustering DE fails 100\% of the time on pure null data ($K^\star = 1$), whereas \code{validate\_K()}, \code{confirm\_thinning\_clusters()}, and \code{cluster\_fission()} achieve 0.0\% null FWER alongside 100\% alternative power and 0.909 marker recovery $F_1$.}
-  \label{fig:cal}
-\end{figure}
-
-\subsection{Atlas-Scale \texorpdfstring{$20{,}000 \times 20{,}000$}{20,000 x 20,000} Sparse scRNA-seq vs.\ Seurat~v5 and Scanpy-Style Leiden}
+% ==============================================================================
+\subsection{Flagship Application 1: Atlas-Scale \texorpdfstring{$20{,}000 \times 20{,}000$}{20,000 x 20,000} Sparse scRNA-seq vs.\ Seurat~v5 and Leiden}
 \label{sec:scrna20k}
 
-To evaluate atlas-scale performance, we benchmark zero-copy sparse CSR Bregman e-means and divisive Bregman X-e-means (\code{benchmarks/04\_emeans\_20k\_scrna.R} and \code{05\_scrna\_20k\_vs\_literature.R}) first against full-batch dense EM ($1{,}200 \times 200$ ZINB, $K^\star = 5$) and then on $20{,}000\text{ cells} \times 20{,}000\text{ genes}$ sparse UMI count matrices ($4 \times 10^8$ entries; $16.7\text{M}$ nonzeros, $95.8\%$ zeros, $193.8$\,MB sparse vs.\ $3.2$\,GB dense) head-to-head against the dominant scRNA-seq literature pipelines: official Seurat~v5 LogNormalize + HVG(2000) + PCA(30) + SNN + Louvain (\code{res} $= 0.2, 0.5, 0.8$), Seurat~v5 SCTransform (\code{glmGamPoi}) + PCA + Louvain, Scanpy-style sparse $\log(1+\mathrm{CP10K})$ + HVG + \code{irlba} PCA + \code{RANN} kNN + \code{igraph} Leiden, and oracle-$K$ sparse PCA + $k$-means.
+Single-cell RNA-seq atlases routinely reach tens of thousands of cells across $20{,}000+$ genes, combining $>95\%$ exact zeros, strong library-size variation, negative-binomial overdispersion, and technical dropout. Standard pipelines (\pkg{Seurat}~v5 LogNormalize or SCTransform + PCA + SNN + Louvain, and \pkg{Scanpy}-style $\log(1+\mathrm{CP10K})$ + PCA + kNN + Leiden) require ad-hoc variance-stabilising transforms, arbitrary graph \code{resolution} tuning, separate post-hoc differential-expression marker scans, and inevitably partition homogeneous null tissue into spurious subclusters.
+
+We benchmark \auto's zero-copy sparse CSR Bregman e-means and divisive Bregman X-e-means (callable directly on sparse \code{dgCMatrix} inputs or 10x Genomics \code{.mtx.gz} / \code{.h5} / AnnData \code{.h5ad} files via \code{read\_10x()}) first against full-batch dense EM ($1{,}200 \times 200$ ZINB, $K^\star = 5$) and then on $20{,}000\text{ cells} \times 20{,}000\text{ genes}$ sparse UMI matrices ($4 \times 10^8$ entries; $16.7\text{M}$ nonzeros, $95.8\%$ zeros, $193.8$\,MB sparse vs.\ $3.2$\,GB dense) head-to-head against official Seurat~v5 LogNormalize + HVG(2000) + PCA(30) + SNN + Louvain (\code{res} $= 0.2, 0.5, 0.8$), Seurat~v5 SCTransform (\code{glmGamPoi}) + PCA + Louvain, Scanpy-style sparse $\log(1+\mathrm{CP10K})$ + HVG + \code{irlba} PCA + \code{RANN} kNN + \code{igraph} Leiden, and oracle-$K$ sparse PCA + $k$-means (\code{benchmarks/04\_emeans\_20k\_scrna.R} and \code{05\_scrna\_20k\_vs\_literature.R}).
 
 Figure~\ref{fig:emeans20k} shows that sparse CSR Bregman X-e-means accelerates automatic-$K$ clustering by \textbf{101.7$\times$} (ZINB: $0.31$\,s vs.\ $31.52$\,s), \textbf{350.2$\times$} (NB2: $0.09$\,s), and \textbf{630.4$\times$} (Poisson: $0.05$\,s) over full-batch dense EM while preserving exact $\widehat K = 5$, $\mathrm{ARI} \ge 0.969$, and marker $F_1 = 1.000$. On the $20{,}000 \times 20{,}000$ balanced atlas (Scenario~A, $K^\star = 8$, $s = 800$ markers, 30\% dropout), fixed-$K$ sparse e-means finishes in \textbf{1.25\,s} (Poisson) to \textbf{8.80\,s} (ZINB; \textbf{4.70$\times$} 8-core OpenMP speedup), and automatic-$K$ divisive Bregman X-e-means recovers \textbf{exact $\widehat K = 8$, $\mathrm{ARI} = 1.000$, and marker $F_1 = 1.000$} in \textbf{4.06--4.50\,s} (Poisson), \textbf{11.43--12.69\,s} (NB2), and \textbf{60.19--81.55\,s} (ZINB)—outperforming Seurat~v5 LogNormalize ($\mathrm{ARI} = 0.951$, $15.6$\,s), Seurat~v5 SCTransform ($\mathrm{ARI} = 0.968$, $50.4$\,s), and oracle-$K$ sparse PCA + $k$-means ($\mathrm{ARI} = 0.838$, $5.5$\,s) while simultaneously identifying all 800 marker genes with zero resolution tuning.
 
-Table~\ref{tab:scrna20k} and Figure~\ref{fig:vsseurat} further probe a challenging imbalanced $20{,}000 \times 20{,}000$ stress test (Scenario~B: 45\% technical dropout, $\theta = 1.2$, $15\times$ library-depth spread, subtypes ranging from 22\% down to a 2\% rare population, moderate $6\times$ fold) and a pure homogeneous null (Scenario~C: $10{,}000 \times 20{,}000$, $K^\star = 1$). On Scenario~B, \auto\ reaches \textbf{$\mathrm{ARI} = 0.865$--$0.866$} and \textbf{marker $F_1 = 0.854$--$0.857$} in \textbf{4.0--8.9\,s} (Poisson/NB2), substantially beating default Seurat~v5 LogNormalize (\code{res = 0.8}: over-split $\widehat K = 11$, $\mathrm{ARI} = 0.731$), Seurat~v5 SCTransform ($\widehat K = 13$, $\mathrm{ARI} = 0.736$), Scanpy-style Leiden ($\widehat K = 15$, $\mathrm{ARI} = 0.324$), and oracle-$K$ PCA + $k$-means ($\mathrm{ARI} = 0.247$). Conversely, we highlight an honest methodological trade-off: conservative global sparse-ICL merges the extreme 2\% rare subtype (439 cells under 45\% dropout; rare $F_1 = 0.06$--$0.07$), whereas Seurat's local SNN graph isolates that rare neighbourhood (rare $F_1 = 0.88$) at the cost of over-splitting major cell types unless \code{resolution} is manually retuned. Most strikingly, on the pure homogeneous null (Scenario~C, $K^\star = 1$), \auto\ NB2 ($0.74$\,s) and ZINB ($2.45$\,s) return \textbf{exact $\widehat K = 1$}, whereas Seurat~v5 Louvain hallucinates \textbf{2--4} and Scanpy-style Leiden hallucinates \textbf{2--9} spurious subclusters—illustrated alongside built-in \code{plot(fit, type = "umap")} in Figure~\ref{fig:vsseurat}C.
+Table~\ref{tab:scrna20k} and Figure~\ref{fig:vsseurat} further probe a challenging imbalanced $20{,}000 \times 20{,}000$ stress test (Scenario~B: 45\% technical dropout, $\theta = 1.2$, $15\times$ library-depth spread, subtypes ranging from 22\% down to a 2\% rare population, moderate $6\times$ fold) and a pure homogeneous null (Scenario~C: $10{,}000 \times 20{,}000$, $K^\star = 1$). On Scenario~B, \auto\ reaches \textbf{$\mathrm{ARI} = 0.865$--$0.866$} and \textbf{marker $F_1 = 0.854$--$0.857$} in \textbf{4.0--8.9\,s} (Poisson/NB2), substantially beating default Seurat~v5 LogNormalize (\code{res = 0.8}: over-split $\widehat K = 11$, $\mathrm{ARI} = 0.731$), Seurat~v5 SCTransform ($\widehat K = 13$, $\mathrm{ARI} = 0.736$), Scanpy-style Leiden ($\widehat K = 15$, $\mathrm{ARI} = 0.324$), and oracle-$K$ PCA + $k$-means ($\mathrm{ARI} = 0.247$). Conversely, we report an honest methodological trade-off: conservative global sparse-ICL merges the extreme 2\% rare subtype (439 cells under 45\% dropout; rare $F_1 = 0.06$--$0.07$), whereas Seurat's local SNN graph isolates that rare neighbourhood (rare $F_1 = 0.88$) at the cost of over-splitting major cell types unless \code{resolution} is manually retuned. Most strikingly, on the pure homogeneous null (Scenario~C, $K^\star = 1$), \auto\ NB2 ($0.74$\,s) and ZINB ($2.45$\,s) return \textbf{exact $\widehat K = 1$}, whereas Seurat~v5 Louvain hallucinates \textbf{2--4} and Scanpy-style Leiden hallucinates \textbf{2--9} spurious subclusters—visualised alongside built-in \code{plot(fit, type = "umap")} in Figure~\ref{fig:vsseurat}C.
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Head-to-head $20{,}000 \times 20{,}000$ sparse scRNA-seq benchmark against standard literature pipelines.} \auto\ runs directly on zero-copy \code{dgCMatrix} inputs, automatically selecting $K$ and group-$L_0$ markers while guaranteeing exact $\widehat K = 1$ on homogeneous null tissue where graph clustering hallucinates 2--9 spurious communities.}
+\caption{\textbf{Head-to-head $20{,}000 \times 20{,}000$ sparse scRNA-seq benchmark against standard literature pipelines.} \auto\ runs directly on zero-copy \code{dgCMatrix} / 10x inputs, automatically selecting $K$ and group-$L_0$ markers while guaranteeing exact $\widehat K = 1$ on homogeneous null tissue where graph clustering hallucinates 2--9 spurious communities.}
 \label{tab:scrna20k}
 \scriptsize
 \setlength{\tabcolsep}{4.0pt}
@@ -152,3 +63,163 @@ $K^\star = 1$) & Seurat~v5 LogNorm Louvain (\code{res=0.2 / 0.8}) & No & 8.34 & 
   \caption{\textbf{Head-to-head $20{,}000 \times 20{,}000$ scRNA-seq comparison against Seurat~v5 and Scanpy-style Leiden.} \textbf{(A)} Challenging 45\%-dropout imbalanced atlas: \auto\ beats default Seurat~v5 LogNorm (\code{res=0.8}), SCTransform, Leiden, and PCA+$k$-means on ARI while selecting $K$ and markers jointly. \textbf{(B)} On homogeneous null tissue ($K^\star = 1$), \auto\ returns exact $\widehat K = 1$ in $0.74$--$2.45$\,s while Louvain and Leiden hallucinate 2--9 spurious clusters. \textbf{(C)} Built-in \code{plot(fit, type = "umap")} visualising \auto\ vs.\ over-split Seurat~v5 Louvain.}
   \label{fig:vsseurat}
 \end{figure}
+
+% ==============================================================================
+\subsection{Flagship Application 2: Population Structure \& Continuous Admixture Directly from 2-Bit PLINK \code{.bed} Files}
+\label{sec:popgen}
+
+Inferring ancestral populations and continuous individual admixture proportions $Q \in \Delta^{K-1}$ from tens of thousands of diploid SNP genotypes ($G_{ij} \in \{0, 1, 2, \mathrm{NA}\}$) is a cornerstone of population genetics, evolutionary biology, and genome-wide association studies \citep{pritchard2000,alexander2009,raj2014,frichot2014}. Modern state-of-the-art tools—notably \pkg{fastmixture} \citep{santander2024} (the fast Cython/OpenMP successor maximising the identical \pkg{ADMIXTURE} likelihood) and \pkg{Neural ADMIXTURE} \citep{dominguezmantes2023} (autoencoder-based ancestry estimation)—require the user to specify $K$ manually or sweep cross-validation grids, whereas PCA-based discrete clustering (\pkg{adegenet} DAPC, \citealp{jombart2010}; EIGENSTRAT PCA + \pkg{mclust}) systematically over-splits continuously admixed hybrids into spurious phantom clusters.
+
+Within \auto, diploid genotypes enter directly from standard 2-bit PLINK~1.9 \code{.bed}/\code{.bim}/\code{.fam} archives \citep{chang2015} via our zero-dependency C++17 reader (\code{read\_plink()} / \code{write\_plink()})—for example, \code{gcluster("cohort.bed", mode = "admixture")}—supporting both zero-copy sparse CSR Bregman X-e-means (\code{mode = "mixture"}, \code{trials = 2}) for seconds-scale discrete clustering and Ancestry Informative Marker (AIM) discovery, and SNP-major factored-$Q$ SQUAREM Binomial Admixture EM (\code{mode = "admixture"}) with automatic Marchenko--Pastur $K$ selection (zero CV grid) and built-in STRUCTURE-style stacked barplots (\code{plot(fit, type = "admixture")}).
+
+We benchmark \auto\ directly on the \emph{exact same} 2-bit PLINK \code{.bed} files using 8 CPU threads against \pkg{fastmixture}~1.3.0, \pkg{Neural ADMIXTURE}~1.6.7, \pkg{LEA::snmf}~3.20.0 (cross-entropy $K$ sweep), \pkg{adegenet::find.clusters} (DAPC BIC), and EIGENSTRAT PCA(10) + \pkg{mclust} across three realistic Balding--Nichols \citep{balding1995} diploid SNP scenarios (\code{benchmarks/07\_popgen\_ancestry\_benchmark.R} and \code{09--10\_popgen\_sota\_*.R}):
+\begin{enumerate}
+  \item \textbf{Scenario~1 (1000-Genomes scale, $2{,}500 \times 50{,}000$ SNPs, 125M genotypes, $29.8$\,MB \code{.bed}):} $K^\star = 5$ superpopulations ($F_{ST} = 0.08$, 35\% continuously admixed via $\mathrm{Dirichlet}(0.35)$).
+  \item \textbf{Scenario~2 (Fine-scale low-$F_{ST}$ with missingness, $1{,}500 \times 50{,}000$ SNPs):} $K^\star = 4$ regional populations ($F_{ST} = 0.015$, 25\% admixed) with 5\% missing genotype calls (\code{NA}) handled natively in zero-copy sparse CSR.
+  \item \textbf{Scenario~3 (Panmictic null, $1{,}000 \times 20{,}000$ SNPs):} $F_{ST} = 0$, $K^\star = 1$ (testing resistance to false population splitting).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{State-of-the-art population structure and continuous admixture benchmark directly on 2-bit PLINK \code{.bed} files (8 CPU threads).} \auto\ matches the ancestry correlation ($Q\,r = 0.994$--$0.9997$) of \pkg{fastmixture}, \pkg{Neural ADMIXTURE}, and \pkg{LEA::snmf} while running 13.8$\times$--27.5$\times$ faster at oracle $K^\star$ and 5.4$\times$--20.6$\times$ faster with full automatic $K$ selection (zero CV grid), eliminating the hybrid over-splitting of DAPC and PCA+GMM.}
+\label{tab:popgen}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}llccrrrr@{}}
+\toprule
+\textbf{Scenario} & \textbf{Method} & \textbf{Auto-$K$} & \textbf{Time (s)} & \textbf{$\widehat K$ ($K^\star$)} & \textbf{ARI} & \textbf{$Q$ RMSE} & \textbf{$Q\; r$} \\
+\midrule
+1.\ 1000G Scale & \auto\ Diploid X-e-means (\code{.bed}) & Yes & \textbf{9.19} & \textbf{5} (5) & 0.986 & --- & --- \\
+($2{,}500 \times 50{,}000$, & \auto\ Diploid Admixture (oracle $K^\star$) & No & \textbf{11.42} & 5 (5) & \textbf{0.988} & 0.0220 & \textbf{0.9997} \\
+$F_{ST}=0.08$, & \auto\ Diploid Admixture (auto-$K$, \code{.bed}) & Yes & \textbf{44.44} & \textbf{5} (5) & \textbf{0.988} & 0.0220 & \textbf{0.9997} \\
+35\% admixed) & \pkg{fastmixture}~1.3.0 (oracle $K^\star$, 8 thr) & No & 238.64 & 5 (5) & 0.987 & \textbf{0.0070} & \textbf{0.9998} \\
+ & \pkg{Neural ADMIXTURE}~1.6.7 (oracle $K^\star$, CPU) & No & 314.44 & 5 (5) & 0.961 & 0.0123 & 0.9995 \\
+ & \pkg{LEA::snmf}~3.20.0 ($K=1..7$ cross-entropy) & Yes & 914.33 & 5 (5) & 0.987 & 0.0203 & 0.9995 \\
+ & \pkg{adegenet::find.clusters} (DAPC BIC) & Yes & 21.92 & 8 (5) & 0.740 & --- & --- \\
+ & EIGENSTRAT PCA(10) + \pkg{mclust} GMM & Yes & 38.80 & 8 (5) & 0.586 & --- & --- \\
+\midrule
+2.\ Fine-Scale & \auto\ Diploid Admixture (oracle $K^\star$) & No & \textbf{14.28} & 4 (4) & 0.974 & 0.0568 & 0.9942 \\
+($1{,}500 \times 50{,}000$, & \auto\ Diploid Admixture (auto-$K$, \code{.bed}) & Yes & \textbf{29.66} & \textbf{4} (4) & 0.982 & 0.0567 & 0.9942 \\
+$F_{ST}=0.015$, & \pkg{fastmixture}~1.3.0 (oracle $K^\star$, 8 thr) & No & 268.24 & 4 (4) & \textbf{0.993} & \textbf{0.0330} & \textbf{0.9987} \\
+25\% adm., 5\% \code{NA}) & \pkg{Neural ADMIXTURE}~1.6.7 (oracle $K^\star$, CPU) & No & 196.93 & 4 (4) & 0.977 & 0.0373 & \textbf{0.9987} \\
+ & \pkg{LEA::snmf}~3.20.0 ($K=1..6$ cross-entropy) & Yes & 438.87 & 4 (4) & 0.981 & 0.0853 & 0.9963 \\
+ & \pkg{adegenet::find.clusters} (DAPC BIC) & Yes & 20.91 & 7 (4) & 0.692 & --- & --- \\
+ & EIGENSTRAT PCA(10) + \pkg{mclust} GMM & Yes & 30.88 & 7 (4) & 0.705 & --- & --- \\
+\midrule
+3.\ Panmictic Null & \auto\ Diploid Admixture (auto-$K$, \code{.bed}) & Yes & \textbf{0.64} & \textbf{1} (1) & \textbf{1.000} & --- & --- \\
+($1{,}000 \times 20{,}000$, & \pkg{LEA::snmf}~3.20.0 ($K=1..5$ cross-entropy) & Yes & 75.31 & 1 (1) & 1.000 & --- & --- \\
+$F_{ST}=0,\;K^\star=1$) & \pkg{adegenet::find.clusters} (DAPC BIC) & Yes & 2.86 & 6 (1) & 0.000 & --- & --- \\
+ & EIGENSTRAT PCA(10) + \pkg{mclust} GMM & Yes & 8.04 & 1 (1) & 1.000 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.99]{fig6_popgen_ancestry.pdf}
+  \caption{\textbf{State-of-the-art population structure and continuous admixture benchmarks directly on 2-bit PLINK \code{.bed} files (8 CPU threads).} \textbf{(A)} 1000-Genomes scale ($2{,}500 \times 50{,}000$ SNPs, $K^\star = 5$, $F_{ST} = 0.08$, 35\% admixed): \auto\ matches \pkg{fastmixture}, \pkg{Neural ADMIXTURE}, and \pkg{LEA::snmf} ($Q\,r = 0.9997$, $\mathrm{ARI} = 0.988$) while running 20.9$\times$--27.5$\times$ faster at oracle $K^\star$ and 5.4$\times$--20.6$\times$ faster with automatic $K$ selection. \textbf{(B)} Fine-scale $F_{ST} = 0.015$ with 5\% missing calls (\code{NA}): \auto\ recovers exact $\widehat K = 4$ in 29.7\,s natively in sparse CSR (vs.\ 196.9--438.9\,s for rivals and over-splitting to $\widehat K = 7$ for DAPC/PCA+GMM). \textbf{(C)} Five-track STRUCTURE stacked ancestry barplot (built-in \code{plot(fit, type = "admixture")}) showing visually indistinguishable recovery across Ground Truth, \auto, \pkg{fastmixture}, \pkg{Neural ADMIXTURE}, and \pkg{LEA::snmf}.}
+  \label{fig:popgen}
+\end{figure}
+
+Table~\ref{tab:popgen} and Figure~\ref{fig:popgen} highlight four major conclusions:
+\begin{itemize}
+  \item \textbf{Order-of-magnitude speedups with automatic $K$ selection:} On Scenario~1 ($2{,}500 \times 50{,}000$ SNPs), \auto\ Diploid X-e-means recovers exact $\widehat K = 5$ ($\mathrm{ARI} = 0.986$) in \textbf{9.19\,s}, and \auto\ Diploid Admixture achieves $\mathrm{ARI} = \mathbf{0.988}$ and $Q\,r = \mathbf{0.9997}$ ($Q\,\mathrm{RMSE} = 0.0220$) in \textbf{11.42\,s} at oracle $K^\star$ (\textbf{20.9$\times$ faster} than \pkg{fastmixture}~1.3.0 at $238.64$\,s and \textbf{27.5$\times$ faster} than \pkg{Neural ADMIXTURE}~1.6.7 at $314.44$\,s) and \textbf{44.44\,s} with \emph{full automatic $K$ selection} (\textbf{5.4$\times$ faster} than a single fixed-$K$ \pkg{fastmixture} run and \textbf{20.6$\times$ faster} than \pkg{LEA::snmf}'s $914.33$\,s cross-entropy sweep). While \pkg{fastmixture}'s tight quasi-Newton tolerance (\code{1e-9}) attains slightly lower $Q$ RMSE ($0.0070$ vs.\ $0.0220$), Figure~\ref{fig:popgen}C confirms that the five ancestry tracks are visually indistinguishable across both unadmixed and continuously admixed individuals.
+  \item \textbf{Subtle regional differentiation ($F_{ST} = 0.015$) with 5\% missing genotypes:} \auto's zero-copy sparse CSR \code{NA} handling recovers exact $\widehat K = 4$ ($\mathrm{ARI} = 0.982$, $Q\,\mathrm{RMSE} = 0.0567$, $Q\,r = 0.9942$) in \textbf{29.66\,s} (\textbf{9.0$\times$ faster} than oracle-$K$ \pkg{fastmixture}, \textbf{6.6$\times$ faster} than oracle-$K$ \pkg{Neural ADMIXTURE}, and \textbf{14.8$\times$ faster} than \pkg{LEA::snmf} while cutting $Q$ RMSE by 34\% vs.\ \pkg{LEA::snmf}'s $0.0853$). Split-sample \code{validate\_K()} formally confirms genuine population subdivision against panmixia ($H_0: K = 1$) with $\log e = 10{,}842.7$ ($p < 10^{-300}$).
+  \item \textbf{Zero false splitting of hybrids or panmictic nulls:} Because continuous hybrids violate spherical Gaussian assumptions in PC space, \pkg{adegenet} DAPC and EIGENSTRAT PCA + \pkg{mclust} severely over-split Scenario~1 ($\widehat K = 8$, $\mathrm{ARI} = 0.59$--$0.74$) and Scenario~2 ($\widehat K = 7$, $\mathrm{ARI} = 0.69$--$0.71$), and DAPC hallucinates $\widehat K = 6$ clusters on pure panmictic noise (Scenario~3), where \auto\ returns \textbf{exact $\widehat K = 1$ in 0.64\,s} (\textbf{118$\times$ faster} than \pkg{LEA::snmf}).
+  \item \textbf{End-to-end 2-bit PLINK GWAS composability:} Passing \auto's inferred ancestry proportions \code{pop\$Q[, -1]} directly as unpenalised \code{covariates} into \pkg{autoSelect::gselect("s1.bed", y, covariates = pop\$Q[, -1], ic = "fdr")} on the exact same $29.8$\,MB \code{.bed} file recovers all 6/6 causal variants with 0 false positives ($F_1 = 1.000$) in \textbf{0.86\,s} via zero-expansion 2-bit OpenMP streaming.
+\end{itemize}
+
+% ==============================================================================
+\subsection{Flagship Application 3: Zero-Inflated scRNA-seq Dropout \& Pseudocount-Free Microbiome Enterotyping}
+\label{sec:scrna_dm}
+
+To isolate likelihood-specification effects when technical dropout or compositional overdispersion dominates, we evaluate two focused omics benchmarks (Table~\ref{tab:scrna_dm}, Figure~\ref{fig:scrna_dm}):
+\begin{itemize}
+  \item \textbf{Zero-inflated scRNA-seq ($n = 600 \times p = 300$, $K^\star = 4$, $s = 60$ markers, $\theta = 2.0$, $40\%$ technical dropout, cell library offsets):} \auto\ \code{cluster\_zinb()} with \code{sparse = TRUE} recovers exact $\widehat K = 4$, \textbf{ARI $= 0.991$}, and marker $F_1 = 0.909$. Ignoring zero inflation under NB2 collapses ARI to $0.682$ ($\widehat K = 3$); ignoring overdispersion under Poisson over-splits to $\widehat K = 6$ (ARI $= 0.708$); and oracle-$K$ $\log(1+\mathrm{CPM})$ PCA + $k$-means reaches only ARI $= 0.761$.
+  \item \textbf{Microbiome enterotyping ($n = 300 \times p = 80$ taxa, $K^\star = 4$, Dirichlet-Multinomial precision $A_k = 18$, library depths $500$--$2{,}000$):} \auto\ \code{cluster\_dm()} operates directly on raw counts without pseudocounts in \textbf{2.66\,s}, automatically recovering exact $\widehat K = 4$ and \textbf{ARI $= 1.000$}, whereas overdispersion-blind Poisson + $\log(\text{depth})$ over-splits to $\widehat K = 6$ (ARI $= 0.845$).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Zero-inflated scRNA-seq (ZINB) and Microbiome (Dirichlet-Multinomial) clustering benchmarks.} Only the exact likelihood family recovers both exact $K^\star = 4$ automatically and near-perfect ARI.}
+\label{tab:scrna_dm}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Dataset} & \textbf{Method} & \textbf{Time (s)} & \textbf{$\widehat K$} & \textbf{$K^\star$} & \textbf{ARI} & \textbf{Marker $F_1$} \\
+\midrule
+scRNA-seq ZINB & \auto\ ZINB (\code{sparse=TRUE}) & 17.74 & \textbf{4} & 4 & \textbf{0.991} & \textbf{0.909} \\
+(600 $\times$ 300, 40\% drop) & \auto\ NB2 (\code{sparse=TRUE}) & 6.16 & 3 & 4 & 0.682 & 0.824 \\
+ & \auto\ Poisson (\code{sparse=TRUE}) & 6.22 & 6 & 4 & 0.708 & 0.908 \\
+ & $\log(1+\mathrm{CPM})$ PCA + $k$-means (oracle $K$) & 0.09 & 4 & 4 & 0.761 & --- \\
+\midrule
+Microbiome DM & \auto\ Dirichlet-Multinomial & 2.66 & \textbf{4} & 4 & \textbf{1.000} & --- \\
+(300 $\times$ 80 taxa) & \auto\ Poisson + $\log(\text{depth})$ & 0.42 & 6 & 4 & 0.845 & --- \\
+ & CLR + $k$-means (pseudocount, oracle $K$) & 0.02 & 4 & 4 & 1.000 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \fig[0.98]{fig1_scrna_and_dm.pdf}
+  \caption{\textbf{Zero-inflated scRNA-seq and pseudocount-free microbiome benchmarks.} \textbf{(A)} scRNA-seq with 40\% dropout zeros and library-size offsets: \code{cluster\_zinb()} recovers exact $K = 4$ and $\mathrm{ARI} = 0.991$ (+23 to +31 ARI over NB2, Poisson, and $\log(1+\mathrm{CPM})$ PCA+$k$-means). \textbf{(B)} Microbiome compositional counts: \code{cluster\_dm()} achieves exact $K = 4$ and $\mathrm{ARI} = 1.000$ without pseudocounts.}
+  \label{fig:scrna_dm}
+\end{figure}
+
+% ==============================================================================
+\subsection{Flagship Application 4: Incomplete Mixed-Type Clinical Phenotyping \& Outlier-Robust Student-\texorpdfstring{$t$}{t}}
+\label{sec:medical}
+
+We next benchmark a heterogeneous medical cohort (\code{sim\_mixed\_cluster()}, $n = 420$ patients, $K^\star = 3$ endotypes, $15\%$ random \code{NA}s) combining 4 continuous markers, 2 left-censored cytokine assays below limit of detection (\code{cluster\_tobit(lod = 0)}), 3 binary comorbidities, 2 ordinal severity scales (\code{cluster\_ordinal()}), and 3 Poisson visit counts, alongside an extreme-outlier stress test ($n = 360$, $p = 15$, $K^\star = 3$, $8\%$ spikes of magnitude $\pm 8$--$16$). Figure~\ref{fig:medical} shows that \auto\ Mixed-Type recovers exact $\widehat K = 3$ and \textbf{ARI $= 0.986$} natively over observed cells in 1.06\,s without ad-hoc imputation, while under 8\% extreme outliers, \code{cluster\_student\_t(df = 4)} achieves exact $\widehat K = 3$ and \textbf{ARI $= 0.992$} in 0.92\,s whereas Gaussian GMM ($\widehat K = 6$, ARI $= 0.430$) and oracle-$K$ $k$-means (ARI $= 0.587$) break down completely.
+
+\begin{figure}[t]
+  \centering
+  \fig[0.94]{fig2_medical_and_outliers.pdf}
+  \caption{\textbf{Mixed-type clinical phenotyping and outlier robustness.} \auto\ handles 15\% missing entries and left-censored Tobit LOD assays natively ($\widehat K = 3$, $\mathrm{ARI} = 0.986$), and \code{cluster\_student\_t(df = 4)} maintains $\widehat K = 3$, $\mathrm{ARI} = 0.992$ under 8\% extreme outlier spikes where Gaussian GMM and $k$-means collapse.}
+  \label{fig:medical}
+\end{figure}
+
+% ==============================================================================
+\subsection{100-Replicate Universal \texorpdfstring{$K$}{K}-Test and Post-Clustering Double-Dipping Calibration}
+\label{sec:cal}
+
+Figure~\ref{fig:cal} evaluates 100 independent Monte Carlo replicates under a pure homogeneous Poisson null ($K^\star = 1$, $n = 200$, $p = 20$) forced into $K = 2$ clusters, plus 30 replicates under a genuine $K^\star = 3$ alternative ($s = 8/20$ true markers). Running standard Bonferroni-corrected two-sample $t$-tests after $k$-means ($K = 2$) produces a catastrophic \textbf{100.0\% FWER} (every single pure-null replicate yields spurious ``significant'' marker genes!). In stark contrast, split-sample \code{validate\_K()}, single-matrix Poisson \code{confirm\_thinning\_clusters()}, and single-matrix Gaussian \code{cluster\_fission()} all achieve \textbf{0.0\% null FWER} ($\le 5\%$ exact guarantee), while maintaining \textbf{100.0\% power} for \code{validate\_K()} and \textbf{0.909 mean marker $F_1$} for \code{confirm\_thinning\_clusters()} under $K^\star = 3$.
+
+\begin{figure}[t]
+  \centering
+  \fig[0.94]{fig3_calibration_double_dipping.pdf}
+  \caption{\textbf{Eliminating post-clustering double-dipping (100 replicates).} Naive post-clustering DE fails 100\% of the time on pure null data ($K^\star = 1$), whereas \code{validate\_K()}, \code{confirm\_thinning\_clusters()}, and \code{cluster\_fission()} achieve 0.0\% null FWER alongside 100\% alternative power and 0.909 marker recovery $F_1$.}
+  \label{fig:cal}
+\end{figure}
+
+% ==============================================================================
+\subsection{High-Dimensional Sparsity, Real Ecology, Comparative Evolution, and GC/MS Channel Pre-Clustering}
+\label{sec:eco_gcms}
+
+Table~\ref{tab:eco} summarises four additional domains demonstrating the cross-disciplinary breadth of \auto:
+\begin{itemize}
+  \item \textbf{High-dimensional sparse clustering ($300 \times 1{,}500$, $s = 30$ signals):} \code{gcluster(..., sparse = TRUE)} automatically recovers $\widehat K = 3$, \textbf{ARI $= 1.000$}, and informative feature $F_1 = 0.947$ (27/30 true markers) in 1.91\,s.
+  \item \textbf{Real ecology (\code{vegan::mite}, $70 \times 35$ counts):} \code{gbicluster(..., family = cluster\_nb(2))} discovers $K_r = 4$ peatland site blocks $\times$ $K_c = 4$ oribatid mite guilds in 0.18\,s, explaining $R^2 = 0.549$ of habitat water-content variation purely unsupervised.
+  \item \textbf{Real evolution (\code{ape::carnivora}, $112 \times 8$ log traits, 122 \code{NA}s):} \code{cluster\_student\_t(df = 4)} clusters all 112 carnivore species natively across all 122 missing trait entries in 0.14\,s into $K = 5$ convergent allometric body-plan guilds (cutting across Feliformia/Caniformia).
+  \item \textbf{GC/MS channel pre-clustering ($5{,}000 \times 226 \to 32$):} \code{glmCluster(..., method = "poissondist", rowbins = 5L, k = 32L)} completes in \textbf{0.44\,s} with \textbf{exact channel ARI $= 1.000$} and exact total count conservation (\code{sum(Y\_agg) == sum(Y)}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{High-dimensional sparse clustering, real ecology/evolution, and GC/MS channel aggregation benchmarks.}}
+\label{tab:eco}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{3.5cm} r >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Task / Dataset} & \textbf{Method} & \textbf{Time (s)} & \textbf{Key Result} \\
+\midrule
+High-Dim.\ Sparse ($300\times 1{,}500$, $s=30$) & \auto\ Sparse $L_0$ (ICL) & 1.91 & $\widehat K=3$, ARI $= 1.000$, Feature $F_1 = 0.947$ ($k=27$) \\
+Real Ecology \code{vegan::mite} ($70\times 35$) & \auto\ NB2 LBM Co-clustering & 0.18 & $4$ site blocks $\times$ $4$ species guilds (Water $R^2 = 0.549$) \\
+Real Evolution \code{ape::carnivora} (122 \code{NA}s) & \auto\ Student-$t$ (native \code{NA}) & 0.14 & $K=5$ allometric body-plan clusters \\
+GC/MS Pre-clustering ($5{,}000\times 226 \to 32$) & \code{glmCluster()} / \code{glmAggregate()} & 0.44 & Exact channel ARI $= 1.000$; exact count conservation \\
+\bottomrule
+\end{tabularx}
+\end{table}

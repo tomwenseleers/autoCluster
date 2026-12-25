@@ -25,7 +25,7 @@
 
 \method{plot}{autoCluster}(
   x,
-  type = c("clusters", "umap", "tsne", "ic", "centroids"),
+  type = c("clusters", "umap", "tsne", "admixture", "ic", "centroids"),
   newdata = NULL,
   top = 25L,
   max_points = 5000L,
@@ -51,6 +51,8 @@
 \code{"loglik"}. For \code{plot()}: \code{"clusters"} (PCA scatter),
 \code{"umap"} (UMAP 2-D embedding via \pkg{uwot}),
 \code{"tsne"} (Barnes-Hut t-SNE 2-D embedding via \pkg{Rtsne}),
+\code{"admixture"} (STRUCTURE / ADMIXTURE stacked ancestry barplot of
+posterior/admixture proportions \code{gamma}),
 \code{"ic"} (selection curve across \eqn{K}), or \code{"centroids"}
 (heatmap of top differentiating features).}
 

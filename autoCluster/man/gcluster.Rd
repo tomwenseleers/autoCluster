@@ -10,7 +10,7 @@ gcluster(
   K = NULL,
   K_max = 8L,
   family = "auto",
-  mode = c("mixture", "hard"),
+  mode = c("mixture", "hard", "admixture"),
   ic = c("icl", "bic", "prediction", "support"),
   sparse = FALSE,
   alpha = 0.05,
@@ -20,6 +20,7 @@ gcluster(
   epochs = 6L,
   batch_size = NULL,
   polish = 1L,
+  trials = 1L,
   offset = NULL,
   weights = NULL,
   nstart = 4L,
@@ -35,7 +36,7 @@ auto_cluster(
   K = NULL,
   K_max = 8L,
   family = "auto",
-  mode = c("mixture", "hard"),
+  mode = c("mixture", "hard", "admixture"),
   ic = c("icl", "bic", "prediction", "support"),
   sparse = FALSE,
   alpha = 0.05,
@@ -45,6 +46,7 @@ auto_cluster(
   epochs = 6L,
   batch_size = NULL,
   polish = 1L,
+  trials = 1L,
   offset = NULL,
   weights = NULL,
   nstart = 4L,
@@ -57,9 +59,12 @@ auto_cluster(
 }
 \arguments{
 \item{Y}{Data table: numeric \code{matrix}, sparse \code{Matrix::dgCMatrix},
-or mixed-type \code{data.frame} (with numeric, integer, binary, factor,
-or ordered columns). Missing entries (\code{NA}) are handled natively by
-marginalising each observation over its observed features.}
+mixed-type \code{data.frame} (with numeric, integer, binary, factor, or
+ordered columns), or a file path / prefix to a 2-bit PLINK 1.9 binary
+genotype dataset (\code{.bed}/\code{.bim}/\code{.fam}; decoded directly via
+\code{\link{read_plink}} with diploid \code{family = binomial(), trials = 2L}).
+Missing entries (\code{NA}) are handled natively by marginalising each
+observation over its observed features.}
 
 \item{K}{Optional fixed positive integer number of clusters. Leave
 \code{NULL} (default) to automatically select \eqn{K \in 1..K_{\max}} via
@@ -72,8 +77,13 @@ marginalising each observation over its observed features.}
 list of column-specific families (mixed-type table), or \code{"auto"}
 (automatically infers column families from a \code{data.frame}).}
 
-\item{mode}{\code{"mixture"} (default: marginalised log-sum-exp EM mixture)
-or \code{"hard"} (hard Bregman / \eqn{k}-means assignments).}
+\item{mode}{\code{"mixture"} (default: marginalised log-sum-exp EM mixture),
+\code{"hard"} (hard Bregman / \eqn{k}-means assignments), or
+\code{"admixture"} (continuous mixed-membership diploid/binomial admixture
+\eqn{G_{ij} \sim \mathrm{Binomial}(\text{trials}, \sum_k Q_{ik} F_{jk})}
+via SQUAREM-accelerated OpenMP EM warm-started from sparse Bregman X-e-means,
+unifying \code{ADMIXTURE} / \code{fastSTRUCTURE} / \code{sNMF} with
+automatic \eqn{K} selection).}
 
 \item{ic}{Automatic \eqn{K} selection criterion: \code{"icl"} (Integrated
 Completed Likelihood, default—penalises overlapping clusters),
@@ -115,6 +125,10 @@ exponential-family sparse-ICL split and greedy merge checks).}
 
 \item{polish}{Number of optional full-batch EM polishing sweeps appended after
 \code{engine = "emeans"} (default \code{1L}; set \code{0L} for pure e-means).}
+
+\item{trials}{Positive integer number of binomial trials per entry when
+\code{family = binomial()} (default \code{1L} for binary/Bernoulli; set
+\code{trials = 2L} for diploid SNP genotype matrices \eqn{G \in \{0, 1, 2\}}).}
 
 \item{offset}{Optional numeric offset (scalar, length-\code{n} vector such
 as log library size, or \code{n x p} matrix).}

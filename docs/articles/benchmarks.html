@@ -5,14 +5,14 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Benchmarks &amp; Multi-Disciplinary Applications • autoCluster</title>
+<title>Benchmarks &amp; Flagship Scientific Applications • autoCluster</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
-<meta property="og:title" content="Benchmarks &amp; Multi-Disciplinary Applications">
+<meta property="og:title" content="Benchmarks &amp; Flagship Scientific Applications">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -56,7 +56,7 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
-      <h1>Benchmarks &amp; Multi-Disciplinary Applications</h1>
+      <h1>Benchmarks &amp; Flagship Scientific Applications</h1>
 
 
       <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster/vignettes/benchmarks.Rmd" class="external-link"><code>vignettes/benchmarks.Rmd</code></a></small>
@@ -67,124 +67,26 @@
 
 <p>All results below are reproduced directly by
 <code>benchmarks/01_autoCluster_benchmarks.R</code>,
-<code>benchmarks/04_emeans_20k_scrna.R</code>, and
-<code>benchmarks/05_scrna_20k_vs_literature.R</code> (8-core Windows
-workstation, R 4.5.0, GCC 14.2 <code>-O2 -fopenmp</code>).</p>
+<code>benchmarks/04_emeans_20k_scrna.R</code>,
+<code>benchmarks/05_scrna_20k_vs_literature.R</code>,
+<code>benchmarks/07_popgen_ancestry_benchmark.R</code>, and
+<code>benchmarks/09_popgen_sota_plink_benchmark.R</code> (8 physical CPU
+cores, Intel Core i9-11950H, R 4.5.0, GCC 14.2
+<code>-O2 -fopenmp</code>).</p>
 <div class="section level2">
-<h2 id="atlas-scale-20000-times-20000-sparse-scrna-seq-bregman-e-means-divisive-x-e-means">1. Atlas-Scale <span class="math inline">20{,}000 \times
-20{,}000</span> Sparse scRNA-seq: Bregman e-means &amp; Divisive
-X-e-means<a class="anchor" aria-label="anchor" href="#atlas-scale-20000-times-20000-sparse-scrna-seq-bregman-e-means-divisive-x-e-means"></a>
+<h2 id="flagship-atlas-scale-20000-times-20000-sparse-scrna-seq-vs--seurat-v5-scanpy-style-leiden">1. Flagship: Atlas-Scale <span class="math inline">20{,}000 \times
+20{,}000</span> Sparse scRNA-seq vs. Seurat v5 &amp; Scanpy-Style
+Leiden<a class="anchor" aria-label="anchor" href="#flagship-atlas-scale-20000-times-20000-sparse-scrna-seq-vs--seurat-v5-scanpy-style-leiden"></a>
 </h2>
-<p>Operating directly on zero-copy CSR rows without ever densifying the
-<code>dgCMatrix</code> (<code>16.7M nnz</code>, <code>95.82%</code>
-zeros, <code>193.8 MB</code> sparse vs. <code>3,200 MB</code> dense),
+<p>Operating directly on zero-copy CSR rows (<code>dgCMatrix</code> or
+directly from 10x <code>.mtx.gz</code> / <code>.h5</code> / AnnData
+<code>.h5ad</code> via <code><a href="../reference/read_10x.html">read_10x()</a></code>),
 <code>autoCluster</code> delivers <strong>102×–630×</strong> speedups
 over full-batch dense EM (<code>1,200 × 200</code> ZINB:
 <code>0.05–0.31 s</code> vs. <code>31.52 s</code>) and
 <strong>4.70×</strong> 8-core OpenMP scaling on
-<code>20,000 × 20,000</code> (<code>41.27 s → 8.79 s</code>):</p>
-<table class="table">
-<colgroup>
-<col width="12%">
-<col width="12%">
-<col width="12%">
-<col width="16%">
-<col width="16%">
-<col width="16%">
-<col width="16%">
-</colgroup>
-<thead><tr class="header">
-<th>Task (<code>20,000 × 20,000</code>, <code>16.7M nnz</code>, <span class="math inline">K^\star = 8</span>, <span class="math inline">s =
-800</span>)</th>
-<th>Family / Mode</th>
-<th>
-<span class="math inline">K</span> Search</th>
-<th align="right">Time (s)</th>
-<th align="right"><span class="math inline">\widehat K</span></th>
-<th align="right">ARI</th>
-<th align="right">Marker <span class="math inline">F_1</span>
-</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>Fixed <span class="math inline">K=8</span> Sparse CSR Bregman
-e-means</td>
-<td>Poisson (hard)</td>
-<td>fixed</td>
-<td align="right">1.44</td>
-<td align="right">8</td>
-<td align="right"><strong>1.000</strong></td>
-<td align="right"><strong>1.000</strong></td>
-</tr>
-<tr class="even">
-<td>Fixed <span class="math inline">K=8</span> Sparse CSR Bregman
-e-means</td>
-<td>Poisson (mixture)</td>
-<td>fixed</td>
-<td align="right">1.25</td>
-<td align="right">8</td>
-<td align="right"><strong>1.000</strong></td>
-<td align="right"><strong>1.000</strong></td>
-</tr>
-<tr class="odd">
-<td>Fixed <span class="math inline">K=8</span> Sparse CSR Bregman
-e-means</td>
-<td>ZINB (mixture)</td>
-<td>fixed</td>
-<td align="right">8.80</td>
-<td align="right">8</td>
-<td align="right"><strong>1.000</strong></td>
-<td align="right"><strong>1.000</strong></td>
-</tr>
-<tr class="even">
-<td>Auto-<span class="math inline">K</span> Divisive Bregman
-X-e-means</td>
-<td>Poisson (mixture)</td>
-<td><code>xmeans</code></td>
-<td align="right"><strong>4.06</strong></td>
-<td align="right"><strong>8</strong></td>
-<td align="right"><strong>1.000</strong></td>
-<td align="right"><strong>1.000</strong></td>
-</tr>
-<tr class="odd">
-<td>Auto-<span class="math inline">K</span> Divisive Bregman
-X-e-means</td>
-<td>NB2 (mixture)</td>
-<td><code>xmeans</code></td>
-<td align="right"><strong>12.69</strong></td>
-<td align="right"><strong>8</strong></td>
-<td align="right"><strong>1.000</strong></td>
-<td align="right"><strong>1.000</strong></td>
-</tr>
-<tr class="even">
-<td>Auto-<span class="math inline">K</span> Divisive Bregman
-X-e-means</td>
-<td>ZINB (mixture)</td>
-<td><code>xmeans</code></td>
-<td align="right">81.55</td>
-<td align="right"><strong>8</strong></td>
-<td align="right"><strong>1.000</strong></td>
-<td align="right"><strong>1.000</strong></td>
-</tr>
-</tbody>
-</table>
-<div class="float">
-<img src="figures/fig4_emeans_20k_scrna.png" style="width:100.0%" alt="Sparse CSR Bregman e-means and divisive Bregman X-e-means on 20,000 x 20,000 sparse scRNA-seq"><div class="figcaption">Sparse CSR Bregman e-means and divisive Bregman
-X-e-means on 20,000 x 20,000 sparse scRNA-seq</div>
-</div>
-</div>
-<div class="section level2">
-<h2 id="head-to-head-20000-times-20000-benchmark-vs--seurat-v5-sctransform-scanpy-style-leiden">2. Head-to-Head <span class="math inline">20{,}000 \times
-20{,}000</span> Benchmark vs. Seurat v5, SCTransform &amp; Scanpy-Style
-Leiden<a class="anchor" aria-label="anchor" href="#head-to-head-20000-times-20000-benchmark-vs--seurat-v5-sctransform-scanpy-style-leiden"></a>
-</h2>
-<p>We compare <code>autoCluster</code> directly on the same sparse
-<code>dgCMatrix</code> against the standard scRNA-seq literature
-pipelines across three regimes: <strong>(A)</strong> balanced atlas
-(<span class="math inline">K^\star = 8</span>, 30% dropout),
-<strong>(B)</strong> challenging imbalanced atlas (45% dropout, <span class="math inline">\theta = 1.2</span>, 15× library-depth spread,
-subtypes from 22% down to a 2% rare population, moderate 6× fold), and
-<strong>(C)</strong> pure homogeneous null (<span class="math inline">10{,}000 \times 20{,}000</span>, <span class="math inline">K^\star = 1</span>):</p>
+<code>20,000 × 20,000</code> (<code>16.7M nnz</code>,
+<code>194 MB</code> sparse vs. <code>3.2 GB</code> dense):</p>
 <table class="table">
 <colgroup>
 <col width="9%">
@@ -463,10 +365,306 @@ subtypes from 22% down to a 2% rare population, moderate 6× fold), and
 comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style
 Leiden with side-by-side UMAP</div>
 </div>
+<div class="float">
+<img src="figures/fig4_emeans_20k_scrna.png" style="width:100.0%" alt="Sparse CSR Bregman e-means and divisive Bregman X-e-means on 20,000 x 20,000 sparse scRNA-seq"><div class="figcaption">Sparse CSR Bregman e-means and divisive Bregman
+X-e-means on 20,000 x 20,000 sparse scRNA-seq</div>
+</div>
 </div>
 <div class="section level2">
-<h2 id="single-cell-rna-seq-dropout-zinb-microbiome-dirichletmultinomial">3. Single-Cell RNA-seq Dropout (ZINB) &amp; Microbiome
-(Dirichlet–Multinomial)<a class="anchor" aria-label="anchor" href="#single-cell-rna-seq-dropout-zinb-microbiome-dirichletmultinomial"></a>
+<h2 id="flagship-population-structure-continuous-admixture-directly-from-2-bit-plink--bed-files">2. Flagship: Population Structure &amp; Continuous Admixture
+Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="anchor" href="#flagship-population-structure-continuous-admixture-directly-from-2-bit-plink--bed-files"></a>
+</h2>
+<p>Benchmarked directly on the <strong>exact same 2-bit PLINK 1.9
+<code>.bed</code> files</strong> (8 CPU threads) against
+<code>fastmixture 1.3.0</code>, <code>Neural ADMIXTURE 1.6.7</code>,
+<code>LEA::snmf 3.20.0</code>, <code><a href="https://rdrr.io/pkg/adegenet/man/find.clusters.html" class="external-link">adegenet::find.clusters</a></code>
+(DAPC), and <code>EIGENSTRAT PCA + mclust</code>:</p>
+<table class="table">
+<colgroup>
+<col width="9%">
+<col width="9%">
+<col width="16%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+</colgroup>
+<thead><tr class="header">
+<th>Scenario</th>
+<th>Method</th>
+<th align="center">Auto-<span class="math inline">K</span>?</th>
+<th align="right">Time (s)</th>
+<th align="right">
+<span class="math inline">\widehat K</span> (<span class="math inline">K^\star</span>)</th>
+<th align="right">ARI</th>
+<th align="right">
+<span class="math inline">Q</span> RMSE</th>
+<th align="right"><span class="math inline">Q\; r</span></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code> (<span class="math inline">F_{ST}=0.08</span>, 35% adm.)</td>
+<td>
+<code>autoCluster</code> Diploid X-e-means (<code>.bed</code>)</td>
+<td align="center">Yes</td>
+<td align="right"><strong>9.19</strong></td>
+<td align="right">
+<strong>5</strong> (5)</td>
+<td align="right">0.986</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+</td>
+<td>
+<code>autoCluster</code> Diploid Admixture (oracle <span class="math inline">K^\star</span>)</td>
+<td align="center">No</td>
+<td align="right"><strong>11.42</strong></td>
+<td align="right">5 (5)</td>
+<td align="right"><strong>0.988</strong></td>
+<td align="right">0.0220</td>
+<td align="right"><strong>0.9997</strong></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+</td>
+<td>
+<code>autoCluster</code> Diploid Admixture (auto-<span class="math inline">K</span>, <code>.bed</code>)</td>
+<td align="center">Yes</td>
+<td align="right"><strong>44.44</strong></td>
+<td align="right">
+<strong>5</strong> (5)</td>
+<td align="right"><strong>0.988</strong></td>
+<td align="right">0.0220</td>
+<td align="right"><strong>0.9997</strong></td>
+</tr>
+<tr class="even">
+<td>
+<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+</td>
+<td>
+<code>fastmixture 1.3.0</code> (oracle <span class="math inline">K^\star</span>, 8 thr)</td>
+<td align="center">No</td>
+<td align="right">238.64</td>
+<td align="right">5 (5)</td>
+<td align="right">0.987</td>
+<td align="right"><strong>0.0070</strong></td>
+<td align="right"><strong>0.9998</strong></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+</td>
+<td>
+<code>Neural ADMIXTURE 1.6.7</code> (oracle <span class="math inline">K^\star</span>, CPU)</td>
+<td align="center">No</td>
+<td align="right">314.44</td>
+<td align="right">5 (5)</td>
+<td align="right">0.961</td>
+<td align="right">0.0123</td>
+<td align="right">0.9995</td>
+</tr>
+<tr class="even">
+<td>
+<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+</td>
+<td>
+<code>LEA::snmf 3.20.0</code> (<span class="math inline">K=1..7</span> cross-entropy)</td>
+<td align="center">Yes</td>
+<td align="right">914.33</td>
+<td align="right">5 (5)</td>
+<td align="right">0.987</td>
+<td align="right">0.0203</td>
+<td align="right">0.9995</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+</td>
+<td>
+<code><a href="https://rdrr.io/pkg/adegenet/man/find.clusters.html" class="external-link">adegenet::find.clusters</a></code> (DAPC BIC)</td>
+<td align="center">Yes</td>
+<td align="right">21.92</td>
+<td align="right">8 (5)</td>
+<td align="right">0.740</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+</td>
+<td><code>EIGENSTRAT PCA(10) + mclust GMM</code></td>
+<td align="center">Yes</td>
+<td align="right">38.80</td>
+<td align="right">8 (5)</td>
+<td align="right">0.586</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>2.</strong> Fine-Scale <code>1.5k × 50k</code> (<span class="math inline">F_{ST}=0.015</span>, 5% <code>NA</code>)</td>
+<td>
+<code>autoCluster</code> Diploid Admixture (oracle <span class="math inline">K^\star</span>)</td>
+<td align="center">No</td>
+<td align="right"><strong>14.28</strong></td>
+<td align="right">4 (4)</td>
+<td align="right">0.974</td>
+<td align="right">0.0568</td>
+<td align="right">0.9942</td>
+</tr>
+<tr class="even">
+<td>
+<strong>2.</strong> Fine-Scale <code>1.5k × 50k</code>
+</td>
+<td>
+<code>autoCluster</code> Diploid Admixture (auto-<span class="math inline">K</span>, <code>.bed</code>)</td>
+<td align="center">Yes</td>
+<td align="right"><strong>29.66</strong></td>
+<td align="right">
+<strong>4</strong> (4)</td>
+<td align="right">0.982</td>
+<td align="right">0.0567</td>
+<td align="right">0.9942</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>2.</strong> Fine-Scale <code>1.5k × 50k</code>
+</td>
+<td>
+<code>fastmixture 1.3.0</code> (oracle <span class="math inline">K^\star</span>, 8 thr)</td>
+<td align="center">No</td>
+<td align="right">268.24</td>
+<td align="right">4 (4)</td>
+<td align="right"><strong>0.993</strong></td>
+<td align="right"><strong>0.0330</strong></td>
+<td align="right"><strong>0.9987</strong></td>
+</tr>
+<tr class="even">
+<td>
+<strong>2.</strong> Fine-Scale <code>1.5k × 50k</code>
+</td>
+<td>
+<code>Neural ADMIXTURE 1.6.7</code> (oracle <span class="math inline">K^\star</span>, CPU)</td>
+<td align="center">No</td>
+<td align="right">196.93</td>
+<td align="right">4 (4)</td>
+<td align="right">0.977</td>
+<td align="right">0.0373</td>
+<td align="right"><strong>0.9987</strong></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>2.</strong> Fine-Scale <code>1.5k × 50k</code>
+</td>
+<td>
+<code>LEA::snmf 3.20.0</code> (<span class="math inline">K=1..6</span> cross-entropy)</td>
+<td align="center">Yes</td>
+<td align="right">438.87</td>
+<td align="right">4 (4)</td>
+<td align="right">0.981</td>
+<td align="right">0.0853</td>
+<td align="right">0.9963</td>
+</tr>
+<tr class="even">
+<td>
+<strong>2.</strong> Fine-Scale <code>1.5k × 50k</code>
+</td>
+<td>
+<code><a href="https://rdrr.io/pkg/adegenet/man/find.clusters.html" class="external-link">adegenet::find.clusters</a></code> (DAPC BIC)</td>
+<td align="center">Yes</td>
+<td align="right">20.91</td>
+<td align="right">7 (4)</td>
+<td align="right">0.692</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>2.</strong> Fine-Scale <code>1.5k × 50k</code>
+</td>
+<td><code>EIGENSTRAT PCA(10) + mclust GMM</code></td>
+<td align="center">Yes</td>
+<td align="right">30.88</td>
+<td align="right">7 (4)</td>
+<td align="right">0.705</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>3.</strong> Panmictic Null <code>1k × 20k</code> (<span class="math inline">K^\star=1</span>)</td>
+<td>
+<code>autoCluster</code> Diploid Admixture (auto-<span class="math inline">K</span>, <code>.bed</code>)</td>
+<td align="center">Yes</td>
+<td align="right"><strong>0.64</strong></td>
+<td align="right">
+<strong>1</strong> (1)</td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>3.</strong> Panmictic Null <code>1k × 20k</code>
+</td>
+<td>
+<code>LEA::snmf 3.20.0</code> (<span class="math inline">K=1..5</span> cross-entropy)</td>
+<td align="center">Yes</td>
+<td align="right">75.31</td>
+<td align="right">1 (1)</td>
+<td align="right">1.000</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>3.</strong> Panmictic Null <code>1k × 20k</code>
+</td>
+<td>
+<code><a href="https://rdrr.io/pkg/adegenet/man/find.clusters.html" class="external-link">adegenet::find.clusters</a></code> (DAPC BIC)</td>
+<td align="center">Yes</td>
+<td align="right">2.86</td>
+<td align="right">6 (1)</td>
+<td align="right">0.000</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>3.</strong> Panmictic Null <code>1k × 20k</code>
+</td>
+<td><code>EIGENSTRAT PCA(10) + mclust GMM</code></td>
+<td align="center">Yes</td>
+<td align="right">8.04</td>
+<td align="right">1 (1)</td>
+<td align="right">1.000</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+</tbody>
+</table>
+<p>On Scenario 2, split-sample <code><a href="../reference/validate_K.html">validate_K()</a></code> rejects
+panmixia (<span class="math inline">H_0: K = 1</span>) at <span class="math inline">\log e = 10{,}842.7</span> (<span class="math inline">p &lt; 10^{-300}</span>); on Scenario 1, passing
+<code>pop$Q[, -1]</code> into
+<code>autoSelect::gselect("s1.bed", y, covariates = pop$Q[, -1], ic = "fdr")</code>
+recovers all <strong>6/6 causal variants with 0 FP</strong> in
+<strong>0.86 s</strong>.</p>
+<div class="float">
+<img src="figures/fig6_popgen_ancestry.png" style="width:100.0%" alt="State-of-the-art population structure and continuous admixture benchmark directly on 2-bit PLINK .bed files with 5-track STRUCTURE barplot"><div class="figcaption">State-of-the-art population structure and
+continuous admixture benchmark directly on 2-bit PLINK .bed files with
+5-track STRUCTURE barplot</div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="zero-inflated-scrna-seq-dropout-zinb-microbiome-dirichletmultinomial">3. Zero-Inflated scRNA-seq Dropout (ZINB) &amp; Microbiome
+(Dirichlet–Multinomial)<a class="anchor" aria-label="anchor" href="#zero-inflated-scrna-seq-dropout-zinb-microbiome-dirichletmultinomial"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -611,7 +809,16 @@ outlier robustness benchmarks</div>
 </div>
 </div>
 <div class="section level2">
-<h2 id="high-dim-sparse-ecology-evolution-gcms-channel-pre-clustering">5. High-Dim Sparse, Ecology, Evolution &amp; GC/MS Channel
+<h2 id="replicate-universal-k-test-post-clustering-double-dipping-calibration">5. 100-Replicate Universal <span class="math inline">K</span>-Test
+&amp; Post-Clustering Double-Dipping Calibration<a class="anchor" aria-label="anchor" href="#replicate-universal-k-test-post-clustering-double-dipping-calibration"></a>
+</h2>
+<div class="float">
+<img src="figures/fig3_calibration_double_dipping.png" style="width:100.0%" alt="100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission"><div class="figcaption">100-replicate double-dipping calibration for
+Universal K-test, Poisson count thinning, and Gaussian fission</div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="high-dim-sparse-ecology-evolution-gcms-channel-pre-clustering">6. High-Dim Sparse, Ecology, Evolution &amp; GC/MS Channel
 Pre-Clustering<a class="anchor" aria-label="anchor" href="#high-dim-sparse-ecology-evolution-gcms-channel-pre-clustering"></a>
 </h2>
 <table class="table">
@@ -669,15 +876,6 @@ conservation</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level2">
-<h2 id="replicate-universal-k-test-post-clustering-double-dipping-calibration">6. 100-Replicate Universal <span class="math inline">K</span>-Test
-&amp; Post-Clustering Double-Dipping Calibration<a class="anchor" aria-label="anchor" href="#replicate-universal-k-test-post-clustering-double-dipping-calibration"></a>
-</h2>
-<div class="float">
-<img src="figures/fig3_calibration_double_dipping.png" style="width:100.0%" alt="100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission"><div class="figcaption">100-replicate double-dipping calibration for
-Universal K-test, Poisson count thinning, and Gaussian fission</div>
-</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

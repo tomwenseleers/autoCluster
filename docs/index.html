@@ -13,8 +13,8 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="autoCluster — Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference">
-<meta name="description" content="One lean R/C++17 OpenMP framework for fast probabilistic mixture clustering, zero-copy sparse CSR Bregman e-means &amp; divisive Bregman X-e-means (scaling to 20,000 x 20,000 single-cell atlases), 13 harmonised noise families (including ZINB, ZIP, Dirichlet-Multinomial, Student-t, Tobit, Ordinal, and mixed-type tables), native NAs, group-L0 feature selection, co-clustering, GC/MS channel aggregation, UMAP/t-SNE visualisation, and exact universal/count-thinning inference.">
-<meta property="og:description" content="One lean R/C++17 OpenMP framework for fast probabilistic mixture clustering, zero-copy sparse CSR Bregman e-means &amp; divisive Bregman X-e-means (scaling to 20,000 x 20,000 single-cell atlases), 13 harmonised noise families (including ZINB, ZIP, Dirichlet-Multinomial, Student-t, Tobit, Ordinal, and mixed-type tables), native NAs, group-L0 feature selection, co-clustering, GC/MS channel aggregation, UMAP/t-SNE visualisation, and exact universal/count-thinning inference.">
+<meta name="description" content="One lean R/C++17 OpenMP framework for fast probabilistic mixture clustering, zero-copy sparse CSR Bregman e-means &amp; divisive Bregman X-e-means (scaling to 20,000 x 20,000 single-cell atlases), diploid population structure &amp; continuous admixture (mode = 'admixture', 50k+ SNPs), 13 harmonised noise families (including ZINB, ZIP, Dirichlet-Multinomial, Student-t, Tobit, Ordinal, and mixed-type tables), native NAs, group-L0 feature selection, co-clustering, GC/MS channel aggregation, UMAP/t-SNE/STRUCTURE plots, and exact universal/count-thinning inference.">
+<meta property="og:description" content="One lean R/C++17 OpenMP framework for fast probabilistic mixture clustering, zero-copy sparse CSR Bregman e-means &amp; divisive Bregman X-e-means (scaling to 20,000 x 20,000 single-cell atlases), diploid population structure &amp; continuous admixture (mode = 'admixture', 50k+ SNPs), 13 harmonised noise families (including ZINB, ZIP, Dirichlet-Multinomial, Student-t, Tobit, Ordinal, and mixed-type tables), native NAs, group-L0 feature selection, co-clustering, GC/MS channel aggregation, UMAP/t-SNE/STRUCTURE plots, and exact universal/count-thinning inference.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -56,10 +56,99 @@
 <div class="page-header"><h1 id="autocluster">autoCluster<a class="anchor" aria-label="anchor" href="#autocluster"></a>
 </h1></div>
 <p><strong>Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference</strong></p>
-<p><code>autoCluster</code> (<code><a href="reference/gcluster.html">gcluster()</a></code> / <code><a href="reference/gcluster.html">auto_cluster()</a></code>) is the fifth pillar of the unified <strong><code>auto</code>-suite</strong> alongside <a href="https://tomwenseleers.github.io/autoGMF/" class="external-link"><code>autoGMF</code></a>, <a href="https://tomwenseleers.github.io/autoGTF/" class="external-link"><code>autoGTF</code></a>, <a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link"><code>autoGRRR</code></a>, and <a href="https://tomwenseleers.github.io/autoSelect/" class="external-link"><code>autoSelect</code></a>. It unifies probabilistic mixture clustering, zero-copy sparse CSR <strong>Bregman e-means</strong> &amp; divisive <strong>Bregman X-e-means</strong>, high-dimensional group-<span class="math inline">L_0</span> feature-selecting clustering, Latent Block Model co-clustering (<code><a href="reference/gbicluster.html">gbicluster()</a></code>), built-in UMAP/t-SNE visualisation (<code>plot(fit, type = "umap" / "tsne")</code>), and agglomerative multichannel GC/MS channel aggregation (<code><a href="reference/cluster_channels.html">glmCluster()</a></code> / <code><a href="reference/cluster_channels.html">glmAggregate()</a></code> / <code><a href="reference/cluster_dist.html">glmDist()</a></code>) inside one lean, OpenMP-parallelised R/C++17 engine—paired with exact finite-sample Universal Inference (<code><a href="reference/validate_K.html">validate_K()</a></code>, <code><a href="reference/validate_cluster_features.html">validate_cluster_features()</a></code>), Poisson count thinning (<code><a href="reference/confirm_thinning_clusters.html">confirm_thinning_clusters()</a></code>), and Gaussian data fission (<code><a href="reference/cluster_fission.html">cluster_fission()</a></code>).</p>
+<p><code>autoCluster</code> (<code><a href="reference/gcluster.html">gcluster()</a></code> / <code><a href="reference/gcluster.html">auto_cluster()</a></code>) is the fifth pillar of the unified <strong><code>auto</code>-suite</strong> alongside <a href="https://tomwenseleers.github.io/autoGMF/" class="external-link"><code>autoGMF</code></a>, <a href="https://tomwenseleers.github.io/autoGTF/" class="external-link"><code>autoGTF</code></a>, <a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link"><code>autoGRRR</code></a>, and <a href="https://tomwenseleers.github.io/autoSelect/" class="external-link"><code>autoSelect</code></a>. It unifies probabilistic mixture clustering, zero-copy sparse CSR <strong>Bregman e-means</strong> &amp; divisive <strong>Bregman X-e-means</strong>, <strong>diploid population structure &amp; continuous admixture</strong> (<code>mode = "admixture"</code> directly from 2-bit PLINK <code>.bed</code> files), <strong>direct 10x Genomics <code>.mtx</code>/<code>.mtx.gz</code>/<code>.h5</code> &amp; AnnData <code>.h5ad</code> sparse scRNA-seq I/O</strong> (<code><a href="reference/read_10x.html">read_10x()</a></code>), high-dimensional group-<span class="math inline">L_0</span> feature-selecting clustering, Latent Block Model co-clustering (<code><a href="reference/gbicluster.html">gbicluster()</a></code>), built-in UMAP/t-SNE/STRUCTURE plots (<code>plot(fit, type = "umap" / "tsne" / "admixture")</code>), and multichannel GC/MS channel aggregation (<code><a href="reference/cluster_channels.html">glmCluster()</a></code> / <code><a href="reference/cluster_channels.html">glmAggregate()</a></code> / <code><a href="reference/cluster_dist.html">glmDist()</a></code>) inside one lean OpenMP R/C++17 engine—paired with exact finite-sample Universal Inference (<code><a href="reference/validate_K.html">validate_K()</a></code>, <code><a href="reference/validate_cluster_features.html">validate_cluster_features()</a></code>), Poisson count thinning (<code><a href="reference/confirm_thinning_clusters.html">confirm_thinning_clusters()</a></code>), and Gaussian data fission (<code><a href="reference/cluster_fission.html">cluster_fission()</a></code>).</p>
 <hr>
 <div class="section level2">
-<h2 id="thirteen-harmonised-noise-families--atlas-scale-sparse-x-e-means--native-nas">Thirteen Harmonised Noise Families + Atlas-Scale Sparse X-e-means + Native <code>NA</code>s<a class="anchor" aria-label="anchor" href="#thirteen-harmonised-noise-families--atlas-scale-sparse-x-e-means--native-nas"></a>
+<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+</h2>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoCluster"</span>, subdir <span class="op">=</span> <span class="st">"autoCluster"</span><span class="op">)</span></span></code></pre></div>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="flagship-applications--benchmarks">Flagship Applications &amp; Benchmarks<a class="anchor" aria-label="anchor" href="#flagship-applications--benchmarks"></a>
+</h2>
+<div class="section level3">
+<h3 id="id_1-atlas-scale-20000-times-20000-single-cell-rna-seq-vs-seurat-v5--scanpy-style-leiden">1. Atlas-Scale <span class="math inline">20{,}000 \times 20{,}000</span> Single-Cell RNA-seq vs. Seurat v5 &amp; Scanpy-Style Leiden<a class="anchor" aria-label="anchor" href="#id_1-atlas-scale-20000-times-20000-single-cell-rna-seq-vs-seurat-v5--scanpy-style-leiden"></a>
+</h3>
+<p>Pass a sparse <code>dgCMatrix</code> or a 10x Genomics directory / <code>.mtx.gz</code> / <code>.h5</code> / AnnData <code>.h5ad</code> path directly (<code>gcluster("filtered_feature_bc_matrix.h5", family = cluster_zinb())</code>):</p>
+<ul>
+<li>
+<strong>102×–630× faster than full-batch EM:</strong> On <code>1,200 × 200</code> ZINB scRNA-seq (<span class="math inline">K^\star = 5</span>), sparse CSR Bregman X-e-means runs in <strong>0.05–0.31 s</strong> (vs. <code>31.52 s</code> for dense EM) with exact <span class="math inline">\widehat K = 5</span>, <span class="math inline">\mathrm{ARI} \ge 0.969</span>, and marker <span class="math inline">F_1 = 1.000</span>.</li>
+<li>
+<strong>Zero-copy <span class="math inline">20{,}000 \times 20{,}000</span> sparse atlas (<code>16.7M nnz</code>, <code>194 MB</code> sparse vs. <code>3.2 GB</code> dense, <span class="math inline">K^\star = 8</span>, <span class="math inline">s = 800</span> markers):</strong> <code>autoCluster</code> Poisson X-e-means (<code>4.1–4.5 s</code>), NB2 X-e-means (<code>11.4–12.7 s</code>), and ZINB X-e-means (<code>60.2–81.6 s</code>) recover <strong>exact <span class="math inline">\widehat K = 8</span>, <code>ARI = 1.000</code>, and <code>Marker F1 = 1.000</code> (800/800)</strong> automatically—beating Seurat v5 LogNorm + Louvain (<code>ARI = 0.951</code>, <code>15.6 s</code>), Seurat v5 SCTransform + Louvain (<code>ARI = 0.968</code>, <code>50.4 s</code>), and oracle-<span class="math inline">K</span> sparse PCA + <span class="math inline">k</span>-means (<code>ARI = 0.838</code>), with <strong>4.70×</strong> 8-core OpenMP scaling (<code>8.79 s</code> fixed-<span class="math inline">K</span> ZINB).</li>
+<li>
+<strong>Challenging imbalanced / 45%-dropout atlas &amp; pure-null protection:</strong> Under 45% dropout and 15× library-depth spread, <code>autoCluster</code> reaches <strong><code>ARI = 0.866</code></strong> and <strong><code>Marker F1 = 0.857</code></strong> in <strong>4.0–8.9 s</strong> (outperforming Seurat v5 default <code>res = 0.8</code> <code>ARI = 0.731, K = 11</code>, SCTransform <code>ARI = 0.736, K = 13</code>, and Scanpy-style Leiden <code>ARI = 0.324, K = 15</code>). On homogeneous null tissue (<span class="math inline">10{,}000 \times 20{,}000</span>, <span class="math inline">K^\star = 1</span>), <code>autoCluster</code> NB2 (<code>0.74 s</code>) and ZINB (<code>2.45 s</code>) return <strong>exact <span class="math inline">\widehat K = 1</span></strong>, whereas Seurat v5 Louvain hallucinates <strong>2–4</strong> and Scanpy-style Leiden hallucinates <strong>2–9</strong> spurious clusters!</li>
+</ul>
+<div class="float">
+<img src="reference/figures/fig5_scrna_20k_vs_seurat.png" alt="20,000 x 20,000 scRNA-seq head-to-head comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style Leiden with side-by-side UMAP"><div class="figcaption">20,000 x 20,000 scRNA-seq head-to-head comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style Leiden with side-by-side UMAP</div>
+</div>
+<div class="float">
+<img src="reference/figures/fig4_emeans_20k_scrna.png" alt="Sparse CSR Bregman e-means and divisive Bregman X-e-means scaling on 20,000 x 20,000 scRNA-seq"><div class="figcaption">Sparse CSR Bregman e-means and divisive Bregman X-e-means scaling on 20,000 x 20,000 scRNA-seq</div>
+</div>
+</div>
+<div class="section level3">
+<h3 id="id_2-population-structure--continuous-admixture-directly-from-2-bit-plink-bed-files">2. Population Structure &amp; Continuous Admixture Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="anchor" href="#id_2-population-structure--continuous-admixture-directly-from-2-bit-plink-bed-files"></a>
+</h3>
+<p>Pass a 2-bit PLINK 1.9 <code>.bed</code> path directly (<code>pop &lt;- gcluster("cohort.bed", mode = "admixture")</code>) to infer ancestral <span class="math inline">K^\star</span> (zero CV grid!) and continuous ancestry proportions <span class="math inline">Q \in \Delta^{K-1}</span>, visualise via <code>plot(pop, type = "admixture")</code>, formally test panmixia via <code><a href="reference/validate_K.html">validate_K()</a></code>, and compose directly with <code>autoSelect::gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")</code> for ancestry-adjusted multilocus GWAS (<code>0.86 s</code>, <code>6/6</code> causal SNPs, <code>0</code> FP):</p>
+<ul>
+<li>
+<strong>1000-Genomes scale (<code>2,500 individuals × 50,000 diploid SNPs</code>, <code>125M</code> genotypes, <code>29.8 MB</code> <code>.bed</code>, <span class="math inline">K^\star = 5</span>, <span class="math inline">F_{ST} = 0.08</span>, 35% admixed, 8 CPU threads):</strong>
+<ul>
+<li>
+<code>autoCluster</code> Diploid X-e-means (auto-<span class="math inline">K</span>): <strong>exact <span class="math inline">\widehat K = 5</span>, <code>ARI = 0.986</code></strong> in <strong><code>9.19 s</code></strong>
+</li>
+<li>
+<code>autoCluster</code> Diploid Admixture (oracle <span class="math inline">K^\star = 5</span>): <strong><code>ARI = 0.988</code>, <code>Q r = 0.9997</code>, <code>RMSE = 0.0220</code></strong> in <strong><code>11.42 s</code></strong> (<strong>20.9× faster</strong> than <code>fastmixture 1.3.0</code> at <code>238.64 s</code> and <strong>27.5× faster</strong> than <code>Neural ADMIXTURE 1.6.7</code> at <code>314.44 s</code>)</li>
+<li>
+<code>autoCluster</code> Diploid Admixture (full auto-<span class="math inline">K</span>, zero CV): <strong>exact <span class="math inline">\widehat K = 5</span>, <code>ARI = 0.988</code>, <code>Q r = 0.9997</code></strong> in <strong><code>44.44 s</code></strong> (<strong>5.4× faster</strong> than single-oracle-<span class="math inline">K</span> <code>fastmixture 1.3.0</code> and <strong>20.6× faster</strong> than <code>LEA::snmf 3.20.0</code>’s <code>914.33 s</code> cross-entropy sweep)</li>
+</ul>
+</li>
+<li>
+<strong>Fine-scale low-<span class="math inline">F_{ST} = 0.015</span> with 5% missing genotypes (<code>1,500 × 50,000</code>, <span class="math inline">K^\star = 4</span>):</strong> Zero-copy sparse CSR <code>NA</code> handling recovers <strong>exact <span class="math inline">\widehat K = 4</span>, <code>ARI = 0.982</code>, <code>Q r = 0.9942</code>, <code>RMSE = 0.0567</code></strong> in <strong><code>29.66 s</code></strong> (<strong>9.0× faster</strong> than oracle-<span class="math inline">K</span> <code>fastmixture</code>, <strong>6.6× faster</strong> than <code>Neural ADMIXTURE</code>, <strong>14.8× faster</strong> and 34% lower RMSE than <code><a href="https://rdrr.io/pkg/LEA/man/main_sNMF.html" class="external-link">LEA::snmf</a></code>), while DAPC and EIGENSTRAT PCA + <code>mclust</code> over-split hybrids into <span class="math inline">\widehat K = 7</span>–<span class="math inline">8</span> and DAPC hallucinates <span class="math inline">\widehat K = 6</span> on panmictic nulls (<span class="math inline">K^\star = 1</span>, where <code>autoCluster</code> returns exact <span class="math inline">\widehat K = 1</span> in <strong><code>0.64 s</code></strong>).</li>
+</ul>
+<div class="float">
+<img src="reference/figures/fig6_popgen_ancestry.png" alt="State-of-the-art population structure and continuous admixture benchmark directly on 2-bit PLINK .bed files with 5-track STRUCTURE barplot"><div class="figcaption">State-of-the-art population structure and continuous admixture benchmark directly on 2-bit PLINK .bed files with 5-track STRUCTURE barplot</div>
+</div>
+</div>
+<div class="section level3">
+<h3 id="id_3-zero-inflated-scrna-seq-dropout-zinb--pseudocount-free-microbiome-enterotyping-dm">3. Zero-Inflated scRNA-seq Dropout (ZINB) &amp; Pseudocount-Free Microbiome Enterotyping (DM)<a class="anchor" aria-label="anchor" href="#id_3-zero-inflated-scrna-seq-dropout-zinb--pseudocount-free-microbiome-enterotyping-dm"></a>
+</h3>
+<ul>
+<li>
+<strong>scRNA-seq (<code>600 cells × 300 genes, 40% technical dropout, offsets, K* = 4</code>):</strong> <code>autoCluster ZINB (sparse = TRUE)</code> automatically recovers <strong>exact <span class="math inline">K = 4</span></strong>, <strong>ARI = 0.991</strong>, and marker <span class="math inline">F_1 = 0.909</span>—beating NB2 (<code>ARI = 0.682</code>), Poisson (<code>ARI = 0.708</code>), and oracle-<span class="math inline">K</span> <code>log1p-CPM PCA + k-means</code> (<code>ARI = 0.761</code>).</li>
+<li>
+<strong>Microbiome (<code>300 samples × 80 taxa, K* = 4</code>):</strong> <code>autoCluster Dirichlet-Multinomial</code> runs on raw counts with zero pseudocounts in <strong>2.66 s</strong>, recovering <strong>exact <span class="math inline">K = 4</span></strong> and <strong>ARI = 1.000</strong> (vs. <code>ARI = 0.845</code>, <span class="math inline">K = 6</span> for Poisson + log depth).</li>
+</ul>
+<div class="float">
+<img src="reference/figures/fig1_scrna_and_dm.png" alt="Single-cell RNA-seq ZINB and microbiome Dirichlet-Multinomial clustering benchmarks"><div class="figcaption">Single-cell RNA-seq ZINB and microbiome Dirichlet-Multinomial clustering benchmarks</div>
+</div>
+</div>
+<div class="section level3">
+<h3 id="id_4-incomplete-mixed-type-clinical-phenotyping-15-na-tobit-lod--heavy-outlier-robustness">4. Incomplete Mixed-Type Clinical Phenotyping (15% <code>NA</code>, Tobit LOD) &amp; Heavy-Outlier Robustness<a class="anchor" aria-label="anchor" href="#id_4-incomplete-mixed-type-clinical-phenotyping-15-na-tobit-lod--heavy-outlier-robustness"></a>
+</h3>
+<ul>
+<li>
+<strong>Mixed-Type Clinical Cohort (<code>420 patients, 15% NA, Tobit LOD + Ordinal + Binary + Poisson + Gaussian</code>):</strong> Recovers <strong>exact <span class="math inline">K = 3</span></strong> and <strong>ARI = 0.986</strong> in <strong>1.06 s</strong> natively without mean-imputation distortion.</li>
+<li>
+<strong>Heavy Outliers (<code>8% extreme spikes</code>):</strong> <code>cluster_student_t(df = 4)</code> maintains <strong>exact <span class="math inline">K = 3</span></strong> and <strong>ARI = 0.992</strong> in <strong>0.92 s</strong>, while Gaussian GMM (<code>ARI = 0.430</code>, <span class="math inline">K = 6</span>) and oracle-<span class="math inline">K</span> <span class="math inline">k</span>-means (<code>ARI = 0.587</code>) break down.</li>
+</ul>
+<div class="float">
+<img src="reference/figures/fig2_medical_and_outliers.png" alt="Mixed-type clinical phenotyping and Student-t outlier robustness benchmarks"><div class="figcaption">Mixed-type clinical phenotyping and Student-t outlier robustness benchmarks</div>
+</div>
+</div>
+<div class="section level3">
+<h3 id="id_5-eliminating-post-clustering-double-dipping-100-replicate-calibration">5. Eliminating Post-Clustering Double-Dipping (100-Replicate Calibration)<a class="anchor" aria-label="anchor" href="#id_5-eliminating-post-clustering-double-dipping-100-replicate-calibration"></a>
+</h3>
+<p>On pure homogeneous null data (<span class="math inline">K^\star = 1</span>) forced into <span class="math inline">K = 2</span>, naive post-clustering <span class="math inline">t</span>-tests suffer <strong>100.0% FWER</strong> (spurious markers on every single run!). <code><a href="reference/validate_K.html">validate_K()</a></code>, <code><a href="reference/confirm_thinning_clusters.html">confirm_thinning_clusters()</a></code>, and <code><a href="reference/cluster_fission.html">cluster_fission()</a></code> all achieve <strong>0.0% null FWER</strong> while maintaining <strong>100.0% power</strong> and <strong>0.909 marker <span class="math inline">F_1</span></strong> when true clusters exist (<span class="math inline">K^\star = 3</span>).</p>
+<div class="float">
+<img src="reference/figures/fig3_calibration_double_dipping.png" alt="100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission"><div class="figcaption">100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission</div>
+</div>
+<hr>
+</div>
+</div>
+<div class="section level2">
+<h2 id="thirteen-harmonised-noise-families--native-bioinformatic-io">Thirteen Harmonised Noise Families + Native Bioinformatic I/O<a class="anchor" aria-label="anchor" href="#thirteen-harmonised-noise-families--native-bioinformatic-io"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -69,19 +158,27 @@
 </colgroup>
 <thead><tr>
 <th>Scientific Domain</th>
-<th>Family / Mode</th>
+<th>Family / Mode / I/O</th>
 <th>Key Capabilities</th>
 </tr></thead>
 <tbody>
 <tr>
-<td><strong>Atlas-Scale Sparse scRNA-seq (<span class="math inline">20\text{k}\times 20\text{k}</span>)</strong></td>
+<td><strong>Atlas-Scale scRNA-seq (<span class="math inline">20\text{k}\times 20\text{k}</span>)</strong></td>
 <td>
-<code>engine = "emeans"</code>, <code>K_search = "xmeans"</code>
+<code><a href="reference/read_10x.html">read_10x()</a></code> (<code>.mtx.gz</code>/<code>.h5</code>/<code>.h5ad</code>), <code>engine = "emeans"</code>, <code>K_search = "xmeans"</code>
 </td>
-<td>Zero-copy <span class="math inline">O(\mathrm{nnz}\cdot K)</span> CSR (<code>194 MB</code> vs <code>3.2 GB</code>), auto <span class="math inline">K</span>, group-<span class="math inline">L_0</span> markers, UMAP/t-SNE</td>
+<td>Zero-copy <span class="math inline">O(\mathrm{nnz}\cdot K)</span> CSR, auto library <code>offset</code>, auto <span class="math inline">K</span>, group-<span class="math inline">L_0</span> markers, UMAP/t-SNE</td>
 </tr>
 <tr>
-<td><strong>Single-Cell RNA-seq Dropout</strong></td>
+<td><strong>Population Structure &amp; Admixture</strong></td>
+<td>
+<code><a href="reference/read_plink.html">read_plink()</a></code> (2-bit <code>.bed</code>), <code>trials = 2</code>, <code>mode = "admixture"</code>
+</td>
+<td>SNP-major SQUAREM EM, auto-<span class="math inline">K</span> (zero CV), native CSR <code>NA</code>, STRUCTURE barplots, panmixia <code><a href="reference/validate_K.html">validate_K()</a></code>
+</td>
+</tr>
+<tr>
+<td><strong>scRNA-seq Dropout</strong></td>
 <td>
 <code><a href="reference/cluster_zinb.html">cluster_zinb()</a></code>, <code><a href="reference/cluster_zip.html">cluster_zip()</a></code>, <code><a href="reference/cluster_nb.html">cluster_nb()</a></code>
 </td>
@@ -105,89 +202,20 @@
 <td>Exact scale-mixture EM resisting extreme measurement spikes</td>
 </tr>
 <tr>
-<td><strong>High-Dim. Gene Panels (<span class="math inline">p \gg n</span>)</strong></td>
-<td><code>sparse = TRUE</code></td>
-<td>Kraft-coded group-<span class="math inline">L_0</span> contrast selection pooling noise genes to null</td>
-</tr>
-<tr>
 <td><strong>Ecological Site <span class="math inline">\times</span> Species Guilds</strong></td>
 <td><code>gbicluster(Y, Kr, Kc)</code></td>
-<td>Variational EM Latent Block Model co-clustering across EDF/NB2/ZINB with <code>NA</code>s</td>
+<td>Variational EM Latent Block Model co-clustering (<code><a href="https://vegandevs.github.io/vegan/reference/mite.html" class="external-link">vegan::mite</a></code> Water <span class="math inline">R^2 = 0.549</span> in <code>0.18 s</code>)</td>
 </tr>
 <tr>
 <td><strong>Multichannel GC/MS Pre-Clustering</strong></td>
 <td>
 <code><a href="reference/cluster_channels.html">glmCluster()</a></code> / <code><a href="reference/cluster_channels.html">glmAggregate()</a></code> / <code><a href="reference/cluster_dist.html">glmDist()</a></code>
 </td>
-<td>OpenMP Witten <code>poissondist</code>, exact priority-queue Bregman tree, exact count conservation</td>
+<td>OpenMP Witten <code>poissondist</code>, exact priority-queue Bregman tree (<code>5k × 226 → 32</code> in <code>0.44 s</code>, ARI <code>1.000</code>)</td>
 </tr>
 </tbody>
 </table>
 <hr>
-</div>
-<div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
-</h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoCluster"</span>, subdir <span class="op">=</span> <span class="st">"autoCluster"</span><span class="op">)</span></span></code></pre></div>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="showcase-highlights">Showcase Highlights<a class="anchor" aria-label="anchor" href="#showcase-highlights"></a>
-</h2>
-<div class="section level3">
-<h3 id="id_1-atlas-scale-20000-times-20000-sparse-scrna-seq-vs-seurat-v5--scanpy-style-leiden">1. Atlas-Scale <span class="math inline">20{,}000 \times 20{,}000</span> Sparse scRNA-seq vs. Seurat v5 &amp; Scanpy-Style Leiden<a class="anchor" aria-label="anchor" href="#id_1-atlas-scale-20000-times-20000-sparse-scrna-seq-vs-seurat-v5--scanpy-style-leiden"></a>
-</h3>
-<ul>
-<li>
-<strong>102×–630× faster than full-batch EM:</strong> On <code>1,200 × 200</code> ZINB scRNA-seq (<span class="math inline">K^\star = 5</span>), sparse CSR Bregman X-e-means runs in <strong>0.05–0.31 s</strong> (vs. <code>31.52 s</code> for dense EM) with exact <span class="math inline">\widehat K = 5</span>, <span class="math inline">\mathrm{ARI} \ge 0.969</span>, and marker <span class="math inline">F_1 = 1.000</span>.</li>
-<li>
-<strong>Zero-copy <span class="math inline">20{,}000 \times 20{,}000</span> sparse <code>dgCMatrix</code> (<code>16.7M nnz</code>, <code>194 MB</code> sparse vs. <code>3.2 GB</code> dense, <span class="math inline">K^\star = 8</span>, <span class="math inline">s = 800</span> markers):</strong> <code>autoCluster</code> Poisson X-e-means (<code>4.1–4.5 s</code>), NB2 X-e-means (<code>11.4–12.7 s</code>), and ZINB X-e-means (<code>60.2–81.6 s</code>) all recover <strong>exact <span class="math inline">\widehat K = 8</span>, <code>ARI = 1.000</code>, and <code>Marker F1 = 1.000</code> (800/800)</strong> automatically—beating Seurat v5 LogNorm + Louvain (<code>ARI = 0.951</code>, <code>15.6 s</code>), Seurat v5 SCTransform + Louvain (<code>ARI = 0.968</code>, <code>50.4 s</code>), and oracle-<span class="math inline">K</span> sparse PCA + <span class="math inline">k</span>-means (<code>ARI = 0.838</code>), with <strong>4.70×</strong> 8-core OpenMP scaling (<code>8.79 s</code> fixed-<span class="math inline">K</span> ZINB).</li>
-<li>
-<strong>Challenging imbalanced / 45% dropout atlas &amp; pure-null protection:</strong> Under 45% dropout, 15× library-depth spread, and imbalanced subtypes, <code>autoCluster</code> reaches <strong><code>ARI = 0.866</code></strong> and <strong><code>Marker F1 = 0.857</code></strong> in <strong>4.0–8.9 s</strong> (outperforming Seurat v5 default <code>res = 0.8</code> <code>ARI = 0.731, K = 11</code>, SCTransform <code>res = 0.8</code> <code>ARI = 0.736, K = 13</code>, and Scanpy-style Leiden <code>ARI = 0.30–0.32</code>). Crucially, on a pure homogeneous null population (<span class="math inline">10{,}000 \times 20{,}000</span>, <span class="math inline">K^\star = 1</span>), <code>autoCluster</code> NB2 (<code>0.74 s</code>) and ZINB (<code>2.45 s</code>) return <strong>exact <span class="math inline">\widehat K = 1</span></strong>, whereas Seurat v5 Louvain hallucinates <strong>2–4</strong> and Scanpy-style Leiden hallucinates <strong>2–9</strong> spurious clusters!</li>
-</ul>
-<div class="float">
-<img src="reference/figures/fig4_emeans_20k_scrna.png" alt="Sparse CSR Bregman e-means and divisive Bregman X-e-means on 20,000 x 20,000 sparse scRNA-seq"><div class="figcaption">Sparse CSR Bregman e-means and divisive Bregman X-e-means on 20,000 x 20,000 sparse scRNA-seq</div>
-</div>
-<div class="float">
-<img src="reference/figures/fig5_scrna_20k_vs_seurat.png" alt="20,000 x 20,000 scRNA-seq head-to-head comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style Leiden with side-by-side UMAP"><div class="figcaption">20,000 x 20,000 scRNA-seq head-to-head comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style Leiden with side-by-side UMAP</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_2-single-cell-rna-seq-dropout-zinb--microbiome-dirichletmultinomial">2. Single-Cell RNA-seq Dropout (ZINB) &amp; Microbiome (Dirichlet–Multinomial)<a class="anchor" aria-label="anchor" href="#id_2-single-cell-rna-seq-dropout-zinb--microbiome-dirichletmultinomial"></a>
-</h3>
-<ul>
-<li>
-<strong>scRNA-seq (<code>600 cells × 300 genes, 40% technical dropout, offsets, K* = 4</code>):</strong> <code>autoCluster ZINB (sparse = TRUE)</code> automatically recovers <strong>exact <span class="math inline">K = 4</span></strong>, <strong>ARI = 0.991</strong>, and marker <span class="math inline">F_1 = 0.909</span>—beating NB2 (<code>ARI = 0.682</code>), Poisson (<code>ARI = 0.708</code>), and oracle-<span class="math inline">K</span> <code>log1p-CPM PCA + k-means</code> (<code>ARI = 0.761</code>).</li>
-<li>
-<strong>Microbiome (<code>300 samples × 80 taxa, K* = 4</code>):</strong> <code>autoCluster Dirichlet-Multinomial</code> runs on raw counts with zero pseudocounts in <strong>2.66 s</strong>, recovering <strong>exact <span class="math inline">K = 4</span></strong> and <strong>ARI = 1.000</strong> (vs. <code>ARI = 0.845</code>, <span class="math inline">K = 6</span> for Poisson + log depth).</li>
-</ul>
-<div class="float">
-<img src="reference/figures/fig1_scrna_and_dm.png" alt="Single-cell RNA-seq ZINB and microbiome Dirichlet-Multinomial clustering benchmarks"><div class="figcaption">Single-cell RNA-seq ZINB and microbiome Dirichlet-Multinomial clustering benchmarks</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_3-mixed-type-clinical-phenotyping-15-na-tobit-lod--heavy-outlier-robustness">3. Mixed-Type Clinical Phenotyping (15% <code>NA</code>, Tobit LOD) &amp; Heavy-Outlier Robustness<a class="anchor" aria-label="anchor" href="#id_3-mixed-type-clinical-phenotyping-15-na-tobit-lod--heavy-outlier-robustness"></a>
-</h3>
-<ul>
-<li>
-<strong>Mixed-Type Clinical Cohort (<code>420 patients, 15% NA, Tobit LOD + Ordinal + Binary + Poisson + Gaussian</code>):</strong> Recovers <strong>exact <span class="math inline">K = 3</span></strong> and <strong>ARI = 0.986</strong> in <strong>1.06 s</strong> natively without mean-imputation distortion.</li>
-<li>
-<strong>Heavy Outliers (<code>8% extreme spikes</code>):</strong> <code>cluster_student_t(df = 4)</code> maintains <strong>exact <span class="math inline">K = 3</span></strong> and <strong>ARI = 0.992</strong> in <strong>0.92 s</strong>, while Gaussian GMM (<code>ARI = 0.430</code>, <span class="math inline">K = 6</span>) and oracle-<span class="math inline">K</span> <span class="math inline">k</span>-means (<code>ARI = 0.587</code>) break down.</li>
-</ul>
-<div class="float">
-<img src="reference/figures/fig2_medical_and_outliers.png" alt="Mixed-type clinical phenotyping and Student-t outlier robustness benchmarks"><div class="figcaption">Mixed-type clinical phenotyping and Student-t outlier robustness benchmarks</div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="id_4-eliminating-post-clustering-double-dipping-100-replicate-calibration">4. Eliminating Post-Clustering Double-Dipping (100-Replicate Calibration)<a class="anchor" aria-label="anchor" href="#id_4-eliminating-post-clustering-double-dipping-100-replicate-calibration"></a>
-</h3>
-<p>On pure homogeneous null data (<span class="math inline">K^\star = 1</span>) forced into <span class="math inline">K = 2</span>, naive post-clustering <span class="math inline">t</span>-tests suffer <strong>100.0% FWER</strong> (spurious markers on every single run!). <code><a href="reference/validate_K.html">validate_K()</a></code>, <code><a href="reference/confirm_thinning_clusters.html">confirm_thinning_clusters()</a></code>, and <code><a href="reference/cluster_fission.html">cluster_fission()</a></code> all achieve <strong>0.0% null FWER</strong> while maintaining <strong>100.0% power</strong> and <strong>0.909 marker <span class="math inline">F_1</span></strong> when true clusters exist (<span class="math inline">K^\star = 3</span>).</p>
-<div class="float">
-<img src="reference/figures/fig3_calibration_double_dipping.png" alt="100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission"><div class="figcaption">100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission</div>
-</div>
-<hr>
-</div>
 </div>
 <div class="section level2">
 <h2 id="documentation--preprint">Documentation &amp; Preprint<a class="anchor" aria-label="anchor" href="#documentation--preprint"></a>

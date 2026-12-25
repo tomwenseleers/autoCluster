@@ -68,7 +68,7 @@ new observations, and visualise fitted <code>"autoCluster"</code> models.</p>
 <span><span class="co"># S3 method for class 'autoCluster'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clusters"</span>, <span class="st">"umap"</span>, <span class="st">"tsne"</span>, <span class="st">"ic"</span>, <span class="st">"centroids"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clusters"</span>, <span class="st">"umap"</span>, <span class="st">"tsne"</span>, <span class="st">"admixture"</span>, <span class="st">"ic"</span>, <span class="st">"centroids"</span><span class="op">)</span>,</span>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  top <span class="op">=</span> <span class="fl">25L</span>,</span>
 <span>  max_points <span class="op">=</span> <span class="fl">5000L</span>,</span>
@@ -109,6 +109,8 @@ new observations, and visualise fitted <code>"autoCluster"</code> models.</p>
 <code>"loglik"</code>. For <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>: <code>"clusters"</code> (PCA scatter),
 <code>"umap"</code> (UMAP 2-D embedding via <span class="pkg">uwot</span>),
 <code>"tsne"</code> (Barnes-Hut t-SNE 2-D embedding via <span class="pkg">Rtsne</span>),
+<code>"admixture"</code> (STRUCTURE / ADMIXTURE stacked ancestry barplot of
+posterior/admixture proportions <code>gamma</code>),
 <code>"ic"</code> (selection curve across \(K\)), or <code>"centroids"</code>
 (heatmap of top differentiating features).</p></dd>
 

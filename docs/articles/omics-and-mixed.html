@@ -84,7 +84,7 @@ cluster-defining marker genes:</p>
 <span><span class="va">fit_zinb</span></span>
 <span><span class="co">#&gt; autoCluster fit (zinb | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 240, p = 60</span></span>
-<span><span class="co">#&gt;   Selected K : 2 (ic = 'icl', loglik = -24111.30, ICL = 49131.68, time = 5.34s)</span></span>
+<span><span class="co">#&gt;   Selected K : 2 (ic = 'icl', loglik = -24111.30, ICL = 49131.68, time = 5.45s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=86 (35.6%), C2=154 (64.4%) </span></span>
 <span><span class="co">#&gt;   Active feat: 15 / 60 differentiating features</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Predicted <span class="op">=</span> <span class="va">fit_zinb</span><span class="op">$</span><span class="va">cluster</span>, True <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
@@ -107,7 +107,7 @@ arbitrary pseudocounts:</p>
 <span><span class="va">fit_dm</span></span>
 <span><span class="co">#&gt; autoCluster fit (dirichlet_multinomial | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 210, p = 35</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -17946.80, ICL = 36465.75, time = 1.47s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -17946.80, ICL = 36465.75, time = 1.58s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=72 (34.3%), C2=68 (32.4%), C3=70 (33.3%)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Predicted <span class="op">=</span> <span class="va">fit_dm</span><span class="op">$</span><span class="va">cluster</span>, True <span class="op">=</span> <span class="va">dm</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          True</span></span>
@@ -248,7 +248,7 @@ selection:</p>
 <span><span class="va">fit_xe</span></span>
 <span><span class="co">#&gt; autoCluster fit (Negative Binomial(2) | mode = mixture | engine = emeans (xmeans))</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 1500, p = 600</span></span>
-<span><span class="co">#&gt;   Selected K : 4 (ic = 'icl', loglik = -243034.11, ICL = 492707.11, time = 0.12s)</span></span>
+<span><span class="co">#&gt;   Selected K : 4 (ic = 'icl', loglik = -243034.11, ICL = 492707.11, time = 0.14s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=383 (25.6%), C2=406 (27.0%), C3=345 (23.0%), C4=366 (24.4%) </span></span>
 <span><span class="co">#&gt;   Active feat: 80 / 600 differentiating features</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>Predicted <span class="op">=</span> <span class="va">fit_xe</span><span class="op">$</span><span class="va">cluster</span>, True <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span>
@@ -281,6 +281,39 @@ features without densifying sparse inputs:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_xe</span>, type <span class="op">=</span> <span class="st">"tsne"</span>, newdata <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span></span></code></pre></div>
 <p><img src="omics-and-mixed_files/figure-html/umap-tsne-2.png" class="r-plt" alt="" width="1050"></p>
+</div>
+<div class="section level2">
+<h2 id="population-genomics-diploid-ancestry-structure-continuous-admixture">9. Population Genomics: Diploid Ancestry Structure &amp; Continuous
+Admixture<a class="anchor" aria-label="anchor" href="#population-genomics-diploid-ancestry-structure-continuous-admixture"></a>
+</h2>
+<p>Passing diploid SNP genotype counts <span class="math inline">G \in
+\{0, 1, 2\}</span> (as a sparse <code>Matrix::dgCMatrix</code> or matrix
+with native <code>NA</code>s) with
+<code>family = binomial(), trials = 2</code> fits either discrete
+Hardy–Weinberg population clusters (<code>mode = "mixture"</code>) or
+continuous mixed-membership ancestry proportions <span class="math inline">Q \in \Delta^{K-1}</span>
+(<code>mode = "admixture"</code>, unifying <code>ADMIXTURE</code> /
+<code>fastSTRUCTURE</code> / <code>sNMF</code> with automatic <span class="math inline">K</span> selection and built-in STRUCTURE-style
+stacked barplots):</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">16</span><span class="op">)</span></span>
+<span><span class="va">n_ind</span> <span class="op">&lt;-</span> <span class="fl">240L</span>; <span class="va">p_snp</span> <span class="op">&lt;-</span> <span class="fl">800L</span>; <span class="va">K_pop</span> <span class="op">&lt;-</span> <span class="fl">3L</span>; <span class="va">fst</span> <span class="op">&lt;-</span> <span class="fl">0.08</span>; <span class="va">s_bn</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">fst</span><span class="op">)</span> <span class="op">/</span> <span class="va">fst</span></span>
+<span><span class="va">p0</span> <span class="op">&lt;-</span> <span class="fl">0.05</span> <span class="op">+</span> <span class="fl">0.40</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Beta.html" class="external-link">rbeta</a></span><span class="op">(</span><span class="va">p_snp</span>, <span class="fl">0.6</span>, <span class="fl">2.0</span><span class="op">)</span></span>
+<span><span class="va">F_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">K_pop</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">k</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Beta.html" class="external-link">rbeta</a></span><span class="op">(</span><span class="va">p_snp</span>, <span class="va">p0</span> <span class="op">*</span> <span class="va">s_bn</span>, <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">p0</span><span class="op">)</span> <span class="op">*</span> <span class="va">s_bn</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">Q_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">n_ind</span>, <span class="va">K_pop</span><span class="op">)</span></span>
+<span><span class="va">Q_true</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">160</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, length.out <span class="op">=</span> <span class="fl">160</span><span class="op">)</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1.0</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">161</span><span class="op">:</span><span class="va">n_ind</span><span class="op">)</span> <span class="op">{</span> <span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/GammaDist.html" class="external-link">rgamma</a></span><span class="op">(</span><span class="va">K_pop</span>, <span class="fl">0.35</span><span class="op">)</span>; <span class="va">Q_true</span><span class="op">[</span><span class="va">i</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">g</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span> <span class="op">}</span></span>
+<span><span class="va">G_sp</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n_ind</span> <span class="op">*</span> <span class="va">p_snp</span>, <span class="fl">2L</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">Q_true</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">F_true</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="va">n_ind</span>, <span class="va">p_snp</span><span class="op">)</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit_adm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcluster.html">gcluster</a></span><span class="op">(</span><span class="va">G_sp</span>, K_max <span class="op">=</span> <span class="fl">6L</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, trials <span class="op">=</span> <span class="fl">2L</span>,</span>
+<span>                    mode <span class="op">=</span> <span class="st">"admixture"</span>, ncores <span class="op">=</span> <span class="fl">2L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
+<span><span class="va">fit_adm</span></span>
+<span><span class="co">#&gt; autoCluster fit (binomial | mode = admixture | engine = emeans (xmeans))</span></span>
+<span><span class="co">#&gt;   Dimensions : n = 240, p = 800</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -99830.13, ICL = 207325.69, time = 0.13s)</span></span>
+<span><span class="co">#&gt;   Sizes      : C1=83 (34.3%), C2=83 (34.9%), C3=74 (30.8%)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_adm</span>, type <span class="op">=</span> <span class="st">"admixture"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="omics-and-mixed_files/figure-html/popgen-admixture-1.png" class="r-plt" alt="" width="1050"></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

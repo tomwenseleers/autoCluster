@@ -91,9 +91,12 @@
 #' sparse \code{dgCMatrix} inputs, offsets, and observation weights.
 #'
 #' @param Y Data table: numeric \code{matrix}, sparse \code{Matrix::dgCMatrix},
-#'   or mixed-type \code{data.frame} (with numeric, integer, binary, factor,
-#'   or ordered columns). Missing entries (\code{NA}) are handled natively by
-#'   marginalising each observation over its observed features.
+#'   mixed-type \code{data.frame} (with numeric, integer, binary, factor, or
+#'   ordered columns), or a file path / prefix to a 2-bit PLINK 1.9 binary
+#'   genotype dataset (\code{.bed}/\code{.bim}/\code{.fam}; decoded directly via
+#'   \code{\link{read_plink}} with diploid \code{family = binomial(), trials = 2L}).
+#'   Missing entries (\code{NA}) are handled natively by marginalising each
+#'   observation over its observed features.
 #' @param K Optional fixed positive integer number of clusters. Leave
 #'   \code{NULL} (default) to automatically select \eqn{K \in 1..K_{\max}} via
 #'   \code{ic}.
@@ -102,8 +105,16 @@
 #' @param family Single GLM/autoCluster family object or name, a length-\code{p}
 #'   list of column-specific families (mixed-type table), or \code{"auto"}
 #'   (automatically infers column families from a \code{data.frame}).
-#' @param mode \code{"mixture"} (default: marginalised log-sum-exp EM mixture)
-#'   or \code{"hard"} (hard Bregman / \eqn{k}-means assignments).
+#' @param mode \code{"mixture"} (default: marginalised log-sum-exp EM mixture),
+#'   \code{"hard"} (hard Bregman / \eqn{k}-means assignments), or
+#'   \code{"admixture"} (continuous mixed-membership diploid/binomial admixture
+#'   \eqn{G_{ij} \sim \mathrm{Binomial}(\text{trials}, \sum_k Q_{ik} F_{jk})}
+#'   via SQUAREM-accelerated OpenMP EM warm-started from sparse Bregman X-e-means,
+#'   unifying \code{ADMIXTURE} / \code{fastSTRUCTURE} / \code{sNMF} with
+#'   automatic \eqn{K} selection).
+#' @param trials Positive integer number of binomial trials per entry when
+#'   \code{family = binomial()} (default \code{1L} for binary/Bernoulli; set
+#'   \code{trials = 2L} for diploid SNP genotype matrices \eqn{G \in \{0, 1, 2\}}).
 #' @param ic Automatic \eqn{K} selection criterion: \code{"icl"} (Integrated
 #'   Completed Likelihood, default—penalises overlapping clusters),
 #'   \code{"bic"} (Bayesian Information Criterion with Kraft sparsity cost),
@@ -175,13 +186,14 @@
 #' @aliases auto_cluster
 #' @export
 gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
-                     mode = c("mixture", "hard"),
+                     mode = c("mixture", "hard", "admixture"),
                      ic = c("icl", "bic", "prediction", "support"),
                      sparse = FALSE, alpha = 0.05,
                      cov_type = c("shared", "diagonal", "spherical"),
                      engine = c("auto", "em", "emeans"),
                      K_search = c("auto", "grid", "xmeans"),
                      epochs = 6L, batch_size = NULL, polish = 1L,
+                     trials = 1L,
                      offset = NULL, weights = NULL,
                      nstart = 4L, max_iter = 100L, tol = 1e-6,
                      ncores = NULL, seed = 1L, keep_data = NULL) {
@@ -192,8 +204,33 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
   engine <- match.arg(engine)
   K_search <- match.arg(K_search)
   ncores <- .check_ncores(ncores)
+  trials_i <- max(1L, as.integer(trials))
   cov_id <- match(cov_type, c("diagonal", "shared", "spherical")) - 1L
   hard_mode <- (mode == "hard")
+  adm_mode <- (mode == "admixture")
+
+  # Direct file-path inputs:
+  #   (a) 10x Genomics directory / .mtx / .mtx.gz / .h5 / AnnData .h5ad -> sparse scRNA-seq dgCMatrix
+  #   (b) 2-bit PLINK .bed / prefix -> sparse diploid SNP dgCMatrix (trials = 2, binomial)
+  if (is.character(Y) && length(Y) == 1L) {
+    is_10x_path <- dir.exists(Y) || grepl("\\.(mtx|mtx\\.gz|h5|h5ad)$", Y, ignore.case = TRUE)
+    if (is_10x_path) {
+      Y <- read_10x(Y)
+      if (is.null(offset) && !is.null(attr(Y, "offset"))) offset <- attr(Y, "offset")
+      if (identical(family, "auto") || is.null(family)) family <- cluster_nb()
+      if (missing(sparse)) sparse <- TRUE
+      if (missing(K_search) && is.null(K)) K_search <- "xmeans"
+    } else {
+      Y <- read_plink(Y, sparse = TRUE)
+      if (identical(family, "auto") || is.null(family)) family <- stats::binomial()
+      if (missing(trials)) trials_i <- 2L
+    }
+  }
+
+  if (adm_mode) {
+    if (identical(family, "auto") || is.null(family)) family <- stats::binomial()
+    if (missing(trials)) trials_i <- 2L
+  }
 
   # Check whether sparse CSR / large-scale Bregman e-means (and X-e-means) applies
   # without ever densifying a large Matrix::dgCMatrix!
@@ -210,7 +247,12 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
   }
   n_raw <- nrow(Y); p_raw <- ncol(Y)
   use_emeans <- FALSE
-  if (engine == "emeans") {
+  if (adm_mode) {
+    if (!can_emeans || fs_single$fid != 2L) {
+      stop("mode = 'admixture' requires family = binomial() (e.g. diploid SNP genotypes with trials = 2).")
+    }
+    use_emeans <- TRUE
+  } else if (engine == "emeans") {
     if (!can_emeans) stop("engine = 'emeans' requires a homogeneous matrix (dense or dgCMatrix) with Gaussian, Poisson, Binomial, Gamma, NB2, Student-t, ZIP, ZINB, or Dirichlet-Multinomial family and no observation weights.")
     use_emeans <- TRUE
   } else if (engine == "auto" && can_emeans) {
@@ -229,6 +271,18 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
     rn <- rownames(Y); if (is.null(rn)) rn <- paste0("obs", seq_len(n))
     cn <- colnames(Y); if (is.null(cn)) cn <- paste0("V", seq_len(p))
 
+    # For binomial with trials > 1, allow either integer allele counts {0..trials} or proportions in [0,1]
+    if (fs_single$fid == 2L && trials_i > 1L) {
+      y_max_chk <- if (is_sp_input) {
+        if (length(Y@x)) max(Y@x, na.rm = TRUE) else 0.0
+      } else {
+        max(Y, na.rm = TRUE)
+      }
+      if (is.finite(y_max_chk) && y_max_chk <= 1.0 + 1e-8 && y_max_chk > 0.0) {
+        if (is_sp_input) Y@x <- Y@x * trials_i else Y <- Y * trials_i
+      }
+    }
+
     off_vec <- if (is.null(offset)) {
       0.0
     } else if (is.matrix(offset)) {
@@ -244,7 +298,7 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
 
     # Fast zero-copy pilot dispersion / theta estimation
     init_disp <- 1.0
-    param2 <- 0.0
+    param2 <- if (fs_single$fid == 2L) as.numeric(trials_i) else 0.0
     fid <- fs_single$fid
     if (fid == 6L) param2 <- as.numeric(fs_single$param2)
     if (fid %in% c(5L, 8L)) {
@@ -283,7 +337,7 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
     K_max_use <- if (!is.null(K)) max(as.integer(K)) else min(as.integer(K_max), max(1L, n - 1L))
     ic_id <- match(ic, c("icl", "bic", "prediction", "support")) - 1L
     bs_use <- if (is.null(batch_size)) 0L else as.integer(batch_size)
-    ns_use <- if (missing(nstart)) 1L else max(1L, as.integer(nstart))
+    ns_use <- if (missing(nstart)) (if (adm_mode && !is.null(K)) 3L else 1L) else max(1L, as.integer(nstart))
 
     if (is_sp_input) {
       raw <- bregman_emeans_cpp(
@@ -318,6 +372,106 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
 
     K_win <- as.integer(raw$K)
     cl_names <- paste0("C", seq_len(K_win))
+
+    # Continuous Binomial Admixture Refinement (Pritchard / ADMIXTURE SQUAREM OpenMP EM)
+    if (adm_mode) {
+      run_adm_k <- function(K_try, F_init = NULL, Q_init = NULL) {
+        if (K_try == 1L) {
+          Q0 <- matrix(1.0, n, 1L)
+          F0 <- matrix(pmax(1e-4, pmin(1 - 1e-4, raw$null_mu)), p, 1L)
+        } else {
+          if (is.null(F_init) || is.null(Q_init)) {
+            ep_init <- min(2L, max(1L, as.integer(epochs)))
+            rk <- if (is_sp_input) {
+              bregman_emeans_cpp(NULL, Y@p, Y@i, Y@x, n, p, off_vec, 2L, 1.0, as.numeric(trials_i),
+                                 cov_id, FALSE, FALSE, as.integer(K_try), FALSE, as.integer(K_try),
+                                 ic_id, alpha, ep_init, bs_use,
+                                 0L, 1L, ncores, as.integer(seed + 17L * K_try))
+            } else {
+              bregman_emeans_cpp(Ym_d, integer(0), integer(0), numeric(0), n, p, off_vec, 2L, 1.0, as.numeric(trials_i),
+                                 cov_id, FALSE, FALSE, as.integer(K_try), FALSE, as.integer(K_try),
+                                 ic_id, alpha, ep_init, bs_use,
+                                 0L, 1L, ncores, as.integer(seed + 17L * K_try))
+            }
+            F_init <- rk$mu
+            Q_init <- if (nrow(rk$gamma) == n) {
+              0.85 * rk$gamma + 0.15 / K_try
+            } else {
+              qm <- matrix(0.15 / K_try, n, K_try)
+              qm[cbind(seq_len(n), rk$cluster)] <- 0.85 + 0.15 / K_try
+              qm
+            }
+          }
+          Q0 <- Q_init; F0 <- F_init
+        }
+        if (is_sp_input) {
+          binomial_admixture_cpp(NULL, Y@p, Y@i, Y@x, n, p, trials_i, Q0, F0,
+                                 max_iter = min(14L, as.integer(max_iter)), tol = max(tol, 2e-5), ncores = ncores)
+        } else {
+          binomial_admixture_cpp(Ym_d, integer(0), integer(0), numeric(0), n, p, trials_i, Q0, F0,
+                                 max_iter = min(14L, as.integer(max_iter)), tol = max(tol, 2e-5), ncores = ncores)
+        }
+      }
+
+      # Unified Marchenko-Pastur / Fisher-information rank penalty (autoGMF-calibrated!)
+      mp_edge <- (sqrt(n) + sqrt(p))^2
+      adm_pen_per_k <- if (ic == "support") {
+        2.0 * (sqrt(n) + sqrt(p) + sqrt(2.0 * log(max(2.0, K_max_use) / alpha)))^2
+      } else {
+        2.0 * mp_edge
+      }
+
+      if (!is.null(K)) {
+        Q0_w <- if (nrow(raw$gamma) == n) 0.85 * raw$gamma + 0.15 / K_win else {
+          qm <- matrix(0.15 / K_win, n, K_win)
+          qm[cbind(seq_len(n), raw$cluster)] <- 0.85 + 0.15 / K_win
+          qm
+        }
+        adm_win <- run_adm_k(K_win, F_init = raw$mu, Q_init = Q0_w)
+        ic_tab <- data.frame(K = K_win, loglik = adm_win$loglik,
+                             df = as.double(p * K_win + n * (K_win - 1L)),
+                             active_features = sum(raw$active_features),
+                             bic = -2.0 * adm_win$loglik + (K_win - 1L) * adm_pen_per_k,
+                             icl = -2.0 * adm_win$loglik + (K_win - 1L) * adm_pen_per_k,
+                             score = -2.0 * adm_win$loglik + (K_win - 1L) * adm_pen_per_k)
+      } else {
+        # Refine candidate K values around sparse X-e-means estimate (prevents over-splitting admixed hybrids!)
+        cand_K <- if (K_win <= 1L) 1L else sort(unique(c(1L, max(2L, K_win - 1L), K_win, min(K_max_use, K_win + 1L))))
+        best_sc <- Inf; adm_win <- NULL; K_best <- 1L
+        rows_ic <- vector("list", length(cand_K))
+        for (ci in seq_along(cand_K)) {
+          kc <- cand_K[ci]
+          res_c <- if (kc == K_win && kc > 1L) {
+            Q0_w <- if (nrow(raw$gamma) == n) 0.85 * raw$gamma + 0.15 / kc else {
+              qm <- matrix(0.15 / kc, n, kc); qm[cbind(seq_len(n), raw$cluster)] <- 0.85 + 0.15 / kc; qm
+            }
+            run_adm_k(kc, F_init = raw$mu, Q_init = Q0_w)
+          } else {
+            run_adm_k(kc)
+          }
+          sc_c <- -2.0 * res_c$loglik + (kc - 1L) * adm_pen_per_k
+          rows_ic[[ci]] <- data.frame(K = kc, loglik = res_c$loglik,
+                                      df = as.double(p * kc + n * (kc - 1L)),
+                                      active_features = sum(raw$active_features),
+                                      bic = sc_c, icl = sc_c, score = sc_c)
+          if (sc_c < best_sc) { best_sc <- sc_c; adm_win <- res_c; K_best <- kc }
+        }
+        ic_tab <- do.call(rbind, rows_ic)
+        K_win <- as.integer(K_best)
+        cl_names <- paste0("C", seq_len(K_win))
+      }
+
+      raw$cluster <- adm_win$cluster
+      raw$gamma <- adm_win$Q
+      raw$mu <- adm_win$F
+      raw$pi <- colMeans(adm_win$Q)
+      raw$disp <- matrix(1.0, p, K_win)
+      raw$pi0 <- matrix(0.0, p, K_win)
+      raw$loglik <- adm_win$loglik
+      raw$n_updates <- adm_win$iterations
+      raw$ic_table <- ic_tab
+    }
+
     if (nrow(raw$gamma) == n) {
       colnames(raw$gamma) <- cl_names; rownames(raw$gamma) <- rn
     }
@@ -336,6 +490,7 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
       K = K_win,
       cluster = as.integer(raw$cluster),
       gamma = raw$gamma,
+      Q = if (adm_mode) raw$gamma else NULL,
       pi = raw$pi,
       mu = raw$mu,
       disp = raw$disp,
