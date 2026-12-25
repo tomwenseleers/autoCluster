@@ -94,11 +94,187 @@ cluster_dist <- function(Y, weights = NULL, family = stats::poisson("identity"),
 #' @export
 glmDist <- cluster_dist
 
+# Internal core sufficient-statistic aggregation along margin = 1 (rows) or margin = 2 (columns)
+.aggregate_by_clusters <- function(Y, weights = NULL, family = stats::poisson("identity"),
+                                   clusterids, margin = 2L) {
+  is_sp <- inherits(Y, "sparseMatrix")
+  n <- nrow(Y); m <- ncol(Y)
+  n_items <- if (margin == 1L) n else m
+  if (is.function(family)) family <- family()
+  if (!is.numeric(clusterids) || length(clusterids) != n_items ||
+      any(!is.finite(clusterids) | clusterids < 1)) {
+    stop("clusterids must have one positive integer per clustered item.")
+  }
+  group <- match(clusterids, sort(unique(clusterids)))
+  k <- max(group)
+  P <- Matrix::sparseMatrix(i = seq_len(n_items), j = group, x = 1, dims = c(n_items, k))
+  info <- if (inherits(family, "family")) {
+    .channel_family_info(family)
+  } else {
+    list(fid = 0L, theta = 1.0, likelihood = TRUE, count = FALSE, name = "gaussian")
+  }
+  if (info$name %in% c("dm", "dirichlet-multinomial")) info$count <- TRUE
+
+  if (is_sp && info$count && is.null(weights)) {
+    Y_clean <- Y
+    if (any(!is.finite(Y_clean@x))) Y_clean@x[!is.finite(Y_clean@x)] <- 0.0
+    Y_agg <- if (margin == 1L) as.matrix(Matrix::t(P) %*% Y_clean) else as.matrix(Y_clean %*% P)
+    weights_agg <- NULL
+  } else {
+    Ym <- as.matrix(Y); storage.mode(Ym) <- "double"
+    if (margin == 1L) {
+      Ym <- t(Ym)
+      if (is.matrix(weights)) weights <- t(weights)
+    }
+    n_f <- nrow(Ym); m_i <- ncol(Ym)
+    w <- .channel_weights(weights, n_f, m_i)
+    Y_clean <- ifelse(is.finite(Ym), Ym, 0.0)
+    if (info$count) {
+      Y_agg <- as.matrix(Y_clean %*% P)
+      weights_agg <- NULL
+      if (!is.null(weights)) {
+        Wmat <- matrix(w, n_f, m_i)
+        weights_agg <- matrix(0, n_f, k)
+        for (g in seq_len(k)) {
+          js <- which(group == g)
+          wg <- Wmat[, js[1L]]
+          if (any(Wmat[, js, drop = FALSE] != wg)) {
+            stop("Count aggregation requires shared feature weights within each group.")
+          }
+          weights_agg[, g] <- wg
+        }
+      }
+    } else {
+      Wmat <- matrix(w, n_f, m_i) * is.finite(Ym)
+      den <- as.matrix(Wmat %*% P)
+      Y_agg <- as.matrix((Y_clean * Wmat) %*% P) / pmax(den, .Machine$double.xmin)
+      Y_agg[den == 0] <- 0.0
+      weights_agg <- den
+    }
+    if (margin == 1L) {
+      Y_agg <- t(Y_agg)
+      if (!is.null(weights_agg)) weights_agg <- t(weights_agg)
+    }
+  }
+
+  cl_lbl <- paste0("C", seq_len(k))
+  if (margin == 1L) {
+    rownames(Y_agg) <- cl_lbl
+    if (!is.null(colnames(Y))) colnames(Y_agg) <- colnames(Y)
+  } else {
+    colnames(Y_agg) <- cl_lbl
+    if (!is.null(rownames(Y))) rownames(Y_agg) <- rownames(Y)
+  }
+  if (!is.null(weights_agg)) dimnames(weights_agg) <- dimnames(Y_agg)
+  list(Y_agg = Y_agg, weights_agg = weights_agg, sizes = tabulate(group, nbins = k),
+       cluster = as.integer(group), margin = as.integer(margin))
+}
+
+# Internal agglomerative Bregman / Ward engine shared by gcluster(engine = "agglomerative")
+# and legacy cluster_channels() / glmCluster()
+.agglomerative_bregman_fit <- function(Ym, weights = NULL, family = stats::poisson("identity"),
+                                       method = "deviance", size_fac = colSums(Ym, na.rm = TRUE),
+                                       rowbins = 1L, nthreads = 1L, linkage = NULL,
+                                       criterion = NULL, k = NULL, k.max = 32L, dispersion = 1) {
+  n <- nrow(Ym); m <- ncol(Ym)
+  if (is.function(family)) family <- family()
+  method <- match.arg(method, c("deviance", "poissondist"))
+  info <- .channel_family_info(family)
+  if (is.null(linkage)) {
+    linkage <- if (method == "poissondist" || !info$likelihood || grepl("^quasi", info$name)) "ward" else "bregman"
+  }
+  linkage <- match.arg(linkage, c("ward", "bregman"))
+  if (is.null(criterion)) criterion <- if (info$likelihood) "gic" else "dynamic"
+  criterion <- match.arg(tolower(criterion), c("gic", "bic", "aic", "ebic", "mbic", "dynamic"))
+
+  w <- .channel_weights(weights, n, m)
+  sizes <- if (method == "poissondist") as.numeric(size_fac) else rep(1.0, m)
+  if (length(dispersion) == 1L) {
+    prec <- w / dispersion
+  } else {
+    prec <- as.numeric(sweep(matrix(w, n, m), 2L, dispersion, "/"))
+  }
+
+  work <- Ym
+  rowbins <- max(1L, as.integer(rowbins))
+  if (rowbins > 1L) {
+    bins <- rep(seq_len(ceiling(n / rowbins)), each = rowbins, length.out = n)
+    work <- rowsum(ifelse(is.finite(Ym), Ym, 0), bins, reorder = FALSE)
+    prec <- 1.0 / dispersion[1L]
+  }
+
+  D <- hc <- NULL
+  if (m > 1L) {
+    if (linkage == "ward") {
+      D <- cluster_dist(work, weights = prec, family = family, method = method,
+                        size_fac = sizes, nthreads = nthreads)
+      hc <- if (requireNamespace("fastcluster", quietly = TRUE)) {
+        fastcluster::hclust(D, method = "ward.D")
+      } else {
+        stats::hclust(D, method = "ward.D")
+      }
+    } else {
+      tree <- bregman_tree_cpp(work, prec, sizes, info$fid, info$theta, nthreads)
+      hc <- structure(c(tree, list(labels = colnames(Ym),
+                                   method = "Bregman likelihood merge",
+                                   call = match.call(), dist.method = method)),
+                      class = "hclust")
+    }
+  }
+
+  history <- NULL; centres <- NULL
+  if (criterion == "dynamic" && is.null(k) && m > 1L) {
+    if (linkage == "ward" && requireNamespace("dynamicTreeCut", quietly = TRUE)) {
+      group <- dynamicTreeCut::cutreeDynamic(hc, distM = as.matrix(D),
+                                             deepSplit = 2, minClusterSize = 1, verbose = 0)
+      miss <- which(group == 0L)
+      if (length(miss)) group[miss] <- max(group) + seq_along(miss)
+      group <- match(group, sort(unique(group)))
+    } else {
+      group <- stats::cutree(hc, k = min(m, max(1L, as.integer(k.max))))
+    }
+  } else {
+    ks <- if (m == 1L) 1L else if (!is.null(k)) as.integer(min(k, m)) else seq_len(min(as.integer(k.max), m))
+    labels <- if (m == 1L) matrix(1L, 1L, 1L) else matrix(stats::cutree(hc, k = ks), m, length(ks))
+    if (info$fid >= 0L) {
+      prof <- cluster_profile_cpp(work, prec, sizes, labels, info$fid, info$theta, nthreads)
+      mixing <- vapply(seq_along(ks), function(idx) {
+        z <- tabulate(labels[, idx]); z <- z[z > 0]; -2.0 * sum(z * log(z / m))
+      }, 0.0)
+      df_v <- prof$df + ks - 1L
+      n_eff <- max(3.0, nrow(work))
+      mult <- switch(criterion,
+        aic = 2.0,
+        bic = log(n_eff),
+        gic = log(n_eff) * log(log(n_eff)),
+        ebic = log(n_eff) + log(max(2.0, m)),
+        mbic = log(n_eff) + 2.0 * log(max(2.0, m)),
+        log(n_eff) * log(log(n_eff))
+      )
+      score <- prof$deviance + mixing + mult * df_v
+      history <- data.frame(k = ks, deviance = prof$deviance,
+                            allocation_loss = mixing, df = df_v, IC = score)
+      best <- which.min(score)
+    } else {
+      best <- 1L
+    }
+    group <- labels[, best]
+  }
+  if (info$fid >= 0L) {
+    centres <- cluster_profile_cpp(work, prec, sizes, matrix(as.integer(group), m, 1L),
+                                   info$fid, info$theta, nthreads)$centres
+  }
+  list(D = D, hc = hc, clusterids = as.integer(group), history = history,
+       centres = centres, size_fac = if (method == "poissondist") sizes else NULL,
+       linkage = linkage, criterion = if (!is.null(k)) "fixed" else criterion,
+       rowbins = rowbins, prec = prec, info = info)
+}
+
 #' Agglomerative Bregman / Ward Clustering and Aggregation of GLM Response Channels
 #'
-#' OpenMP-parallelised channel clustering and aggregation engine for multichannel
-#' GLM deconvolution and chromatographic compression (such as GC/MS
-#' mass-channel pre-clustering).
+#' Compatibility wrapper around \code{\link{gcluster}(..., margin = 2, engine = "agglomerative")}
+#' and \code{\link{aggregate.autoCluster}} for multichannel GLM deconvolution and
+#' chromatographic compression (such as GC/MS mass-channel pre-clustering).
 #' Performs exact priority-queue agglomerative Bregman merging (Banerjee et al.
 #' 2005; Telgarsky & Dasgupta 2012) or Ward clustering on \code{\link{cluster_dist}},
 #' selects optimal cut \eqn{k} by GIC/BIC/AIC/EBIC/MBIC/dynamicTreeCut or fixed
@@ -127,10 +303,10 @@ glmDist <- cluster_dist
 #' spectra <- matrix(0, 4, 24)
 #' for (g in 1:4) spectra[g, ((g - 1) * 6 + 1):(g * 6)] <- runif(6, 50, 150)
 #' Y <- matrix(rpois(300 * 24, 0.5 + peaks %*% spectra), 300, 24)
-#' cl <- glmCluster(Y, family = poisson("identity"), method = "poissondist",
-#'                  rowbins = 5L, k.max = 10L, nthreads = 1L)
-#' table(cl$clusterids)
-#' agg <- glmAggregate(Y, family = poisson("identity"), clusterids = cl$clusterids)
+#' # Unified gcluster() + aggregate() workflow:
+#' fit <- gcluster(Y, margin = 2L, family = poisson(), engine = "agglomerative",
+#'                 rowbins = 5L, K_max = 10L, ncores = 1L)
+#' agg <- aggregate(fit, Y)
 #' c(orig_total = sum(Y), agg_total = sum(agg$Y_agg), n_groups = ncol(agg$Y_agg))
 #' @aliases glmCluster glmAggregate cluster_aggregate
 #' @export
@@ -142,111 +318,29 @@ cluster_channels <- function(Y, weights = NULL, family = stats::poisson("identit
   Ym <- as.matrix(Y); storage.mode(Ym) <- "double"
   n <- nrow(Ym); m <- ncol(Ym)
   if (is.function(family)) family <- family()
-  method <- match.arg(method, c("deviance", "poissondist"))
-  info <- .channel_family_info(family)
-  if (is.null(linkage)) {
-    linkage <- if (method == "poissondist" || !info$likelihood || grepl("^quasi", info$name)) "ward" else "bregman"
-  }
-  linkage <- match.arg(linkage, c("ward", "bregman"))
-  if (is.null(criterion)) criterion <- if (info$likelihood) "gic" else "dynamic"
-  criterion <- match.arg(tolower(criterion), c("gic", "bic", "aic", "ebic", "mbic", "dynamic"))
-
-  w <- .channel_weights(weights, n, m)
   threads <- .check_ncores(nthreads)
-  sizes <- if (method == "poissondist") as.numeric(size_fac) else rep(1.0, m)
-  if (length(dispersion) == 1L) {
-    prec <- w / dispersion
-  } else {
-    prec <- as.numeric(sweep(matrix(w, n, m), 2L, dispersion, "/"))
-  }
-
-  work <- Ym
-  rowbins <- max(1L, as.integer(rowbins))
-  if (rowbins > 1L) {
-    bins <- rep(seq_len(ceiling(n / rowbins)), each = rowbins, length.out = n)
-    work <- rowsum(ifelse(is.finite(Ym), Ym, 0), bins, reorder = FALSE)
-    prec <- 1.0 / dispersion[1L]
-  }
-
-  D <- hc <- NULL
-  if (m > 1L) {
-    if (linkage == "ward") {
-      D <- cluster_dist(work, weights = prec, family = family, method = method,
-                        size_fac = sizes, nthreads = threads)
-      hc <- if (requireNamespace("fastcluster", quietly = TRUE)) {
-        fastcluster::hclust(D, method = "ward.D")
-      } else {
-        stats::hclust(D, method = "ward.D")
-      }
-    } else {
-      tree <- bregman_tree_cpp(work, prec, sizes, info$fid, info$theta, threads)
-      hc <- structure(c(tree, list(labels = colnames(Ym),
-                                   method = "Bregman likelihood merge",
-                                   call = match.call(), dist.method = method)),
-                      class = "hclust")
-    }
-  }
-
-  history <- NULL; centres <- NULL
-  if (criterion == "dynamic" && is.null(k) && m > 1L) {
-    if (linkage == "ward" && requireNamespace("dynamicTreeCut", quietly = TRUE)) {
-      group <- dynamicTreeCut::cutreeDynamic(hc, distM = as.matrix(D),
-                                             deepSplit = 2, minClusterSize = 1, verbose = 0)
-      miss <- which(group == 0L)
-      if (length(miss)) group[miss] <- max(group) + seq_along(miss)
-      group <- match(group, sort(unique(group)))
-    } else {
-      group <- stats::cutree(hc, k = min(m, max(1L, as.integer(k.max))))
-    }
-  } else {
-    ks <- if (m == 1L) 1L else if (!is.null(k)) as.integer(min(k, m)) else seq_len(min(as.integer(k.max), m))
-    labels <- if (m == 1L) matrix(1L, 1L, 1L) else matrix(stats::cutree(hc, k = ks), m, length(ks))
-    if (info$fid >= 0L) {
-      prof <- cluster_profile_cpp(work, prec, sizes, labels, info$fid, info$theta, threads)
-      mixing <- vapply(seq_along(ks), function(idx) {
-        z <- tabulate(labels[, idx]); z <- z[z > 0]; -2.0 * sum(z * log(z / m))
-      }, 0.0)
-      df_v <- prof$df + ks - 1L
-      n_eff <- max(3.0, nrow(work))
-      mult <- switch(criterion,
-        aic = 2.0,
-        bic = log(n_eff),
-        gic = log(n_eff) * log(log(n_eff)),
-        ebic = log(n_eff) + log(max(2.0, m)),
-        mbic = log(n_eff) + 2.0 * log(max(2.0, m)),
-        log(n_eff) * log(log(n_eff))
-      )
-      score <- prof$deviance + mixing + mult * df_v
-      history <- data.frame(k = ks, deviance = prof$deviance,
-                            allocation_loss = mixing, df = df_v, IC = score)
-      best <- which.min(score)
-    } else {
-      best <- 1L
-    }
-    group <- labels[, best]
-  }
-  if (info$fid >= 0L) {
-    centres <- cluster_profile_cpp(work, prec, sizes, matrix(as.integer(group), m, 1L),
-                                   info$fid, info$theta, threads)$centres
-  }
-
-  # Aggregate original unbinned channels cleanly
+  res <- .agglomerative_bregman_fit(
+    Ym = Ym, weights = weights, family = family, method = method,
+    size_fac = size_fac, rowbins = rowbins, nthreads = threads,
+    linkage = linkage, criterion = criterion, k = k, k.max = k.max,
+    dispersion = dispersion
+  )
+  w <- .channel_weights(weights, n, m)
   compat <- TRUE
-  if (info$count && length(w) > n) {
+  if (res$info$count && length(w) > n) {
     Wmat <- matrix(w, n, m)
-    compat <- all(vapply(split(seq_len(m), group), function(js) all(Wmat[, js, drop = FALSE] == Wmat[, js[1L]]), logical(1)))
+    compat <- all(vapply(split(seq_len(m), res$clusterids),
+                         function(js) all(Wmat[, js, drop = FALSE] == Wmat[, js[1L]]), logical(1)))
   }
   agg <- if (compat) {
-    cluster_aggregate(Ym, if (info$fid == 0L) prec else weights, family, group)
+    cluster_aggregate(Ym, if (res$info$fid == 0L) res$prec else weights, family, res$clusterids)
   } else {
     list(Y_agg = NULL, weights_agg = NULL,
          aggregation_note = "Count weights differ within groups; use clusterids directly.")
   }
-
-  c(list(D = D, hc = hc, clusterids = as.integer(group), history = history,
-         centres = centres, size_fac = if (method == "poissondist") sizes else NULL,
-         linkage = linkage, criterion = if (!is.null(k)) "fixed" else criterion,
-         rowbins = rowbins), agg)
+  c(list(D = res$D, hc = res$hc, clusterids = res$clusterids, history = res$history,
+         centres = res$centres, size_fac = res$size_fac, linkage = res$linkage,
+         criterion = res$criterion, rowbins = res$rowbins), agg)
 }
 
 #' @rdname cluster_channels
@@ -256,45 +350,11 @@ glmCluster <- cluster_channels
 #' @rdname cluster_channels
 #' @export
 cluster_aggregate <- function(Y, weights = NULL, family = stats::poisson("identity"), clusterids) {
-  Ym <- as.matrix(Y); storage.mode(Ym) <- "double"
-  n <- nrow(Ym); m <- ncol(Ym)
-  if (is.function(family)) family <- family()
-  if (!is.numeric(clusterids) || length(clusterids) != m || any(!is.finite(clusterids) | clusterids < 1)) {
-    stop("clusterids must have one positive integer per channel.")
-  }
-  group <- match(clusterids, sort(unique(clusterids)))
-  k <- max(group)
-  P <- Matrix::sparseMatrix(i = seq_len(m), j = group, x = 1, dims = c(m, k))
-  w <- .channel_weights(weights, n, m)
-  info <- .channel_family_info(family)
-
-  Y_clean <- ifelse(is.finite(Ym), Ym, 0.0)
-  if (info$count) {
-    Y_agg <- as.matrix(Y_clean %*% P)
-    weights_agg <- NULL
-    if (!is.null(weights)) {
-      Wmat <- matrix(w, n, m)
-      weights_agg <- matrix(0, n, k)
-      for (g in seq_len(k)) {
-        js <- which(group == g)
-        wg <- Wmat[, js[1L]]
-        if (any(Wmat[, js, drop = FALSE] != wg)) {
-          stop("Count aggregation requires shared row weights within each group.")
-        }
-        weights_agg[, g] <- wg
-      }
-    }
-  } else {
-    Wmat <- matrix(w, n, m) * is.finite(Ym)
-    den <- as.matrix(Wmat %*% P)
-    Y_agg <- as.matrix((Y_clean * Wmat) %*% P) / pmax(den, .Machine$double.xmin)
-    Y_agg[den == 0] <- 0.0
-    weights_agg <- den
-  }
-  colnames(Y_agg) <- paste0("cluster_", seq_len(k))
-  rownames(Y_agg) <- rownames(Ym)
-  if (!is.null(weights_agg)) dimnames(weights_agg) <- dimnames(Y_agg)
-  list(Y_agg = Y_agg, weights_agg = weights_agg)
+  ag <- .aggregate_by_clusters(Y, weights = weights, family = family,
+                               clusterids = clusterids, margin = 2L)
+  colnames(ag$Y_agg) <- paste0("cluster_", seq_len(ncol(ag$Y_agg)))
+  if (!is.null(ag$weights_agg)) colnames(ag$weights_agg) <- colnames(ag$Y_agg)
+  list(Y_agg = ag$Y_agg, weights_agg = ag$weights_agg)
 }
 
 #' @rdname cluster_channels

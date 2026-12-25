@@ -102,6 +102,39 @@ test_that("Channel clustering glmDist / glmCluster / glmAggregate conserve suffi
 
   ag <- glmAggregate(Y_ch, family = poisson("identity"), clusterids = cl_w$clusterids)
   expect_equal(ag$Y_agg, cl_w$Y_agg)
+
+  # Unified gcluster(margin = 2) API works with BOTH engine = "agglomerative" AND engine = "emeans" + aggregate()!
+  fit_ag <- gcluster(Y_ch, margin = 2L, K = 3L, family = poisson(),
+                     engine = "agglomerative", rowbins = 2L, ncores = 2)
+  expect_s3_class(fit_ag, "autoCluster")
+  expect_equal(fit_ag$margin, 2L)
+  expect_equal(ari(fit_ag$cluster, ch_grp), 1.0)
+  expect_s3_class(fit_ag$hc, "hclust")
+  ag_u <- aggregate(fit_ag, Y_ch)
+  expect_equal(dim(ag_u$Y_agg), c(120L, 3L))
+  expect_equal(sum(ag_u$Y_agg), sum(Y_ch))
+
+  fit_em2 <- gcluster(Y_ch, margin = 2L, K = 3L, family = poisson(), offset = "size",
+                      engine = "emeans", ncores = 2, seed = 1L)
+  expect_s3_class(fit_em2, "autoCluster")
+  expect_equal(fit_em2$margin, 2L)
+  expect_equal(ari(fit_em2$cluster, ch_grp), 1.0)
+  ag_em2 <- aggregate(fit_em2, Y_ch)
+  expect_equal(sum(ag_em2$Y_agg), sum(Y_ch))
+
+  # Row aggregation (margin = 1): sparse scRNA-seq pseudobulking conserves total counts!
+  sim_sc <- sim_cluster(n = 90, p = 20, K = 3, s = 10, family = "poisson", sep = 2.0, seed = 12)
+  Y_sp <- Matrix::Matrix(sim_sc$Y, sparse = TRUE)
+  fit_pb <- gcluster(Y_sp, K = 3L, family = poisson(), offset = "size",
+                     engine = "emeans", ncores = 2, seed = 1L)
+  pb <- aggregate(fit_pb, Y_sp)
+  expect_equal(dim(pb$Y_agg), c(3L, 20L))
+  expect_equal(sum(pb$Y_agg), sum(Y_sp))
+
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    p_d <- plot(fit_ag, type = "dendrogram")
+    expect_s3_class(p_d, "ggplot")
+  }
 })
 
 test_that("Universal inference validate_K, feature tests, count thinning, and fission work", {

@@ -109,4 +109,4 @@ On Scenario 2, split-sample `validate_K()` rejects panmixia ($H_0: K = 1$) at $\
 | High-Dim Sparse (`300 × 1,500`, $s=30$) | `autoCluster Sparse L0 (ICL)` | 1.91 | $\widehat K = 3$, **ARI = 1.000**, Feature $F_1 = 0.947$ ($k = 27$) |
 | Real Ecology `vegan::mite` (`70 × 35` NB2) | `autoCluster` LBM Co-clustering | 0.18 | $4$ site blocks $\times$ $4$ species guilds (Water $R^2 = 0.549$) |
 | Real Evolution `ape::carnivora` (`112 × 8`, 122 `NA`s) | `autoCluster Student-t` (native `NA`) | 0.14 | $K = 5$ convergent allometric body-plan guilds |
-| GC/MS Pre-clustering (`5,000 × 226 → 32`) | `glmCluster()` / `glmAggregate()` | 0.44 | **Exact channel ARI = 1.000**, exact count conservation |
+| GC/MS Pre-clustering (`5,000 × 226 → 32`) | `gcluster(..., margin=2, engine="agglomerative")` + `aggregate()` | 0.44 | **Exact channel ARI = 1.000**, exact count conservation |

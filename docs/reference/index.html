@@ -36,9 +36,9 @@
     </div>
 
     <div class="section level2">
-      <h2 id="core-unified-mixture-admixture-feature-sparse-co-clustering">Core Unified Mixture, Admixture, Feature-Sparse &amp; Co-Clustering<a class="anchor" aria-label="anchor" href="#core-unified-mixture-admixture-feature-sparse-co-clustering"></a></h2>
+      <h2 id="core-unified-clustering-co-clustering-aggregation">Core Unified Clustering, Co-Clustering &amp; Aggregation<a class="anchor" aria-label="anchor" href="#core-unified-clustering-co-clustering-aggregation"></a></h2>
 
-      <div class="section-desc"><p>Fit exponential-family mixtures, zero-copy sparse CSR Bregman X-e-means, diploid population structure &amp; continuous admixture (including direct 2-bit PLINK .bed/.bim/.fam files), mixed-type tables, group-L0 feature-selecting clustering, and Latent Block Model co-clustering with automatic K selection and native NAs.</p></div>
+      <div class="section-desc"><p>Fit exponential-family mixtures, zero-copy sparse CSR Bregman X-e-means, agglomerative Bregman/Ward trees (rows or columns via margin = 1/2), diploid population structure &amp; continuous admixture (including direct 2-bit PLINK .bed/.bim/.fam and 10x Genomics .mtx/.h5/.h5ad files), mixed-type tables, group-L0 feature selection, and Latent Block Model co-clustering—plus print/plot/predict and sufficient-statistic aggregate() (scRNA-seq pseudobulking and multichannel compression).</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -75,7 +75,7 @@
 
         <dt>
 
-          <code><a href="methods.autoCluster.html">print(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">summary(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">coef(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">predict(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">plot(<i>&lt;autoCluster&gt;</i>)</a></code>
+          <code><a href="methods.autoCluster.html">print(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">summary(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">coef(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">predict(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">aggregate(<i>&lt;autoCluster&gt;</i>)</a></code> <code><a href="methods.autoCluster.html">plot(<i>&lt;autoCluster&gt;</i>)</a></code>
 
         </dt>
         <dd>S3 Methods for autoCluster Objects</dd>
@@ -145,29 +145,6 @@
         </dt>
         <dd>Categorical / Multinomial Column Family for Mixed-Type Clustering</dd>
       </dl></div><div class="section level2">
-      <h2 id="channel-clustering-aggregation-gc-ms-multichannel-glms-">Channel Clustering &amp; Aggregation (GC/MS &amp; Multichannel GLMs)<a class="anchor" aria-label="anchor" href="#channel-clustering-aggregation-gc-ms-multichannel-glms-"></a></h2>
-
-      <div class="section-desc"><p>OpenMP Witten Poisson distance, exact priority-queue Bregman agglomeration, and sufficient-statistic channel aggregation for multichannel chromatography and deconvolution.</p></div>
-
-      <dl></dl></div><div class="section level2">
-
-
-
-
-      <dl><dt>
-
-          <code><a href="cluster_dist.html">cluster_dist()</a></code> <code><a href="cluster_dist.html">glmDist()</a></code>
-
-        </dt>
-        <dd>Likelihood-Based Dissimilarities Between GLM Response Channels</dd>
-
-        <dt>
-
-          <code><a href="cluster_channels.html">cluster_channels()</a></code> <code><a href="cluster_channels.html">glmCluster()</a></code> <code><a href="cluster_channels.html">cluster_aggregate()</a></code> <code><a href="cluster_channels.html">glmAggregate()</a></code>
-
-        </dt>
-        <dd>Agglomerative Bregman / Ward Clustering and Aggregation of GLM Response Channels</dd>
-      </dl></div><div class="section level2">
       <h2 id="exact-finite-sample-post-clustering-inference-simulation">Exact Finite-Sample Post-Clustering Inference &amp; Simulation<a class="anchor" aria-label="anchor" href="#exact-finite-sample-post-clustering-inference-simulation"></a></h2>
 
       <div class="section-desc"><p>Universal inference for K, universal feature confirmation, Poisson count thinning, Gaussian data fission, and simulation benchmarks.</p></div>
@@ -225,6 +202,29 @@
 
         </dt>
         <dd>Simulate Large Sparse Single-Cell RNA-seq UMI Count Matrices (<code>dgCMatrix</code>)</dd>
+      </dl></div><div class="section level2">
+      <h2 id="exponential-family-dissimilarities-compatibility-wrappers">Exponential-Family Dissimilarities &amp; Compatibility Wrappers<a class="anchor" aria-label="anchor" href="#exponential-family-dissimilarities-compatibility-wrappers"></a></h2>
+
+      <div class="section-desc"><p>Low-level OpenMP Witten Poisson and pooled-deviance dissimilarities, plus backward-compatible multichannel wrappers delegating to gcluster(…, margin = 2, engine = ‘agglomerative’) and aggregate().</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="cluster_dist.html">cluster_dist()</a></code> <code><a href="cluster_dist.html">glmDist()</a></code>
+
+        </dt>
+        <dd>Likelihood-Based Dissimilarities Between GLM Response Channels</dd>
+
+        <dt>
+
+          <code><a href="cluster_channels.html">cluster_channels()</a></code> <code><a href="cluster_channels.html">glmCluster()</a></code> <code><a href="cluster_channels.html">cluster_aggregate()</a></code> <code><a href="cluster_channels.html">glmAggregate()</a></code>
+
+        </dt>
+        <dd>Agglomerative Bregman / Ward Clustering and Aggregation of GLM Response Channels</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

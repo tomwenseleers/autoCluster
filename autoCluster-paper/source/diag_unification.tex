@@ -56,11 +56,11 @@
   \color{amberink}\code{mode="admixture" / gbicluster()}
 };
 \node[box=slateink, right=3.5mm of f5] (f6) {
-  \textbf{6.\;Channel Aggregation (GC/MS)}\\[1pt]
-  \scriptsize $\bullet$ OpenMP Witten \code{poissondist}\\[-1pt]
-  $\bullet$ Exact Bregman priority-queue tree\\[-1pt]
-  $\bullet$ Exact count conservation\\[-1pt]
-  \color{slateink}\code{glmCluster() / glmAggregate()}
+  \textbf{6.\;Agglomerative \& \code{aggregate()}}\\[1pt]
+  \scriptsize $\bullet$ \code{margin=1/2} (rows or channels)\\[-1pt]
+  $\bullet$ Exact Bregman/Ward dendrogram\\[-1pt]
+  $\bullet$ Exact pseudobulk / GC-MS sums\\[-1pt]
+  \color{slateink}\code{engine="agglomerative" / aggregate()}
 };
 
 \draw[->, line width=0.9pt, ink] (mod.south) -- (obj.north);

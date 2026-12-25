@@ -68,11 +68,14 @@
 <p><code>autoCluster</code> unifies <strong>probabilistic
 exponential-family mixture clustering</strong>, <strong>sparse CSR
 Bregman e-means &amp; divisive Bregman X-e-means</strong>,
+<strong>agglomerative Bregman/Ward clustering
+(<code>engine = "agglomerative"</code>)</strong>,
 <strong>high-dimensional group-<span class="math inline">L_0</span>
 feature-selecting clustering</strong>, <strong>mixed-type data table
 clustering</strong>, <strong>Latent Block Model co-clustering</strong>,
-and <strong>agglomerative Bregman/Ward channel aggregation</strong>
-inside one OpenMP-parallelised R/C++17 package.</p>
+and <strong>exact sufficient-statistic cluster aggregation
+(<code>aggregate(fit, Y)</code>)</strong> inside one OpenMP-parallelised
+R/C++17 package.</p>
 <div class="section level2">
 <h2 id="automatic-k-selection-with-missing-values-na">1. Automatic <span class="math inline">K</span> Selection with
 Missing Values (<code>NA</code>)<a class="anchor" aria-label="anchor" href="#automatic-k-selection-with-missing-values-na"></a>
@@ -85,7 +88,7 @@ Missing Values (<code>NA</code>)<a class="anchor" aria-label="anchor" href="#aut
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; autoCluster fit (gaussian | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 240, p = 15 (360 NAs)</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -4981.35, ICL = 10302.51, time = 0.16s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -4981.35, ICL = 10302.51, time = 0.17s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=84 (35.0%), C2=71 (29.6%), C3=85 (35.4%) </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model selection table across K:</span></span>
@@ -131,7 +134,7 @@ null:</p>
 <span><span class="va">fit_sp</span></span>
 <span><span class="co">#&gt; autoCluster fit (gaussian | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 210, p = 200</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -59678.43, ICL = 121721.26, time = 0.75s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -59678.43, ICL = 121721.26, time = 0.77s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=71 (33.8%), C2=75 (35.7%), C3=64 (30.5%) </span></span>
 <span><span class="co">#&gt;   Active feat: 12 / 200 differentiating features</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Recovered signal features:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">hd</span><span class="op">$</span><span class="va">active_features</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">fit_sp</span><span class="op">$</span><span class="va">selected_features</span><span class="op">)</span>, <span class="st">"/ 12\n"</span><span class="op">)</span></span>
@@ -140,13 +143,17 @@ null:</p>
 <p><img src="autoCluster_files/figure-html/sparse-1.png" class="r-plt" alt="" width="1050"></p>
 </div>
 <div class="section level2">
-<h2 id="multichannel-gcms-channel-pre-clustering-glmcluster-glmaggregate">4. Multichannel GC/MS Channel Pre-Clustering
-(<code>glmCluster()</code> / <code>glmAggregate()</code>)<a class="anchor" aria-label="anchor" href="#multichannel-gcms-channel-pre-clustering-glmcluster-glmaggregate"></a>
+<h2 id="column-clustering-exact-sufficient-statistic-aggregation-margin-2-aggregate">4. Column Clustering &amp; Exact Sufficient-Statistic Aggregation
+(<code>margin = 2</code> + <code>aggregate()</code>)<a class="anchor" aria-label="anchor" href="#column-clustering-exact-sufficient-statistic-aggregation-margin-2-aggregate"></a>
 </h2>
-<p>For multichannel chromatographic and spectroscopic deconvolution
-workflows, <code><a href="../reference/cluster_channels.html">glmCluster()</a></code>, <code><a href="../reference/cluster_channels.html">glmAggregate()</a></code>, and
-<code><a href="../reference/cluster_dist.html">glmDist()</a></code> provide OpenMP-parallelised Bregman and Ward
-channel clustering with exact count conservation:</p>
+<p>Every <code><a href="../reference/gcluster.html">gcluster()</a></code> engine works identically on rows
+(<code>margin = 1</code>, e.g., cells or patients) or columns
+(<code>margin = 2</code>, e.g., GC/MS <span class="math inline">m/z</span> channels, gene modules, or microbiome
+taxa). Pairing <code>gcluster(..., margin = 2, offset = "size")</code>
+(or <code>engine = "agglomerative"</code> for deterministic high-<span class="math inline">K/m</span> dendrograms) with the standard S3 method
+<code>aggregate(fit, Y)</code> collapses clusters while conserving exact
+total counts (ideal both for multichannel GC/MS channel compression and
+for <code>margin = 1</code> scRNA-seq pseudobulking):</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span></span>
 <span><span class="va">t_g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">120</span><span class="op">)</span></span>
@@ -154,11 +161,15 @@ channel clustering with exact count conservation:</p>
 <span><span class="va">ch_grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, each <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="va">Y_ch</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="fl">120</span> <span class="op">*</span> <span class="fl">18</span>, <span class="va">shapes</span><span class="op">[</span>, <span class="va">ch_grp</span><span class="op">]</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">18</span>, <span class="fl">200</span>, <span class="fl">1200</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, <span class="fl">120</span>, <span class="fl">18</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">cl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cluster_channels.html">glmCluster</a></span><span class="op">(</span><span class="va">Y_ch</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, method <span class="op">=</span> <span class="st">"poissondist"</span>,</span>
-<span>                 rowbins <span class="op">=</span> <span class="fl">2L</span>, k <span class="op">=</span> <span class="fl">3L</span>, linkage <span class="op">=</span> <span class="st">"ward"</span>, nthreads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Aggregated dimensions:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">cl</span><span class="op">$</span><span class="va">Y_agg</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">" x "</span><span class="op">)</span>,</span>
-<span>    <span class="st">"| Exact total count conserved:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">cl</span><span class="op">$</span><span class="va">Y_agg</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">Y_ch</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Aggregated dimensions: 120 x 3 | Exact total count conserved: TRUE</span></span></code></pre></div>
+<span><span class="co"># Unified column clustering with either Bregman e-means or agglomerative Bregman/Ward:</span></span>
+<span><span class="va">fit_ch</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gcluster.html">gcluster</a></span><span class="op">(</span><span class="va">Y_ch</span>, margin <span class="op">=</span> <span class="fl">2L</span>, K <span class="op">=</span> <span class="fl">3L</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>                   engine <span class="op">=</span> <span class="st">"agglomerative"</span>, rowbins <span class="op">=</span> <span class="fl">2L</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">agg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">fit_ch</span>, <span class="va">Y_ch</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Aggregated dimensions:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">agg</span><span class="op">$</span><span class="va">Y_agg</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">" x "</span><span class="op">)</span>,</span>
+<span>    <span class="st">"| Exact total count conserved:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">agg</span><span class="op">$</span><span class="va">Y_agg</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">Y_ch</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Aggregated dimensions: 120 x 3 | Exact total count conserved: TRUE</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_ch</span>, type <span class="op">=</span> <span class="st">"dendrogram"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="autoCluster_files/figure-html/gcms-1.png" class="r-plt" alt="" width="1050"></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

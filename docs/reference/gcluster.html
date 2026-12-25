@@ -58,11 +58,14 @@ of clusters \(K\).</p>
 <span>  K_max <span class="op">=</span> <span class="fl">8L</span>,</span>
 <span>  family <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mixture"</span>, <span class="st">"hard"</span>, <span class="st">"admixture"</span><span class="op">)</span>,</span>
-<span>  ic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"icl"</span>, <span class="st">"bic"</span>, <span class="st">"prediction"</span>, <span class="st">"support"</span><span class="op">)</span>,</span>
+<span>  ic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"icl"</span>, <span class="st">"bic"</span>, <span class="st">"prediction"</span>, <span class="st">"support"</span>, <span class="st">"gic"</span><span class="op">)</span>,</span>
 <span>  sparse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  cov_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"shared"</span>, <span class="st">"diagonal"</span>, <span class="st">"spherical"</span><span class="op">)</span>,</span>
-<span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"em"</span>, <span class="st">"emeans"</span><span class="op">)</span>,</span>
+<span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"em"</span>, <span class="st">"emeans"</span>, <span class="st">"agglomerative"</span><span class="op">)</span>,</span>
+<span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  linkage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"bregman"</span>, <span class="st">"ward"</span><span class="op">)</span>,</span>
+<span>  rowbins <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  K_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"grid"</span>, <span class="st">"xmeans"</span><span class="op">)</span>,</span>
 <span>  epochs <span class="op">=</span> <span class="fl">6L</span>,</span>
 <span>  batch_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -84,11 +87,14 @@ of clusters \(K\).</p>
 <span>  K_max <span class="op">=</span> <span class="fl">8L</span>,</span>
 <span>  family <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  mode <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mixture"</span>, <span class="st">"hard"</span>, <span class="st">"admixture"</span><span class="op">)</span>,</span>
-<span>  ic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"icl"</span>, <span class="st">"bic"</span>, <span class="st">"prediction"</span>, <span class="st">"support"</span><span class="op">)</span>,</span>
+<span>  ic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"icl"</span>, <span class="st">"bic"</span>, <span class="st">"prediction"</span>, <span class="st">"support"</span>, <span class="st">"gic"</span><span class="op">)</span>,</span>
 <span>  sparse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  cov_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"shared"</span>, <span class="st">"diagonal"</span>, <span class="st">"spherical"</span><span class="op">)</span>,</span>
-<span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"em"</span>, <span class="st">"emeans"</span><span class="op">)</span>,</span>
+<span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"em"</span>, <span class="st">"emeans"</span>, <span class="st">"agglomerative"</span><span class="op">)</span>,</span>
+<span>  margin <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  linkage <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"bregman"</span>, <span class="st">"ward"</span><span class="op">)</span>,</span>
+<span>  rowbins <span class="op">=</span> <span class="fl">1L</span>,</span>
 <span>  K_search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"grid"</span>, <span class="st">"xmeans"</span><span class="op">)</span>,</span>
 <span>  epochs <span class="op">=</span> <span class="fl">6L</span>,</span>
 <span>  batch_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -177,8 +183,31 @@ variances), or <code>"spherical"</code> (single shared variance).</p></dd>
 full-batch EM on small/moderate or mixed-type tables and automatically
 dispatches to sparse CSR OpenMP Bregman e-means on large sparse
 <code>dgCMatrix</code> or large homogeneous matrices), <code>"em"</code> (full-batch EM),
-or <code>"emeans"</code> (mini-batch EMA sufficient-statistic Bregman e-means /
-online e-EM with cosine schedule and dead-cluster revival; Bessa et al. 2026).</p></dd>
+<code>"emeans"</code> (mini-batch EMA sufficient-statistic Bregman e-means /
+online e-EM with cosine schedule and dead-cluster revival; Bessa et al. 2026),
+or <code>"agglomerative"</code> (exact priority-queue agglomerative Bregman /
+Ward hierarchical tree returning <code>hc</code> inside the <code>"autoCluster"</code>
+object—ideal for high-\(K/n\) compression, singleton preservation, or
+dendrograms).</p></dd>
+
+
+<dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
+<dd><p>Dimension to cluster: <code>1L</code> (default: rows / observations,
+such as cells, patients, or individuals) or <code>2L</code> (columns / channels /
+features, such as GC/MS \(m/z\) channels, gene modules, or taxon guilds).</p></dd>
+
+
+<dt id="arg-linkage">linkage<a class="anchor" aria-label="anchor" href="#arg-linkage"></a></dt>
+<dd><p>Linkage for <code>engine = "agglomerative"</code>: <code>"auto"</code>
+(default: <code>"ward"</code> on Witten's size-adjusted Poisson dissimilarity for
+Poisson/quasi-Poisson, exact <code>"bregman"</code> likelihood merging otherwise),
+<code>"bregman"</code>, or <code>"ward"</code>.</p></dd>
+
+
+<dt id="arg-rowbins">rowbins<a class="anchor" aria-label="anchor" href="#arg-rowbins"></a></dt>
+<dd><p>Positive integer feature-binning acceleration factor for
+ordered profiles (such as chromatographic scans) under
+<code>engine = "agglomerative"</code> (default <code>1L</code>).</p></dd>
 
 
 <dt id="arg-k-search">K_search<a class="anchor" aria-label="anchor" href="#arg-k-search"></a></dt>
@@ -213,7 +242,9 @@ exponential-family sparse-ICL split and greedy merge checks).</p></dd>
 
 <dt id="arg-offset">offset<a class="anchor" aria-label="anchor" href="#arg-offset"></a></dt>
 <dd><p>Optional numeric offset (scalar, length-<code>n</code> vector such
-as log library size, or <code>n x p</code> matrix).</p></dd>
+as log library size, or <code>n x p</code> matrix), or <code>"size"</code> to compute
+log total-intensity / library-size factors automatically along the clustered
+<code>margin</code> (unifying scRNA-seq cell depths and GC/MS channel intensities).</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
@@ -252,7 +283,10 @@ and diagnostics (default <code>TRUE</code> when \(n \times p \le 5\times 10^5\))
     <p>An object of class <code>"autoCluster"</code> containing <code>K</code>,
   <code>cluster</code>, <code>gamma</code>, <code>pi</code>, <code>mu</code>, <code>disp</code>,
   <code>pi0</code>, <code>alpha_dm</code>, <code>active_features</code>, <code>loglik</code>,
-  <code>ic_table</code>, and model metadata.</p>
+  <code>ic_table</code>, <code>margin</code>, optional agglomerative tree <code>hc</code>,
+  and model metadata. Use <code><a href="methods.autoCluster.html">aggregate.autoCluster</a></code> to collapse
+  rows (e.g., scRNA-seq pseudobulk) or columns (e.g., GC/MS channels) while
+  conserving exact exponential-family sufficient statistics.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -277,7 +311,7 @@ sparse <code>dgCMatrix</code> inputs, offsets, and observation weights.</p>
 <span class="r-in"><span><span class="va">fit</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (gaussian | mode = mixture)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 150, p = 30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -6667.11, ICL = 13756.30, time = 0.27s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -6667.11, ICL = 13756.30, time = 0.28s)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=49 (32.7%), C2=53 (35.3%), C3=48 (32.0%) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Active feat: 8 / 30 differentiating features</span>
 <span class="r-in"><span></span></span>
@@ -293,12 +327,15 @@ sparse <code>dgCMatrix</code> inputs, offsets, and observation weights.</p>
 <span class="r-in"><span><span class="va">mx</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_mixed_cluster.html">sim_mixed_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">150</span>, K <span class="op">=</span> <span class="fl">3</span>, na_frac <span class="op">=</span> <span class="fl">0.10</span>, seed <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">gcluster</span><span class="op">(</span><span class="va">mx</span><span class="op">$</span><span class="va">data</span>, K_max <span class="op">=</span> <span class="fl">4</span>, family <span class="op">=</span> <span class="va">mx</span><span class="op">$</span><span class="va">families</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">$</span><span class="va">K</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3</span>
-<span class="r-in"><span><span class="co"># 3. Large-scale Sparse CSR Bregman e-means &amp; Divisive Bregman X-e-means</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Large-scale Sparse CSR Bregman e-means &amp; Pseudobulk Aggregation</span></span></span>
 <span class="r-in"><span><span class="va">Y_sp</span> <span class="op">&lt;-</span> <span class="fu">Matrix</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/Matrix.html" class="external-link">Matrix</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">Y</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit_xe</span> <span class="op">&lt;-</span> <span class="fu">gcluster</span><span class="op">(</span><span class="va">Y_sp</span>, K_max <span class="op">=</span> <span class="fl">5</span>, family <span class="op">=</span> <span class="fu"><a href="cluster_zinb.html">cluster_zinb</a></span><span class="op">(</span><span class="op">)</span>, offset <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">offset</span>,</span></span>
+<span class="r-in"><span><span class="va">fit_xe</span> <span class="op">&lt;-</span> <span class="fu">gcluster</span><span class="op">(</span><span class="va">Y_sp</span>, K_max <span class="op">=</span> <span class="fl">5</span>, family <span class="op">=</span> <span class="fu"><a href="cluster_zinb.html">cluster_zinb</a></span><span class="op">(</span><span class="op">)</span>, offset <span class="op">=</span> <span class="st">"size"</span>,</span></span>
 <span class="r-in"><span>                   sparse <span class="op">=</span> <span class="cn">TRUE</span>, engine <span class="op">=</span> <span class="st">"emeans"</span>, K_search <span class="op">=</span> <span class="st">"xmeans"</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit_xe</span><span class="op">$</span><span class="va">K</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
+<span class="r-in"><span><span class="va">pb</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">fit_xe</span>, <span class="va">Y_sp</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>K <span class="op">=</span> <span class="va">fit_xe</span><span class="op">$</span><span class="va">K</span>, conserved <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">pb</span><span class="op">$</span><span class="va">Y_agg</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">Y_sp</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         K conserved </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         1         1 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

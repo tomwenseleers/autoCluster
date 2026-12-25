@@ -11,11 +11,14 @@ gcluster(
   K_max = 8L,
   family = "auto",
   mode = c("mixture", "hard", "admixture"),
-  ic = c("icl", "bic", "prediction", "support"),
+  ic = c("icl", "bic", "prediction", "support", "gic"),
   sparse = FALSE,
   alpha = 0.05,
   cov_type = c("shared", "diagonal", "spherical"),
-  engine = c("auto", "em", "emeans"),
+  engine = c("auto", "em", "emeans", "agglomerative"),
+  margin = 1L,
+  linkage = c("auto", "bregman", "ward"),
+  rowbins = 1L,
   K_search = c("auto", "grid", "xmeans"),
   epochs = 6L,
   batch_size = NULL,
@@ -37,11 +40,14 @@ auto_cluster(
   K_max = 8L,
   family = "auto",
   mode = c("mixture", "hard", "admixture"),
-  ic = c("icl", "bic", "prediction", "support"),
+  ic = c("icl", "bic", "prediction", "support", "gic"),
   sparse = FALSE,
   alpha = 0.05,
   cov_type = c("shared", "diagonal", "spherical"),
-  engine = c("auto", "em", "emeans"),
+  engine = c("auto", "em", "emeans", "agglomerative"),
+  margin = 1L,
+  linkage = c("auto", "bregman", "ward"),
+  rowbins = 1L,
   K_search = c("auto", "grid", "xmeans"),
   epochs = 6L,
   batch_size = NULL,
@@ -107,8 +113,25 @@ variances), or \code{"spherical"} (single shared variance).}
 full-batch EM on small/moderate or mixed-type tables and automatically
 dispatches to sparse CSR OpenMP Bregman e-means on large sparse
 \code{dgCMatrix} or large homogeneous matrices), \code{"em"} (full-batch EM),
-or \code{"emeans"} (mini-batch EMA sufficient-statistic Bregman e-means /
-online e-EM with cosine schedule and dead-cluster revival; Bessa et al. 2026).}
+\code{"emeans"} (mini-batch EMA sufficient-statistic Bregman e-means /
+online e-EM with cosine schedule and dead-cluster revival; Bessa et al. 2026),
+or \code{"agglomerative"} (exact priority-queue agglomerative Bregman /
+Ward hierarchical tree returning \code{hc} inside the \code{"autoCluster"}
+object—ideal for high-\eqn{K/n} compression, singleton preservation, or
+dendrograms).}
+
+\item{margin}{Dimension to cluster: \code{1L} (default: rows / observations,
+such as cells, patients, or individuals) or \code{2L} (columns / channels /
+features, such as GC/MS \eqn{m/z} channels, gene modules, or taxon guilds).}
+
+\item{linkage}{Linkage for \code{engine = "agglomerative"}: \code{"auto"}
+(default: \code{"ward"} on Witten's size-adjusted Poisson dissimilarity for
+Poisson/quasi-Poisson, exact \code{"bregman"} likelihood merging otherwise),
+\code{"bregman"}, or \code{"ward"}.}
+
+\item{rowbins}{Positive integer feature-binning acceleration factor for
+ordered profiles (such as chromatographic scans) under
+\code{engine = "agglomerative"} (default \code{1L}).}
 
 \item{K_search}{Strategy for selecting \eqn{K} when \code{K = NULL}:
 \code{"auto"} (uses divisive \code{"xmeans"} when \code{engine = "emeans"}
@@ -131,7 +154,9 @@ exponential-family sparse-ICL split and greedy merge checks).}
 \code{trials = 2L} for diploid SNP genotype matrices \eqn{G \in \{0, 1, 2\}}).}
 
 \item{offset}{Optional numeric offset (scalar, length-\code{n} vector such
-as log library size, or \code{n x p} matrix).}
+as log library size, or \code{n x p} matrix), or \code{"size"} to compute
+log total-intensity / library-size factors automatically along the clustered
+\code{margin} (unifying scRNA-seq cell depths and GC/MS channel intensities).}
 
 \item{weights}{Optional nonnegative observation/trial weights (scalar,
 length-\code{n}, or \code{n x p} matrix).}
@@ -154,7 +179,10 @@ and diagnostics (default \code{TRUE} when \eqn{n \times p \le 5\times 10^5}).}
 An object of class \code{"autoCluster"} containing \code{K},
   \code{cluster}, \code{gamma}, \code{pi}, \code{mu}, \code{disp},
   \code{pi0}, \code{alpha_dm}, \code{active_features}, \code{loglik},
-  \code{ic_table}, and model metadata.
+  \code{ic_table}, \code{margin}, optional agglomerative tree \code{hc},
+  and model metadata. Use \code{\link{aggregate.autoCluster}} to collapse
+  rows (e.g., scRNA-seq pseudobulk) or columns (e.g., GC/MS channels) while
+  conserving exact exponential-family sufficient statistics.
 }
 \description{
 Fits probabilistic exponential-family mixture models, hard Bregman
@@ -190,9 +218,11 @@ gcluster(dm$Y, K_max = 4, family = cluster_dm(), ncores = 1)$K
 
 mx <- sim_mixed_cluster(n = 150, K = 3, na_frac = 0.10, seed = 4)
 gcluster(mx$data, K_max = 4, family = mx$families, ncores = 1)$K
-# 3. Large-scale Sparse CSR Bregman e-means & Divisive Bregman X-e-means
+
+# 3. Large-scale Sparse CSR Bregman e-means & Pseudobulk Aggregation
 Y_sp <- Matrix::Matrix(sc$Y, sparse = TRUE)
-fit_xe <- gcluster(Y_sp, K_max = 5, family = cluster_zinb(), offset = sc$offset,
+fit_xe <- gcluster(Y_sp, K_max = 5, family = cluster_zinb(), offset = "size",
                    sparse = TRUE, engine = "emeans", K_search = "xmeans", ncores = 1)
-fit_xe$K
+pb <- aggregate(fit_xe, Y_sp)
+c(K = fit_xe$K, conserved = sum(pb$Y_agg) == sum(Y_sp))
 }

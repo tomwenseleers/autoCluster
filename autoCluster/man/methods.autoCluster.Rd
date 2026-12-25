@@ -5,6 +5,7 @@
 \alias{summary.autoCluster}
 \alias{coef.autoCluster}
 \alias{predict.autoCluster}
+\alias{aggregate.autoCluster}
 \alias{plot.autoCluster}
 \title{S3 Methods for autoCluster Objects}
 \usage{
@@ -23,9 +24,11 @@
   ...
 )
 
+\method{aggregate}{autoCluster}(x, Y = NULL, weights = NULL, margin = NULL, ...)
+
 \method{plot}{autoCluster}(
   x,
-  type = c("clusters", "umap", "tsne", "admixture", "ic", "centroids"),
+  type = c("clusters", "umap", "tsne", "admixture", "dendrogram", "ic", "centroids"),
   newdata = NULL,
   top = 25L,
   max_points = 5000L,
@@ -53,8 +56,18 @@
 \code{"tsne"} (Barnes-Hut t-SNE 2-D embedding via \pkg{Rtsne}),
 \code{"admixture"} (STRUCTURE / ADMIXTURE stacked ancestry barplot of
 posterior/admixture proportions \code{gamma}),
+\code{"dendrogram"} (agglomerative Bregman/Ward tree for \code{engine = "agglomerative"}),
 \code{"ic"} (selection curve across \eqn{K}), or \code{"centroids"}
 (heatmap of top differentiating features).}
+
+\item{Y}{Data matrix (dense or sparse \code{dgCMatrix}) to collapse by
+cluster membership in \code{aggregate()}; defaults to \code{x$data$Y} when
+stored.}
+
+\item{margin}{Dimension along which to aggregate in \code{aggregate()}
+(defaults to \code{x$margin}: \code{1L} for row aggregation such as
+scRNA-seq pseudobulking, \code{2L} for column/channel compression such as
+GC/MS or microbiome guilds).}
 
 \item{top}{Maximum number of differentiating features in centroid heatmap.}
 

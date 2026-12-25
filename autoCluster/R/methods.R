@@ -14,8 +14,16 @@
 #'   \code{"tsne"} (Barnes-Hut t-SNE 2-D embedding via \pkg{Rtsne}),
 #'   \code{"admixture"} (STRUCTURE / ADMIXTURE stacked ancestry barplot of
 #'   posterior/admixture proportions \code{gamma}),
+#'   \code{"dendrogram"} (agglomerative Bregman/Ward tree for \code{engine = "agglomerative"}),
 #'   \code{"ic"} (selection curve across \eqn{K}), or \code{"centroids"}
 #'   (heatmap of top differentiating features).
+#' @param Y Data matrix (dense or sparse \code{dgCMatrix}) to collapse by
+#'   cluster membership in \code{aggregate()}; defaults to \code{x$data$Y} when
+#'   stored.
+#' @param margin Dimension along which to aggregate in \code{aggregate()}
+#'   (defaults to \code{x$margin}: \code{1L} for row aggregation such as
+#'   scRNA-seq pseudobulking, \code{2L} for column/channel compression such as
+#'   GC/MS or microbiome guilds).
 #' @param top Maximum number of differentiating features in centroid heatmap.
 #' @param max_points Maximum observations to embed in \code{"clusters"},
 #'   \code{"umap"}, or \code{"tsne"} (stratified subsampling when \code{n > max_points},
@@ -30,10 +38,12 @@
 print.autoCluster <- function(x, ...) {
   fams <- unique(vapply(x$fspecs, `[[`, "", "name"))
   fam_lbl <- if (length(fams) == 1L) fams else paste0("mixed (", paste(fams, collapse = ", "), ")")
-  eng_lbl <- if (!is.null(x$engine) && identical(x$engine, "emeans")) {
-    paste0(" | engine = emeans (", x$K_search, ")")
+  eng_lbl <- if (!is.null(x$engine) && x$engine %in% c("emeans", "agglomerative")) {
+    paste0(" | engine = ", x$engine,
+           if (x$engine == "emeans") paste0(" (", x$K_search, ")") else paste0(" (", x$linkage, ")"))
   } else ""
-  cat("autoCluster fit (", fam_lbl, " | mode = ", x$mode, eng_lbl, ")\n", sep = "")
+  mrg_lbl <- if (!is.null(x$margin) && identical(x$margin, 2L)) " | margin = 2 (columns)" else ""
+  cat("autoCluster fit (", fam_lbl, " | mode = ", x$mode, eng_lbl, mrg_lbl, ")\n", sep = "")
   cat(sprintf("  Dimensions : n = %d, p = %d%s\n", x$n, x$p,
               if (x$n_missing > 0L) sprintf(" (%d NAs)", x$n_missing) else ""))
   cat(sprintf("  Selected K : %d (ic = '%s', loglik = %.2f, ICL = %.2f, time = %.2fs)\n",
@@ -77,8 +87,35 @@ predict.autoCluster <- function(object, newdata = NULL, offset = NULL,
 }
 
 #' @rdname methods.autoCluster
+#' @importFrom stats aggregate
 #' @export
-plot.autoCluster <- function(x, type = c("clusters", "umap", "tsne", "admixture", "ic", "centroids"),
+aggregate.autoCluster <- function(x, Y = NULL, weights = NULL, margin = NULL, ...) {
+  mrg <- if (!is.null(margin)) as.integer(margin) else if (!is.null(x$margin)) as.integer(x$margin) else 1L
+  if (!mrg %in% c(1L, 2L)) stop("margin must be 1 (rows) or 2 (columns).")
+  from_cache <- FALSE
+  if (is.null(Y)) {
+    if (!is.null(x$data) && !is.null(x$data$Y)) {
+      Y <- x$data$Y
+      from_cache <- TRUE
+    } else {
+      stop("Pass `Y` to aggregate() when the fit was created with keep_data = FALSE.")
+    }
+  }
+  fam_obj <- if (!is.null(x$fspecs) && length(x$fspecs) >= 1L && !is.null(x$fspecs[[1L]]$f)) {
+    x$fspecs[[1L]]$f
+  } else {
+    stats::gaussian()
+  }
+  if (from_cache && mrg == 2L && nrow(Y) == length(x$cluster)) {
+    Y <- if (inherits(Y, "sparseMatrix")) Matrix::t(Y) else t(Y)
+  }
+  .aggregate_by_clusters(Y = Y, weights = weights, family = fam_obj,
+                         clusterids = x$cluster, margin = mrg)
+}
+
+#' @rdname methods.autoCluster
+#' @export
+plot.autoCluster <- function(x, type = c("clusters", "umap", "tsne", "admixture", "dendrogram", "ic", "centroids"),
                              newdata = NULL, top = 25L, max_points = 5000L,
                              n_pcs = 30L, seed = 1L, ...) {
   type <- match.arg(type)
@@ -86,6 +123,53 @@ plot.autoCluster <- function(x, type = c("clusters", "umap", "tsne", "admixture"
   .data <- ggplot2::.data
   pal <- c("#00798c", "#d1495b", "#e88d14", "#15803d", "#3730a3",
            "#0f766e", "#b45309", "#7c3aed", "#be123c", "#475569")
+
+  if (type == "dendrogram") {
+    if (is.null(x$hc)) stop("type = 'dendrogram' requires a fit produced with engine = 'agglomerative'.")
+    hc <- x$hc
+    m_n <- length(hc$order)
+    leaf_x <- integer(m_n); leaf_x[hc$order] <- seq_len(m_n)
+    node_x <- numeric(m_n - 1L); node_y <- hc$height
+    segs <- vector("list", m_n - 1L)
+    for (s in seq_len(m_n - 1L)) {
+      a <- hc$merge[s, 1L]; b <- hc$merge[s, 2L]
+      xa <- if (a < 0L) leaf_x[-a] else node_x[a]
+      ya <- if (a < 0L) 0.0 else node_y[a]
+      xb <- if (b < 0L) leaf_x[-b] else node_x[b]
+      yb <- if (b < 0L) 0.0 else node_y[b]
+      yh <- node_y[s]
+      node_x[s] <- 0.5 * (xa + xb)
+      segs[[s]] <- data.frame(
+        x = c(xa, xb, xa), xend = c(xa, xb, xb),
+        y = c(ya, yb, yh), yend = c(yh, yh, yh)
+      )
+    }
+    seg_df <- do.call(rbind, segs)
+    leaf_df <- data.frame(
+      x = seq_len(m_n),
+      y = 0.0,
+      cluster = factor(paste0("C", x$cluster[hc$order]), levels = paste0("C", seq_len(x$K)))
+    )
+    return(
+      ggplot2::ggplot() +
+        ggplot2::geom_segment(data = seg_df,
+                              ggplot2::aes(x = .data$x, y = .data$y, xend = .data$xend, yend = .data$yend),
+                              colour = "#334155", linewidth = 0.45) +
+        ggplot2::geom_point(data = leaf_df,
+                            ggplot2::aes(x = .data$x, y = .data$y, colour = .data$cluster),
+                            size = if (m_n > 80L) 1.4 else 2.2) +
+        ggplot2::scale_colour_manual(values = rep_len(pal, x$K)) +
+        ggplot2::labs(title = sprintf("Agglomerative Bregman/Ward Dendrogram (K = %d, linkage = '%s')",
+                                      x$K, if (!is.null(x$linkage)) x$linkage else "bregman"),
+                      x = if (identical(x$margin, 2L)) "Columns / Channels" else "Observations",
+                      y = "Merge Height", colour = "Cluster") +
+        ggplot2::theme_minimal(base_size = 11) +
+        ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(),
+                       panel.grid.minor = ggplot2::element_blank(),
+                       axis.text.x = ggplot2::element_blank(),
+                       axis.ticks.x = ggplot2::element_blank())
+    )
+  }
 
   if (type == "admixture") {
     Q <- if (!is.null(x$Q)) x$Q else x$gamma
@@ -161,9 +245,12 @@ plot.autoCluster <- function(x, type = c("clusters", "umap", "tsne", "admixture"
     stop("Pass `newdata = Y` (for large/sparse fits with keep_data = FALSE) or refit with `keep_data = TRUE`.")
   }
   cl_all <- x$cluster
+  if (identical(x$margin, 2L) && ncol(Y_src) == length(cl_all) && nrow(Y_src) != length(cl_all)) {
+    Y_src <- if (inherits(Y_src, "sparseMatrix")) Matrix::t(Y_src) else t(Y_src)
+  }
   n_tot <- nrow(Y_src)
   if (length(cl_all) != n_tot) {
-    stop("nrow(newdata) must match the number of clustered observations in `x`.")
+    stop("Dimension of newdata along fit$margin must match the number of clustered items in `x`.")
   }
 
   # Stratified subsampling when n > max_points so even 20k+ cell atlases plot in ~1-2 s

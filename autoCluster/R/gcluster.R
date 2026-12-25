@@ -133,8 +133,22 @@
 #'   full-batch EM on small/moderate or mixed-type tables and automatically
 #'   dispatches to sparse CSR OpenMP Bregman e-means on large sparse
 #'   \code{dgCMatrix} or large homogeneous matrices), \code{"em"} (full-batch EM),
-#'   or \code{"emeans"} (mini-batch EMA sufficient-statistic Bregman e-means /
-#'   online e-EM with cosine schedule and dead-cluster revival; Bessa et al. 2026).
+#'   \code{"emeans"} (mini-batch EMA sufficient-statistic Bregman e-means /
+#'   online e-EM with cosine schedule and dead-cluster revival; Bessa et al. 2026),
+#'   or \code{"agglomerative"} (exact priority-queue agglomerative Bregman /
+#'   Ward hierarchical tree returning \code{hc} inside the \code{"autoCluster"}
+#'   object—ideal for high-\eqn{K/n} compression, singleton preservation, or
+#'   dendrograms).
+#' @param margin Dimension to cluster: \code{1L} (default: rows / observations,
+#'   such as cells, patients, or individuals) or \code{2L} (columns / channels /
+#'   features, such as GC/MS \eqn{m/z} channels, gene modules, or taxon guilds).
+#' @param linkage Linkage for \code{engine = "agglomerative"}: \code{"auto"}
+#'   (default: \code{"ward"} on Witten's size-adjusted Poisson dissimilarity for
+#'   Poisson/quasi-Poisson, exact \code{"bregman"} likelihood merging otherwise),
+#'   \code{"bregman"}, or \code{"ward"}.
+#' @param rowbins Positive integer feature-binning acceleration factor for
+#'   ordered profiles (such as chromatographic scans) under
+#'   \code{engine = "agglomerative"} (default \code{1L}).
 #' @param K_search Strategy for selecting \eqn{K} when \code{K = NULL}:
 #'   \code{"auto"} (uses divisive \code{"xmeans"} when \code{engine = "emeans"}
 #'   and \code{"grid"} for full-batch EM), \code{"grid"} (evaluates
@@ -148,7 +162,9 @@
 #' @param polish Number of optional full-batch EM polishing sweeps appended after
 #'   \code{engine = "emeans"} (default \code{1L}; set \code{0L} for pure e-means).
 #' @param offset Optional numeric offset (scalar, length-\code{n} vector such
-#'   as log library size, or \code{n x p} matrix).
+#'   as log library size, or \code{n x p} matrix), or \code{"size"} to compute
+#'   log total-intensity / library-size factors automatically along the clustered
+#'   \code{margin} (unifying scRNA-seq cell depths and GC/MS channel intensities).
 #' @param weights Optional nonnegative observation/trial weights (scalar,
 #'   length-\code{n}, or \code{n x p} matrix).
 #' @param nstart Number of random \eqn{k}-means++ initialisations per candidate
@@ -162,7 +178,10 @@
 #' @return An object of class \code{"autoCluster"} containing \code{K},
 #'   \code{cluster}, \code{gamma}, \code{pi}, \code{mu}, \code{disp},
 #'   \code{pi0}, \code{alpha_dm}, \code{active_features}, \code{loglik},
-#'   \code{ic_table}, and model metadata.
+#'   \code{ic_table}, \code{margin}, optional agglomerative tree \code{hc},
+#'   and model metadata. Use \code{\link{aggregate.autoCluster}} to collapse
+#'   rows (e.g., scRNA-seq pseudobulk) or columns (e.g., GC/MS channels) while
+#'   conserving exact exponential-family sufficient statistics.
 #' @examples
 #' # 1. Automatic-K Gaussian & sparse feature-selecting clustering
 #' sim <- sim_cluster(n = 150, p = 30, K = 3, s = 8, family = "gaussian", sep = 2.4, seed = 1)
@@ -178,19 +197,24 @@
 #'
 #' mx <- sim_mixed_cluster(n = 150, K = 3, na_frac = 0.10, seed = 4)
 #' gcluster(mx$data, K_max = 4, family = mx$families, ncores = 1)$K
-#' # 3. Large-scale Sparse CSR Bregman e-means & Divisive Bregman X-e-means
+#'
+#' # 3. Large-scale Sparse CSR Bregman e-means & Pseudobulk Aggregation
 #' Y_sp <- Matrix::Matrix(sc$Y, sparse = TRUE)
-#' fit_xe <- gcluster(Y_sp, K_max = 5, family = cluster_zinb(), offset = sc$offset,
+#' fit_xe <- gcluster(Y_sp, K_max = 5, family = cluster_zinb(), offset = "size",
 #'                    sparse = TRUE, engine = "emeans", K_search = "xmeans", ncores = 1)
-#' fit_xe$K
+#' pb <- aggregate(fit_xe, Y_sp)
+#' c(K = fit_xe$K, conserved = sum(pb$Y_agg) == sum(Y_sp))
 #' @aliases auto_cluster
 #' @export
 gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
                      mode = c("mixture", "hard", "admixture"),
-                     ic = c("icl", "bic", "prediction", "support"),
+                     ic = c("icl", "bic", "prediction", "support", "gic"),
                      sparse = FALSE, alpha = 0.05,
                      cov_type = c("shared", "diagonal", "spherical"),
-                     engine = c("auto", "em", "emeans"),
+                     engine = c("auto", "em", "emeans", "agglomerative"),
+                     margin = 1L,
+                     linkage = c("auto", "bregman", "ward"),
+                     rowbins = 1L,
                      K_search = c("auto", "grid", "xmeans"),
                      epochs = 6L, batch_size = NULL, polish = 1L,
                      trials = 1L,
@@ -202,7 +226,10 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
   ic <- match.arg(ic)
   cov_type <- match.arg(cov_type)
   engine <- match.arg(engine)
+  linkage <- match.arg(linkage)
   K_search <- match.arg(K_search)
+  margin_i <- as.integer(margin)
+  if (!margin_i %in% c(1L, 2L)) stop("margin must be 1 (rows) or 2 (columns).")
   ncores <- .check_ncores(ncores)
   trials_i <- max(1L, as.integer(trials))
   cov_id <- match(cov_type, c("diagonal", "shared", "spherical")) - 1L
@@ -226,6 +253,146 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
       if (missing(trials)) trials_i <- 2L
     }
   }
+
+  # Unified Agglomerative Bregman / Ward Engine (rows if margin = 1, columns/channels if margin = 2)
+  if (engine == "agglomerative") {
+    if (adm_mode) stop("engine = 'agglomerative' does not support mode = 'admixture'.")
+    fam_use <- if (identical(family, "auto") || is.null(family)) stats::gaussian() else family
+    if (is.function(fam_use)) fam_use <- fam_use()
+    if (is.list(fam_use) && !inherits(fam_use, "family")) {
+      stop("engine = 'agglomerative' requires a single homogeneous scalar family.")
+    }
+    fs_agg <- .parse_one_family(fam_use)
+    W_mat <- if (margin_i == 2L) as.matrix(Y) else t(as.matrix(Y))
+    storage.mode(W_mat) <- "double"
+    n_feat <- nrow(W_mat); n_items <- ncol(W_mat)
+    item_nm <- colnames(W_mat); if (is.null(item_nm)) item_nm <- paste0("item", seq_len(n_items))
+    feat_nm <- rownames(W_mat); if (is.null(feat_nm)) feat_nm <- paste0("V", seq_len(n_feat))
+
+    # Map unified ic to agglomerative criterion
+    agg_crit <- switch(ic, prediction = "aic", support = "mbic", gic = "gic", bic = "bic", icl = "bic")
+    agg_meth <- if (fs_agg$fid == 1L && (is.null(offset) || identical(offset, "size"))) "poissondist" else "deviance"
+    agg_link <- if (linkage == "auto") NULL else linkage
+    sf_use <- if (agg_meth == "poissondist") {
+      if (is.numeric(offset) && length(offset) == n_items) exp(offset) else colSums(pmax(W_mat, 0), na.rm = TRUE)
+    } else {
+      rep(1.0, n_items)
+    }
+    k_fix <- if (!is.null(K)) as.integer(K[1L]) else NULL
+    k_max_use <- if (!is.null(K)) max(as.integer(K)) else min(as.integer(K_max), max(1L, n_items))
+    w_use <- if (is.null(weights)) NULL else if (margin_i == 2L) weights else if (is.matrix(weights)) t(weights) else weights
+
+    res_ag <- .agglomerative_bregman_fit(
+      Ym = W_mat, weights = w_use, family = fs_agg$f, method = agg_meth,
+      size_fac = sf_use, rowbins = rowbins, nthreads = ncores,
+      linkage = agg_link, criterion = agg_crit, k = k_fix, k.max = k_max_use, dispersion = 1.0
+    )
+    K_win <- max(res_ag$clusterids)
+    cl_names <- paste0("C", seq_len(K_win))
+    gam <- matrix(0.0, n_items, K_win, dimnames = list(item_nm, cl_names))
+    gam[cbind(seq_len(n_items), res_ag$clusterids)] <- 1.0
+    pi_hat <- tabulate(res_ag$clusterids, nbins = K_win) / n_items
+    names(pi_hat) <- cl_names
+
+    # Full-resolution profile centroids (n_feat x K_win)
+    mu_mat <- if (!is.null(res_ag$centres) && nrow(res_ag$centres) == n_feat) {
+      res_ag$centres
+    } else {
+      agg_prof <- .aggregate_by_clusters(W_mat, weights = w_use, family = fs_agg$f,
+                                         clusterids = res_ag$clusterids, margin = 2L)
+      agg_prof$Y_agg
+    }
+    dimnames(mu_mat) <- list(feat_nm, cl_names)
+
+    ic_tab <- if (!is.null(res_ag$history)) {
+      data.frame(K = res_ag$history$k,
+                 loglik = -0.5 * res_ag$history$deviance,
+                 df = res_ag$history$df,
+                 active_features = rep(n_feat, nrow(res_ag$history)),
+                 bic = res_ag$history$deviance + res_ag$history$allocation_loss + log(max(3, n_feat)) * res_ag$history$df,
+                 icl = res_ag$history$IC,
+                 score = res_ag$history$IC)
+    } else {
+      data.frame(K = K_win, loglik = NA_real_, df = NA_real_, active_features = n_feat,
+                 bic = NA_real_, icl = NA_real_, score = NA_real_)
+    }
+    win_r <- which(ic_tab$K == K_win)[1L]
+    if (is.na(win_r)) win_r <- 1L
+    if (is.null(keep_data)) keep_data <- (as.double(n_items) * as.double(n_feat) <= 5e5)
+
+    return(structure(list(
+      K = as.integer(K_win),
+      cluster = as.integer(res_ag$clusterids),
+      gamma = gam,
+      pi = pi_hat,
+      mu = mu_mat,
+      disp = matrix(1.0, n_feat, K_win, dimnames = list(feat_nm, cl_names)),
+      pi0 = matrix(0.0, n_feat, K_win, dimnames = list(feat_nm, cl_names)),
+      alpha_dm = NULL,
+      cat_p = vector("list", n_feat),
+      null_mu = rowMeans(W_mat, na.rm = TRUE),
+      null_disp = rep(1.0, n_feat),
+      null_pi0 = rep(0.0, n_feat),
+      null_cat_p = vector("list", n_feat),
+      active_features = stats::setNames(rep(TRUE, n_feat), feat_nm),
+      selected_features = feat_nm,
+      loglik = ic_tab$loglik[win_r],
+      bic = ic_tab$bic[win_r],
+      icl = ic_tab$icl[win_r],
+      ic = ic,
+      ic_table = ic_tab,
+      mode = "hard",
+      engine = "agglomerative",
+      margin = margin_i,
+      linkage = res_ag$linkage,
+      hc = res_ag$hc,
+      D = res_ag$D,
+      size_fac = res_ag$size_fac,
+      rowbins = res_ag$rowbins,
+      K_search = "agglomerative",
+      sparse = FALSE,
+      cov_type = cov_type,
+      fid_vec = rep(as.integer(fs_agg$fid), n_feat),
+      fspecs = rep(list(fs_agg), n_feat),
+      param2_vec = rep(as.numeric(fs_agg$param2), n_feat),
+      n_levels_vec = integer(n_feat),
+      cuts_list = vector("list", n_feat),
+      n = n_items, p = n_feat,
+      n_missing = sum(!is.finite(W_mat)),
+      iterations = max(0L, n_items - K_win),
+      converged = TRUE,
+      elapsed = as.numeric(proc.time()[3L] - t0),
+      data = if (isTRUE(keep_data)) list(Y = t(W_mat), O = matrix(0.0, 1L, 1L), W = matrix(1.0, 1L, 1L)) else NULL,
+      call = match.call()
+    ), class = "autoCluster"))
+  }
+
+  # For EM / e-means engines, clustering columns (margin = 2) simply transposes Y once
+  if (margin_i == 2L) {
+    if (is.data.frame(Y)) stop("margin = 2 requires a numeric or sparse matrix, not a mixed-type data.frame.")
+    Y <- if (inherits(Y, "sparseMatrix")) Matrix::t(Y) else t(as.matrix(Y))
+    if (is.matrix(weights)) weights <- t(weights)
+    if (is.matrix(offset)) offset <- t(offset)
+  }
+
+  # Support unified offset = "size" (auto log library-size / channel-TIC offset!)
+  if (is.character(offset) && length(offset) == 1L) {
+    if (!tolower(offset) %in% c("size", "size_factor", "library")) {
+      stop("Character offset must be 'size' (auto log total-count offset).")
+    }
+    if (inherits(Y, "sparseMatrix")) {
+      Y_pos <- Y
+      if (any(Y_pos@x < 0, na.rm = TRUE)) Y_pos@x[Y_pos@x < 0] <- 0
+      rs <- Matrix::rowSums(Y_pos, na.rm = TRUE)
+    } else {
+      rs <- rowSums(pmax(as.matrix(Y), 0), na.rm = TRUE)
+    }
+    med_rs <- stats::median(rs[rs > 0])
+    if (!is.finite(med_rs) || med_rs <= 0) med_rs <- 1.0
+    offset <- log(pmax(rs, 1e-8 * med_rs) / med_rs)
+  }
+
+  if (ic == "gic") ic <- "bic"
 
   if (adm_mode) {
     if (identical(family, "auto") || is.null(family)) family <- stats::binomial()
@@ -602,6 +769,7 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
       ic_table = ic_tab,
       mode = mode,
       engine = "emeans",
+      margin = margin_i,
       K_search = if (use_xmeans) "xmeans" else "grid",
       sparse = isTRUE(sparse),
       cov_type = cov_type,
@@ -759,6 +927,7 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
     ic_table = ic_tab,
     mode = mode,
     engine = "em",
+    margin = margin_i,
     K_search = "grid",
     sparse = isTRUE(sparse),
     cov_type = cov_type,

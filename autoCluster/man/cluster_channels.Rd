@@ -92,9 +92,9 @@ Poisson scans (default \code{1L}). Returned aggregates keep all original rows.}
   \code{glmAggregate()} returns \code{list(Y_agg, weights_agg)}.
 }
 \description{
-OpenMP-parallelised channel clustering and aggregation engine for multichannel
-GLM deconvolution and chromatographic compression (such as GC/MS
-mass-channel pre-clustering).
+Compatibility wrapper around \code{\link{gcluster}(..., margin = 2, engine = "agglomerative")}
+and \code{\link{aggregate.autoCluster}} for multichannel GLM deconvolution and
+chromatographic compression (such as GC/MS mass-channel pre-clustering).
 Performs exact priority-queue agglomerative Bregman merging (Banerjee et al.
 2005; Telgarsky & Dasgupta 2012) or Ward clustering on \code{\link{cluster_dist}},
 selects optimal cut \eqn{k} by GIC/BIC/AIC/EBIC/MBIC/dynamicTreeCut or fixed
@@ -108,9 +108,9 @@ peaks <- cbind(dnorm(x, 60, 6), dnorm(x, 120, 7), dnorm(x, 190, 6), dnorm(x, 250
 spectra <- matrix(0, 4, 24)
 for (g in 1:4) spectra[g, ((g - 1) * 6 + 1):(g * 6)] <- runif(6, 50, 150)
 Y <- matrix(rpois(300 * 24, 0.5 + peaks \%*\% spectra), 300, 24)
-cl <- glmCluster(Y, family = poisson("identity"), method = "poissondist",
-                 rowbins = 5L, k.max = 10L, nthreads = 1L)
-table(cl$clusterids)
-agg <- glmAggregate(Y, family = poisson("identity"), clusterids = cl$clusterids)
+# Unified gcluster() + aggregate() workflow:
+fit <- gcluster(Y, margin = 2L, family = poisson(), engine = "agglomerative",
+                rowbins = 5L, K_max = 10L, ncores = 1L)
+agg <- aggregate(fit, Y)
 c(orig_total = sum(Y), agg_total = sum(agg$Y_agg), n_groups = ncol(agg$Y_agg))
 }

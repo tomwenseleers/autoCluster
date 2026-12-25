@@ -47,8 +47,8 @@ navbar:
       text: Benchmarks
       href: articles/benchmarks.html
 reference:
-- title: Core Unified Mixture, Admixture, Feature-Sparse & Co-Clustering
-  desc: Fit exponential-family mixtures, zero-copy sparse CSR Bregman X-e-means, diploid population structure & continuous admixture (including direct 2-bit PLINK .bed/.bim/.fam files), mixed-type tables, group-L0 feature-selecting clustering, and Latent Block Model co-clustering with automatic K selection and native NAs.
+- title: Core Unified Clustering, Co-Clustering & Aggregation
+  desc: Fit exponential-family mixtures, zero-copy sparse CSR Bregman X-e-means, agglomerative Bregman/Ward trees (rows or columns via margin = 1/2), diploid population structure & continuous admixture (including direct 2-bit PLINK .bed/.bim/.fam and 10x Genomics .mtx/.h5/.h5ad files), mixed-type tables, group-L0 feature selection, and Latent Block Model co-clustering—plus print/plot/predict and sufficient-statistic aggregate() (scRNA-seq pseudobulking and multichannel compression).
   contents:
   - gcluster
   - read_10x
@@ -66,11 +66,6 @@ reference:
   - cluster_tobit
   - cluster_ordinal
   - cluster_multinom
-- title: Channel Clustering & Aggregation (GC/MS & Multichannel GLMs)
-  desc: OpenMP Witten Poisson distance, exact priority-queue Bregman agglomeration, and sufficient-statistic channel aggregation for multichannel chromatography and deconvolution.
-  contents:
-  - cluster_dist
-  - cluster_channels
 - title: Exact Finite-Sample Post-Clustering Inference & Simulation
   desc: Universal inference for K, universal feature confirmation, Poisson count thinning, Gaussian data fission, and simulation benchmarks.
   contents:
@@ -81,3 +76,8 @@ reference:
   - sim_cluster
   - sim_mixed_cluster
   - sim_sparse_scrna
+- title: Exponential-Family Dissimilarities & Compatibility Wrappers
+  desc: Low-level OpenMP Witten Poisson and pooled-deviance dissimilarities, plus backward-compatible multichannel wrappers delegating to gcluster(..., margin = 2, engine = 'agglomerative') and aggregate().
+  contents:
+  - cluster_dist
+  - cluster_channels

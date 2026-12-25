@@ -203,7 +203,7 @@ Table~\ref{tab:eco} summarises four additional domains demonstrating the cross-d
   \item \textbf{High-dimensional sparse clustering ($300 \times 1{,}500$, $s = 30$ signals):} \code{gcluster(..., sparse = TRUE)} automatically recovers $\widehat K = 3$, \textbf{ARI $= 1.000$}, and informative feature $F_1 = 0.947$ (27/30 true markers) in 1.91\,s.
   \item \textbf{Real ecology (\code{vegan::mite}, $70 \times 35$ counts):} \code{gbicluster(..., family = cluster\_nb(2))} discovers $K_r = 4$ peatland site blocks $\times$ $K_c = 4$ oribatid mite guilds in 0.18\,s, explaining $R^2 = 0.549$ of habitat water-content variation purely unsupervised.
   \item \textbf{Real evolution (\code{ape::carnivora}, $112 \times 8$ log traits, 122 \code{NA}s):} \code{cluster\_student\_t(df = 4)} clusters all 112 carnivore species natively across all 122 missing trait entries in 0.14\,s into $K = 5$ convergent allometric body-plan guilds (cutting across Feliformia/Caniformia).
-  \item \textbf{GC/MS channel pre-clustering ($5{,}000 \times 226 \to 32$):} \code{glmCluster(..., method = "poissondist", rowbins = 5L, k = 32L)} completes in \textbf{0.44\,s} with \textbf{exact channel ARI $= 1.000$} and exact total count conservation (\code{sum(Y\_agg) == sum(Y)}).
+  \item \textbf{GC/MS channel pre-clustering ($5{,}000 \times 226 \to 32$):} \code{gcluster(Y, margin = 2, family = poisson(), engine = "agglomerative", rowbins = 5L, K = 32L)} followed by \code{aggregate(fit, Y)} (also callable via \code{glmCluster()}) completes in \textbf{0.44\,s} with \textbf{exact channel ARI $= 1.000$} and exact total count conservation (\code{sum(agg\$Y\_agg) == sum(Y)}).
 \end{itemize}
 
 \begin{table}[t]
@@ -219,7 +219,7 @@ Table~\ref{tab:eco} summarises four additional domains demonstrating the cross-d
 High-Dim.\ Sparse ($300\times 1{,}500$, $s=30$) & \auto\ Sparse $L_0$ (ICL) & 1.91 & $\widehat K=3$, ARI $= 1.000$, Feature $F_1 = 0.947$ ($k=27$) \\
 Real Ecology \code{vegan::mite} ($70\times 35$) & \auto\ NB2 LBM Co-clustering & 0.18 & $4$ site blocks $\times$ $4$ species guilds (Water $R^2 = 0.549$) \\
 Real Evolution \code{ape::carnivora} (122 \code{NA}s) & \auto\ Student-$t$ (native \code{NA}) & 0.14 & $K=5$ allometric body-plan clusters \\
-GC/MS Pre-clustering ($5{,}000\times 226 \to 32$) & \code{glmCluster()} / \code{glmAggregate()} & 0.44 & Exact channel ARI $= 1.000$; exact count conservation \\
+GC/MS Pre-clustering ($5{,}000\times 226 \to 32$) & \code{gcluster(..., margin=2)} + \code{aggregate()} & 0.44 & Exact channel ARI $= 1.000$; exact count conservation \\
 \bottomrule
 \end{tabularx}
 \end{table}

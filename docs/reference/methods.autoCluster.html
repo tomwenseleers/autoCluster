@@ -66,9 +66,12 @@ new observations, and visualise fitted <code>"autoCluster"</code> models.</p>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'autoCluster'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">x</span>, Y <span class="op">=</span> <span class="cn">NULL</span>, weights <span class="op">=</span> <span class="cn">NULL</span>, margin <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'autoCluster'</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span></span>
 <span>  <span class="va">x</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clusters"</span>, <span class="st">"umap"</span>, <span class="st">"tsne"</span>, <span class="st">"admixture"</span>, <span class="st">"ic"</span>, <span class="st">"centroids"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clusters"</span>, <span class="st">"umap"</span>, <span class="st">"tsne"</span>, <span class="st">"admixture"</span>, <span class="st">"dendrogram"</span>, <span class="st">"ic"</span>, <span class="st">"centroids"</span><span class="op">)</span>,</span>
 <span>  newdata <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  top <span class="op">=</span> <span class="fl">25L</span>,</span>
 <span>  max_points <span class="op">=</span> <span class="fl">5000L</span>,</span>
@@ -111,8 +114,22 @@ new observations, and visualise fitted <code>"autoCluster"</code> models.</p>
 <code>"tsne"</code> (Barnes-Hut t-SNE 2-D embedding via <span class="pkg">Rtsne</span>),
 <code>"admixture"</code> (STRUCTURE / ADMIXTURE stacked ancestry barplot of
 posterior/admixture proportions <code>gamma</code>),
+<code>"dendrogram"</code> (agglomerative Bregman/Ward tree for <code>engine = "agglomerative"</code>),
 <code>"ic"</code> (selection curve across \(K\)), or <code>"centroids"</code>
 (heatmap of top differentiating features).</p></dd>
+
+
+<dt id="arg-y">Y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
+<dd><p>Data matrix (dense or sparse <code>dgCMatrix</code>) to collapse by
+cluster membership in <code><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate()</a></code>; defaults to <code>x$data$Y</code> when
+stored.</p></dd>
+
+
+<dt id="arg-margin">margin<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
+<dd><p>Dimension along which to aggregate in <code><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate()</a></code>
+(defaults to <code>x$margin</code>: <code>1L</code> for row aggregation such as
+scRNA-seq pseudobulking, <code>2L</code> for column/channel compression such as
+GC/MS or microbiome guilds).</p></dd>
 
 
 <dt id="arg-top">top<a class="anchor" aria-label="anchor" href="#arg-top"></a></dt>
