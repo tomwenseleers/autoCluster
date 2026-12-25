@@ -11,9 +11,52 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-All results below are reproduced directly by `benchmarks/01_autoCluster_benchmarks.R`.
+All results below are reproduced directly by `benchmarks/01_autoCluster_benchmarks.R`, `benchmarks/04_emeans_20k_scrna.R`, and `benchmarks/05_scrna_20k_vs_literature.R` (8-core Windows workstation, R 4.5.0, GCC 14.2 `-O2 -fopenmp`).
 
-## 1. Single-Cell RNA-seq (ZINB) & Microbiome (Dirichlet-Multinomial)
+## 1. Atlas-Scale $20{,}000 \times 20{,}000$ Sparse scRNA-seq: Bregman e-means & Divisive X-e-means
+
+Operating directly on zero-copy CSR rows without ever densifying the `dgCMatrix` (`16.7M nnz`, `95.82%` zeros, `193.8 MB` sparse vs. `3,200 MB` dense), `autoCluster` delivers **102×–630×** speedups over full-batch dense EM (`1,200 × 200` ZINB: `0.05–0.31 s` vs. `31.52 s`) and **4.70×** 8-core OpenMP scaling on `20,000 × 20,000` (`41.27 s → 8.79 s`):
+
+| Task (`20,000 × 20,000`, `16.7M nnz`, $K^\star = 8$, $s = 800$) | Family / Mode | $K$ Search | Time (s) | $\widehat K$ | ARI | Marker $F_1$ |
+|---|---|---|---:|---:|---:|---:|
+| Fixed $K=8$ Sparse CSR Bregman e-means | Poisson (hard) | fixed | 1.44 | 8 | **1.000** | **1.000** |
+| Fixed $K=8$ Sparse CSR Bregman e-means | Poisson (mixture) | fixed | 1.25 | 8 | **1.000** | **1.000** |
+| Fixed $K=8$ Sparse CSR Bregman e-means | ZINB (mixture) | fixed | 8.80 | 8 | **1.000** | **1.000** |
+| Auto-$K$ Divisive Bregman X-e-means | Poisson (mixture) | `xmeans` | **4.06** | **8** | **1.000** | **1.000** |
+| Auto-$K$ Divisive Bregman X-e-means | NB2 (mixture) | `xmeans` | **12.69** | **8** | **1.000** | **1.000** |
+| Auto-$K$ Divisive Bregman X-e-means | ZINB (mixture) | `xmeans` | 81.55 | **8** | **1.000** | **1.000** |
+
+![Sparse CSR Bregman e-means and divisive Bregman X-e-means on 20,000 x 20,000 sparse scRNA-seq](figures/fig4_emeans_20k_scrna.png){width=100%}
+
+## 2. Head-to-Head $20{,}000 \times 20{,}000$ Benchmark vs. Seurat v5, SCTransform & Scanpy-Style Leiden
+
+We compare `autoCluster` directly on the same sparse `dgCMatrix` against the standard scRNA-seq literature pipelines across three regimes: **(A)** balanced atlas ($K^\star = 8$, 30% dropout), **(B)** challenging imbalanced atlas (45% dropout, $\theta = 1.2$, 15× library-depth spread, subtypes from 22% down to a 2% rare population, moderate 6× fold), and **(C)** pure homogeneous null ($10{,}000 \times 20{,}000$, $K^\star = 1$):
+
+| Scenario | Method | Auto-$K$? | Time (s) | $\widehat K$ ($K^\star$) | ARI | Rare $F_1$ | Marker $F_1$ |
+|---|---|:---:|---:|---:|---:|---:|---:|
+| **A.** Balanced `20k × 20k` | `autoCluster` Poisson X-e-means | Yes | **4.50** | **8** (8) | **1.000** | — | **1.000** |
+| **A.** Balanced `20k × 20k` | `autoCluster` NB2 X-e-means | Yes | **11.43** | **8** (8) | **1.000** | — | **1.000** |
+| **A.** Balanced `20k × 20k` | `autoCluster` ZINB X-e-means | Yes | 60.19 | **8** (8) | **1.000** | — | **1.000** |
+| **A.** Balanced `20k × 20k` | Seurat v5 LogNorm + Louvain (`res=0.8`) | No | 15.55 | 8 (8) | 0.951 | — | — |
+| **A.** Balanced `20k × 20k` | Seurat v5 SCTransform + Louvain (`res=0.8`) | No | 50.37 | 8 (8) | 0.968 | — | — |
+| **A.** Balanced `20k × 20k` | Scanpy-style `log1p`+PCA+Leiden (`res=0.8`) | No | 8.56 | 8 (8) | 1.000 | — | — |
+| **A.** Balanced `20k × 20k` | Sparse PCA(30) + $k$-means (oracle $K$) | No | 5.45 | 8 (8) | 0.838 | — | — |
+| **B.** Challenging `20k × 20k` | `autoCluster` Poisson X-e-means | Yes | **4.00** | 6 (8) | **0.866** | 0.070 | **0.857** |
+| **B.** Challenging `20k × 20k` | `autoCluster` NB2 X-e-means | Yes | **8.90** | 6 (8) | **0.865** | 0.060 | **0.857** |
+| **B.** Challenging `20k × 20k` | `autoCluster` ZINB X-e-means | Yes | 51.21 | 6 (8) | **0.866** | 0.061 | **0.854** |
+| **B.** Challenging `20k × 20k` | Seurat v5 LogNorm + Louvain (`res=0.8`, def) | No | 16.05 | 11 (8) | 0.731 | 0.878 | — |
+| **B.** Challenging `20k × 20k` | Seurat v5 LogNorm + Louvain (`res=0.2`, tuned) | No | 15.72 | 8 (8) | 0.884 | 0.888 | — |
+| **B.** Challenging `20k × 20k` | Seurat v5 SCTransform + Louvain (`res=0.8`) | No | 48.93 | 13 (8) | 0.736 | 0.754 | — |
+| **B.** Challenging `20k × 20k` | Scanpy-style `log1p`+PCA+Leiden (`res=0.8`) | No | 17.75 | 15 (8) | 0.324 | 0.076 | — |
+| **B.** Challenging `20k × 20k` | Sparse PCA(30) + $k$-means (oracle $K$) | No | 2.85 | 8 (8) | 0.247 | 0.097 | — |
+| **C.** Pure Null `10k × 20k` | `autoCluster` NB2 X-e-means | Yes | **0.74** | **1** (1) | **Exact** | — | — |
+| **C.** Pure Null `10k × 20k` | `autoCluster` ZINB X-e-means | Yes | **2.45** | **1** (1) | **Exact** | — | — |
+| **C.** Pure Null `10k × 20k` | Seurat v5 LogNorm + Louvain (`res=0.2 / 0.8`) | No | 8.34 | 2–4 (1) | Over-split | — | — |
+| **C.** Pure Null `10k × 20k` | Scanpy-style `log1p`+PCA+Leiden (`res=0.3 / 0.8`) | No | 6.73 | 2–9 (1) | Over-split | — | — |
+
+![20,000 x 20,000 scRNA-seq head-to-head comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style Leiden with side-by-side UMAP](figures/fig5_scrna_20k_vs_seurat.png){width=100%}
+
+## 3. Single-Cell RNA-seq Dropout (ZINB) & Microbiome (Dirichlet–Multinomial)
 
 | Dataset | Method | Time (s) | $\widehat K$ ($K^\star$) | ARI | Marker $F_1$ |
 |---|---|---:|---:|---:|---:|
@@ -26,7 +69,7 @@ All results below are reproduced directly by `benchmarks/01_autoCluster_benchmar
 
 ![Single-cell RNA-seq ZINB and microbiome Dirichlet-Multinomial clustering benchmarks](figures/fig1_scrna_and_dm.png){width=100%}
 
-## 2. Mixed-Type Medical Phenotyping (15% `NA`, Tobit LOD) & Outlier Robustness
+## 4. Mixed-Type Medical Phenotyping (15% `NA`, Tobit LOD) & Outlier Robustness
 
 | Scenario | Method | Time (s) | $\widehat K$ ($K^\star$) | ARI |
 |---|---|---:|---:|---:|
@@ -38,7 +81,7 @@ All results below are reproduced directly by `benchmarks/01_autoCluster_benchmar
 
 ![Mixed-type clinical phenotyping and Student-t outlier robustness benchmarks](figures/fig2_medical_and_outliers.png){width=100%}
 
-## 3. High-Dim Sparse, Ecology, Evolution & GC/MS Channel Pre-Clustering
+## 5. High-Dim Sparse, Ecology, Evolution & GC/MS Channel Pre-Clustering
 
 | Task | Method | Time (s) | Key Result |
 |---|---|---:|---|
@@ -47,6 +90,6 @@ All results below are reproduced directly by `benchmarks/01_autoCluster_benchmar
 | Real Evolution `ape::carnivora` (`112 × 8`, 122 `NA`s) | `autoCluster Student-t` (native `NA`) | 0.14 | $K = 5$ convergent allometric body-plan guilds |
 | GC/MS Pre-clustering (`5,000 × 226 → 32`) | `glmCluster()` / `glmAggregate()` | 0.44 | **Exact channel ARI = 1.000**, exact count conservation |
 
-## 4. 100-Replicate Universal $K$-Test & Post-Clustering Double-Dipping Calibration
+## 6. 100-Replicate Universal $K$-Test & Post-Clustering Double-Dipping Calibration
 
 ![100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission](figures/fig3_calibration_double_dipping.png){width=100%}

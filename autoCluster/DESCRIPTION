@@ -1,6 +1,6 @@
 Package: autoCluster
 Type: Package
-Title: Unified Exponential-Family Mixture, Bregman, Feature-Sparse, and Co-Clustering with Automatic K Selection and Universal Inference
+Title: Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference
 Version: 0.1.0
 Date: 2026-12-25
 Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
@@ -26,10 +26,10 @@ BugReports: https://github.com/tomwenseleers/autoCluster/issues
 License: GPL (>= 2)
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Imports: Rcpp, Matrix, stats, utils, parallel, MASS
+Imports: Rcpp, Matrix, methods, stats, utils, parallel, MASS
 LinkingTo: Rcpp
-Suggests: ape, vegan, ggplot2, ggrepel, fastcluster, dynamicTreeCut,
-    testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
+Suggests: ape, vegan, ggplot2, ggrepel, uwot, Rtsne, irlba, fastcluster,
+    dynamicTreeCut, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
 VignetteBuilder: knitr
 SystemRequirements: C++17, OpenMP (optional)
 NeedsCompilation: yes

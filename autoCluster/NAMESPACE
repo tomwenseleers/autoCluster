@@ -26,6 +26,7 @@ export(glmCluster)
 export(glmDist)
 export(sim_cluster)
 export(sim_mixed_cluster)
+export(sim_sparse_scrna)
 export(validate_K)
 export(validate_cluster_features)
 importFrom(Matrix,

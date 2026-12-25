@@ -42,8 +42,9 @@ glmDist(
 A labelled \code{"dist"} object.
 }
 \description{
-Drop-in OpenMP-parallelised channel dissimilarity calculator compatible with
-\code{L0glm::glmDist()} (used by \pkg{logconNMF}). Supports Witten's (2011)
+OpenMP-parallelised channel dissimilarity calculator for multichannel GLM
+response matrices (such as gas-chromatography/mass-spectrometry [GC/MS]
+chromatograms and multichannel spectroscopy). Supports Witten's (2011)
 size-adjusted Gamma(1,1)-smoothed Poisson likelihood-gain dissimilarity
 (\code{method = "poissondist"}) and pooled-deviance Bregman dissimilarity
 (\code{method = "deviance"}) across Gaussian, Poisson, binomial, Gamma,

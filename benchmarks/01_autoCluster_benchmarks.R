@@ -4,7 +4,7 @@
 #  3. Mixed-Type Medical Cohort (Tobit LOD + Ordinal + Binary + Poisson + Gaussian + 15% NA)
 #     & Outlier-Robust Student-t vs Gaussian GMM vs k-means
 #  4. High-Dim Sparse Clustering (p=1,500, s=30), Real Ecology (vegan::mite LBM Co-clustering),
-#     Real Evolution (ape::carnivora), GC/MS Channel Aggregation (glmCluster/glmAggregate for logconNMF),
+#     Real Evolution (ape::carnivora), GC/MS Channel Aggregation (glmCluster/glmAggregate),
 #     and 100-Rep Universal K-Test & Post-Clustering Double-Dipping Calibration!
 
 suppressPackageStartupMessages({
@@ -211,7 +211,7 @@ eco_rows[[4]] <- data.frame(
   stringsAsFactors = FALSE
 )
 
-# 4D: GC/MS Channel Preclustering & Aggregation (logconNMF workflow: 5,000 scans x 226 m/z -> 32 groups)
+# 4D: GC/MS Channel Preclustering & Aggregation (multichannel chromatography: 5,000 scans x 226 m/z -> 32 groups)
 set.seed(404L)
 t_grid <- seq_len(5000L)
 n_pk <- 40L

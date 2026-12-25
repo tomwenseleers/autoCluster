@@ -92,9 +92,9 @@ Poisson scans (default \code{1L}). Returned aggregates keep all original rows.}
   \code{glmAggregate()} returns \code{list(Y_agg, weights_agg)}.
 }
 \description{
-Drop-in OpenMP-parallelised channel clustering and aggregation engine fully
-compatible with \code{L0glm::glmCluster()} and \code{L0glm::glmAggregate()}
-(for seamless use in \pkg{logconNMF} and multichannel GC/MS deconvolution).
+OpenMP-parallelised channel clustering and aggregation engine for multichannel
+GLM deconvolution and chromatographic compression (such as GC/MS
+mass-channel pre-clustering).
 Performs exact priority-queue agglomerative Bregman merging (Banerjee et al.
 2005; Telgarsky & Dasgupta 2012) or Ward clustering on \code{\link{cluster_dist}},
 selects optimal cut \eqn{k} by GIC/BIC/AIC/EBIC/MBIC/dynamicTreeCut or fixed

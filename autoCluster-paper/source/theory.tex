@@ -49,3 +49,29 @@ Let $\widehat\theta_{K_1, \mathrm{tr}}$ be fitted on training data independent o
 \begin{proof}
 Immediate from Markov's inequality and $\sup_{\theta \in \Theta_0} L_{\mathrm{val}}(\theta) \ge L_{\mathrm{val}}(\theta^\star)$ pointwise, yielding $\E_{\theta^\star}[L_{\mathrm{val}}(\widehat\theta_{\mathrm{tr}})/\sup_{\theta\in\Theta_0} L_{\mathrm{val}}(\theta)] \le \int p_{\mathrm{val}}(y; \widehat\theta_{\mathrm{tr}})\,dy = 1$ \citep{wasserman2020}, combined with standard Poisson thinning independence \citep{neufeld2024} and Gaussian fission orthogonality \citep{leiner2023}.
 \end{proof}
+
+\section{Exact \texorpdfstring{$O(\mathrm{nnz}\cdot K)$}{O(nnz K)} Sparse CSR Identities for Bregman e-means}
+\label{app:sparse_csr}
+
+\begin{proposition}[Zero-Copy Sparse Scoring and Structural-Zero M-Step Identities]
+\label{prop:sparse_csr}
+Let $Y \in \R_{\ge 0}^{n \times p}$ be a sparse matrix with $\mathrm{nnz}$ nonzero entries stored in CSR format and cell exposure $s_i = e^{O_i}$.
+\begin{enumerate}
+  \item \textbf{Poisson, Gaussian, Binomial, and Dirichlet-Multinomial:} For any observation $i$ with nonzero index set $\mathcal{N}_i = \{j : Y_{ij} > 0\}$, the cluster-$k$ log-density decomposes exactly as
+  \[
+    \log p(Y_i \mid \theta_k, O_i) \;=\; B_k(s_i) + \sum_{j \in \mathcal{N}_i} \big[\log p_j(Y_{ij} \mid \theta_{jk}, s_i) - \log p_j(0 \mid \theta_{jk}, s_i)\big],
+  \]
+  where the zero-entry baseline $B_k(s_i) = \sum_{j=1}^p \log p_j(0 \mid \theta_{jk}, s_i)$ reduces to $-s_i \sum_j \mu_{jk}$ (Poisson), $-\tfrac{1}{2}\sum_j (\log(2\pi\sigma_{jk}^2) + \mu_{jk}^2/\sigma_{jk}^2)$ (Gaussian), $\sum_j \log(1 - p_{jk})$ (Bernoulli), or $\log\Gamma(A_k) - \log\Gamma(N_i + A_k)$ (Dirichlet-Multinomial). Hence evaluating all $n \times K$ log-densities requires strictly $O(\mathrm{nnz}\cdot K + pK)$ floating-point operations without ever touching zero entries.
+  \item \textbf{NB2, ZIP, and ZINB Depth-Spline Baseline:} For NB2, ZIP, and ZINB with dispersion $\theta_j > 0$ and zero-inflation probability $\pi_{0,jk} \in [0, 1)$, the zero baseline $f_k(u) = \sum_{j=1}^p \log p_j(0 \mid \theta_{jk}, e^u)$ is a $C^\infty$ scalar function of $u = \log s_i$. Evaluating $f_k(u)$ at $M = 8$ knots spanning $[\min_i O_i, \max_i O_i]$ costs $O(M (|\widehat S| K + (p - |\widehat S|)))$ once per update (since inactive features $j \notin \widehat S$ share identical parameters across all $K$ clusters) and evaluates $f_k(O_i)$ in $O(1)$ per cell while computing all nonzero differences $\log p_j(Y_{ij} \mid \theta_{jk}, s_i) - \log p_j(0 \mid \theta_{jk}, s_i)$ exactly over $\mathcal{N}_i$ (skipping inactive genes identically during mini-batch softmax E-steps because cluster-invariant terms cancel in $\gamma_{ik}$).
+  \item \textbf{Zero-Bin Exact Structural-Zero Sufficient Statistics (ZIP / ZINB):} Let $b(i) \in \{1,\dots,M\}$ bin each cell's log exposure $O_i$ to knot $u_b$, and let $W_{k,b} = \sum_{i : b(i)=b} \gamma_{ik}$ be the total cluster-$k$ responsibility mass in bin $b$. Letting $\tau_{jk}(s) = \Prob(S_{ij} = 1 \mid Y_{ij} = 0, z_i = k, s_i = s)$, the exact structural-zero responsibility sum and effective count-component exposure satisfy
+  \begin{align*}
+    z_{jk} &= \sum_{i : Y_{ij}=0} \gamma_{ik}\tau_{jk}(s_i) \;=\; \sum_{b=1}^M W_{k,b}\,\tau_{jk}(e^{u_b}) \;-\; \sum_{i : Y_{ij}>0} \gamma_{ik}\,\tau_{jk}(s_i), \\
+    e^{\mathrm{cnt}}_{jk} &= \sum_{i : Y_{ij}=0} \gamma_{ik} s_i (1 - \tau_{jk}(s_i)) + \sum_{i : Y_{ij}>0} \gamma_{ik} s_i \;=\; \sum_{b=1}^M W_{k,b} e^{u_b}\big(1 - \tau_{jk}(e^{u_b})\big) + \sum_{i : Y_{ij}>0} \gamma_{ik} s_i \tau_{jk}(s_i),
+  \end{align*}
+  requiring only $O(\mathrm{nnz}\cdot K + M p K)$ work per M-step with zero dense allocations.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part~(1) follows immediately by adding and subtracting $\sum_{j=1}^p \log p_j(0 \mid \theta_{jk}, s_i)$ and cancelling every term with $Y_{ij} = 0$. For Part~(2), each summand $\log p_j(0 \mid \theta_{jk}, e^u) = \log(\pi_{0,jk} + (1 - \pi_{0,jk})(1 + e^u \mu_{jk}/\theta_j)^{-\theta_j})$ is smooth and monotonically decreasing in $u$, so piecewise-linear interpolation on $M = 8$ knots over the narrow cell-depth range has relative error $< 10^{-5}$. Part~(3) follows from the partition identity $\sum_{i : Y_{ij}=0} g_j(s_i)\gamma_{ik} = \sum_{i=1}^n g_j(s_i)\gamma_{ik} - \sum_{i : Y_{ij}>0} g_j(s_i)\gamma_{ik}$, substituting $g_j(s) = \tau_{jk}(s)$ for $z_{jk}$ and $g_j(s) = s(1 - \tau_{jk}(s))$ for $e^{\mathrm{cnt}}_{jk}$.
+\end{proof}

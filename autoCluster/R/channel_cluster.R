@@ -34,8 +34,9 @@
 
 #' Likelihood-Based Dissimilarities Between GLM Response Channels
 #'
-#' Drop-in OpenMP-parallelised channel dissimilarity calculator compatible with
-#' \code{L0glm::glmDist()} (used by \pkg{logconNMF}). Supports Witten's (2011)
+#' OpenMP-parallelised channel dissimilarity calculator for multichannel GLM
+#' response matrices (such as gas-chromatography/mass-spectrometry [GC/MS]
+#' chromatograms and multichannel spectroscopy). Supports Witten's (2011)
 #' size-adjusted Gamma(1,1)-smoothed Poisson likelihood-gain dissimilarity
 #' (\code{method = "poissondist"}) and pooled-deviance Bregman dissimilarity
 #' (\code{method = "deviance"}) across Gaussian, Poisson, binomial, Gamma,
@@ -95,9 +96,9 @@ glmDist <- cluster_dist
 
 #' Agglomerative Bregman / Ward Clustering and Aggregation of GLM Response Channels
 #'
-#' Drop-in OpenMP-parallelised channel clustering and aggregation engine fully
-#' compatible with \code{L0glm::glmCluster()} and \code{L0glm::glmAggregate()}
-#' (for seamless use in \pkg{logconNMF} and multichannel GC/MS deconvolution).
+#' OpenMP-parallelised channel clustering and aggregation engine for multichannel
+#' GLM deconvolution and chromatographic compression (such as GC/MS
+#' mass-channel pre-clustering).
 #' Performs exact priority-queue agglomerative Bregman merging (Banerjee et al.
 #' 2005; Telgarsky & Dasgupta 2012) or Ward clustering on \code{\link{cluster_dist}},
 #' selects optimal cut \eqn{k} by GIC/BIC/AIC/EBIC/MBIC/dynamicTreeCut or fixed

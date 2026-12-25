@@ -15,6 +15,11 @@ gcluster(
   sparse = FALSE,
   alpha = 0.05,
   cov_type = c("shared", "diagonal", "spherical"),
+  engine = c("auto", "em", "emeans"),
+  K_search = c("auto", "grid", "xmeans"),
+  epochs = 6L,
+  batch_size = NULL,
+  polish = 1L,
   offset = NULL,
   weights = NULL,
   nstart = 4L,
@@ -35,6 +40,11 @@ auto_cluster(
   sparse = FALSE,
   alpha = 0.05,
   cov_type = c("shared", "diagonal", "spherical"),
+  engine = c("auto", "em", "emeans"),
+  K_search = c("auto", "grid", "xmeans"),
+  epochs = 6L,
+  batch_size = NULL,
+  polish = 1L,
   offset = NULL,
   weights = NULL,
   nstart = 4L,
@@ -82,6 +92,29 @@ selection when \code{sparse = TRUE} and \code{ic = "support"} (default \code{0.0
 features: \code{"shared"} (default, pooled variance across clusters per
 feature—most stable in high dimensions), \code{"diagonal"} (cluster-specific
 variances), or \code{"spherical"} (single shared variance).}
+
+\item{engine}{Optimisation engine: \code{"auto"} (default; uses exact
+full-batch EM on small/moderate or mixed-type tables and automatically
+dispatches to sparse CSR OpenMP Bregman e-means on large sparse
+\code{dgCMatrix} or large homogeneous matrices), \code{"em"} (full-batch EM),
+or \code{"emeans"} (mini-batch EMA sufficient-statistic Bregman e-means /
+online e-EM with cosine schedule and dead-cluster revival; Bessa et al. 2026).}
+
+\item{K_search}{Strategy for selecting \eqn{K} when \code{K = NULL}:
+\code{"auto"} (uses divisive \code{"xmeans"} when \code{engine = "emeans"}
+and \code{"grid"} for full-batch EM), \code{"grid"} (evaluates
+\code{1:K_max}), or \code{"xmeans"} (divisive \strong{Bregman X-e-means}
+growing \eqn{K} top-down in \eqn{O(\log K^\star)} global rounds with exact
+exponential-family sparse-ICL split and greedy merge checks).}
+
+\item{epochs}{Number of passes (epochs) over the data for \code{engine = "emeans"}
+(default \code{6L}; typically converges in one-tenth the epochs of full-batch EM).}
+
+\item{batch_size}{Optional mini-batch size for \code{engine = "emeans"}; leave
+\code{NULL} to compute automatically via scaling laws in \eqn{(n, K)}.}
+
+\item{polish}{Number of optional full-batch EM polishing sweeps appended after
+\code{engine = "emeans"} (default \code{1L}; set \code{0L} for pure e-means).}
 
 \item{offset}{Optional numeric offset (scalar, length-\code{n} vector such
 as log library size, or \code{n x p} matrix).}
@@ -143,4 +176,9 @@ gcluster(dm$Y, K_max = 4, family = cluster_dm(), ncores = 1)$K
 
 mx <- sim_mixed_cluster(n = 150, K = 3, na_frac = 0.10, seed = 4)
 gcluster(mx$data, K_max = 4, family = mx$families, ncores = 1)$K
+# 3. Large-scale Sparse CSR Bregman e-means & Divisive Bregman X-e-means
+Y_sp <- Matrix::Matrix(sc$Y, sparse = TRUE)
+fit_xe <- gcluster(Y_sp, K_max = 5, family = cluster_zinb(), offset = sc$offset,
+                   sparse = TRUE, engine = "emeans", K_search = "xmeans", ncores = 1)
+fit_xe$K
 }

@@ -1,0 +1,29 @@
+"scenario","method","auto_K","K_true","K_hat","ARI","rare_F1","marker_F1","elapsed_s"
+"A: Balanced 20k x 20k (K*=8)","autoCluster Poisson X-e-means (auto K)",TRUE,8,8,1,NA,1,4.5
+"A: Balanced 20k x 20k (K*=8)","autoCluster NB2 X-e-means (auto K)",TRUE,8,8,1,NA,1,11.43
+"A: Balanced 20k x 20k (K*=8)","autoCluster ZINB X-e-means (auto K)",TRUE,8,8,1,NA,1,60.19
+"A: Balanced 20k x 20k (K*=8)","Seurat v5 LogNorm + Louvain (res=0.2)",FALSE,8,8,0.951,NA,NA,15.44
+"A: Balanced 20k x 20k (K*=8)","Seurat v5 LogNorm + Louvain (res=0.5)",FALSE,8,8,0.9507,NA,NA,15.38
+"A: Balanced 20k x 20k (K*=8)","Seurat v5 LogNorm + Louvain (res=0.8, def)",FALSE,8,8,0.9505,NA,NA,15.55
+"A: Balanced 20k x 20k (K*=8)","Seurat v5 SCTransform + Louvain (res=0.5)",FALSE,8,8,0.968,NA,NA,50
+"A: Balanced 20k x 20k (K*=8)","Seurat v5 SCTransform + Louvain (res=0.8)",FALSE,8,8,0.9679,NA,NA,50.37
+"A: Balanced 20k x 20k (K*=8)","Scanpy-style log1p+PCA+Leiden (res=0.3)",FALSE,8,8,1,NA,NA,8.57
+"A: Balanced 20k x 20k (K*=8)","Scanpy-style log1p+PCA+Leiden (res=0.8)",FALSE,8,8,1,NA,NA,8.56
+"A: Balanced 20k x 20k (K*=8)","Sparse PCA(30) + k-means (oracle K=8)",FALSE,8,8,0.8377,NA,NA,5.45
+"B: Challenging 20k x 20k (45% drop, 2% rare)","autoCluster Poisson X-e-means (auto K)",TRUE,8,6,0.8664,0.0704,0.8571,4
+"B: Challenging 20k x 20k (45% drop, 2% rare)","autoCluster NB2 X-e-means (auto K)",TRUE,8,6,0.8652,0.0602,0.8571,8.9
+"B: Challenging 20k x 20k (45% drop, 2% rare)","autoCluster ZINB X-e-means (auto K)",TRUE,8,6,0.8659,0.0611,0.8541,51.21
+"B: Challenging 20k x 20k (45% drop, 2% rare)","Seurat v5 LogNorm + Louvain (res=0.2)",FALSE,8,8,0.8837,0.8878,NA,15.72
+"B: Challenging 20k x 20k (45% drop, 2% rare)","Seurat v5 LogNorm + Louvain (res=0.5)",FALSE,8,9,0.9074,0.8841,NA,15.72
+"B: Challenging 20k x 20k (45% drop, 2% rare)","Seurat v5 LogNorm + Louvain (res=0.8, def)",FALSE,8,11,0.7308,0.878,NA,16.05
+"B: Challenging 20k x 20k (45% drop, 2% rare)","Seurat v5 SCTransform + Louvain (res=0.5)",FALSE,8,10,0.7839,0.4183,NA,49.13
+"B: Challenging 20k x 20k (45% drop, 2% rare)","Seurat v5 SCTransform + Louvain (res=0.8)",FALSE,8,13,0.7355,0.7544,NA,48.93
+"B: Challenging 20k x 20k (45% drop, 2% rare)","Scanpy-style log1p+PCA+Leiden (res=0.3)",FALSE,8,5,0.3015,0.0634,NA,17.75
+"B: Challenging 20k x 20k (45% drop, 2% rare)","Scanpy-style log1p+PCA+Leiden (res=0.8)",FALSE,8,15,0.324,0.0761,NA,17.75
+"B: Challenging 20k x 20k (45% drop, 2% rare)","Sparse PCA(30) + k-means (oracle K=8)",FALSE,8,8,0.2469,0.0973,NA,2.85
+"C: Pure Null 10k x 20k (K*=1)","autoCluster NB2 X-e-means (auto K)",TRUE,1,1,1,NA,NA,0.74
+"C: Pure Null 10k x 20k (K*=1)","autoCluster ZINB X-e-means (auto K)",TRUE,1,1,1,NA,NA,2.45
+"C: Pure Null 10k x 20k (K*=1)","Seurat v5 LogNorm + Louvain (res=0.2)",FALSE,1,2,0,NA,NA,7.82
+"C: Pure Null 10k x 20k (K*=1)","Seurat v5 LogNorm + Louvain (res=0.8, def)",FALSE,1,4,0,NA,NA,8.34
+"C: Pure Null 10k x 20k (K*=1)","Scanpy-style log1p+PCA+Leiden (res=0.3)",FALSE,1,2,0,NA,NA,6.74
+"C: Pure Null 10k x 20k (K*=1)","Scanpy-style log1p+PCA+Leiden (res=0.8)",FALSE,1,9,0,NA,NA,6.73

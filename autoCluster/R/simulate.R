@@ -136,3 +136,105 @@ sim_mixed_cluster <- function(n = 360L, K = 3L, na_frac = 0.12, seed = 1L) {
   )
   list(data = df, families = fams, cluster = cl)
 }
+
+
+#' Simulate Large Sparse Single-Cell RNA-seq UMI Count Matrices (\code{dgCMatrix})
+#'
+#' Generates realistic high-dimensional droplet single-cell RNA-seq UMI count
+#' matrices directly in compressed sparse column (\code{Matrix::dgCMatrix})
+#' format without ever allocating a dense \eqn{n \times p} matrix—enabling
+#' direct benchmarking at \eqn{20{,}000 \times 20{,}000} scale (~90--95\% zeros)
+#' with varying cell sequencing depths, marker genes, overdispersion (NB2), and
+#' technical dropout (ZINB).
+#'
+#' @param n Number of cells (default \code{2000L}).
+#' @param p Number of genes (default \code{2000L}).
+#' @param K True number of cell types (default \code{6L}).
+#' @param n_markers Number of cluster-specific marker genes (default \code{min(p, 200L)}).
+#' @param family One of \code{"zinb"}, \code{"nb"}, or \code{"poisson"}.
+#' @param mean_bg Mean baseline expression of non-marker background genes (default \code{0.06}).
+#' @param marker_fold Fold enrichment of marker genes in their target cell type(s) (default \code{12}).
+#' @param theta NB2/ZINB dispersion size parameter (default \code{2.5}).
+#' @param dropout Technical dropout probability for \code{"zinb"} (default \code{0.30}).
+#' @param seed Random seed.
+#' @return A list with \code{Y} (\code{Matrix::dgCMatrix}), \code{cluster}
+#'   (true cell types), \code{offset} (log cell library size factors),
+#'   \code{markers} (marker gene names), and \code{sparsity} (fraction of zeros).
+#' @examples
+#' sc <- sim_sparse_scrna(n = 300, p = 400, K = 3, n_markers = 60, seed = 1)
+#' fit <- gcluster(sc$Y, K_max = 6, family = cluster_zinb(), offset = sc$offset,
+#'                 sparse = TRUE, engine = "emeans", K_search = "xmeans", ncores = 1)
+#' fit$K
+#' @export
+sim_sparse_scrna <- function(n = 2000L, p = 2000L, K = 6L,
+                             n_markers = min(as.integer(p), 200L),
+                             family = c("zinb", "nb", "poisson"),
+                             mean_bg = 0.06, marker_fold = 12.0,
+                             theta = 2.5, dropout = 0.30, seed = 1L) {
+  family <- match.arg(family)
+  set.seed(seed)
+  n <- as.integer(n); p <- as.integer(p); K <- as.integer(K)
+  n_markers <- min(p, max(K, as.integer(n_markers)))
+  cl <- sample.int(K, n, replace = TRUE)
+  off <- stats::rnorm(n, 0, 0.35)
+  sf <- exp(off)
+
+  # Background sparse counts across all n x p (drawn directly in sparse triplet form!)
+  # Probability of nonzero under Poisson(mean_bg) is 1 - exp(-mean_bg)
+  p_nz_bg <- min(0.25, 1.0 - exp(-mean_bg))
+  if (family == "zinb") p_nz_bg <- p_nz_bg * (1.0 - dropout)
+  nnz_bg <- stats::rbinom(1L, as.double(n) * as.double(p), p_nz_bg)
+  if (!is.finite(nnz_bg)) nnz_bg <- round(as.double(n) * as.double(p) * p_nz_bg)
+  nnz_bg <- as.integer(min(nnz_bg, 6e7))
+
+  i_bg <- sample.int(n, nnz_bg, replace = TRUE)
+  j_bg <- sample.int(p, nnz_bg, replace = TRUE)
+  # Zero-truncated positive counts matching family tail
+  lam_bg <- pmax(0.05, mean_bg * sf[i_bg])
+  x_bg <- if (family == "poisson") {
+    1L + stats::rpois(nnz_bg, lam_bg * 0.6)
+  } else {
+    1L + stats::rnbinom(nnz_bg, mu = lam_bg * 0.8, size = theta)
+  }
+
+  # Marker genes: assign each marker gene 1..n_markers to 1 primary cell type
+  mk_cluster <- rep(seq_len(K), length.out = n_markers)
+  i_mk_list <- vector("list", K)
+  j_mk_list <- vector("list", K)
+  x_mk_list <- vector("list", K)
+  for (k in seq_len(K)) {
+    cells_k <- which(cl == k)
+    genes_k <- which(mk_cluster == k)
+    if (!length(cells_k) || !length(genes_k)) next
+    nc <- length(cells_k); ng <- length(genes_k)
+    mu_mk <- mean_bg * marker_fold * rep(sf[cells_k], times = ng)
+    cnt <- if (family == "poisson") {
+      stats::rpois(nc * ng, mu_mk)
+    } else {
+      stats::rnbinom(nc * ng, mu = mu_mk, size = theta)
+    }
+    if (family == "zinb") cnt[stats::runif(length(cnt)) < dropout] <- 0L
+    nz <- which(cnt > 0L)
+    if (length(nz)) {
+      i_mk_list[[k]] <- cells_k[((nz - 1L) %% nc) + 1L]
+      j_mk_list[[k]] <- genes_k[((nz - 1L) %/% nc) + 1L]
+      x_mk_list[[k]] <- as.double(cnt[nz])
+    }
+  }
+
+  i_all <- c(i_bg, unlist(i_mk_list, use.names = FALSE))
+  j_all <- c(j_bg, unlist(j_mk_list, use.names = FALSE))
+  x_all <- c(as.double(x_bg), unlist(x_mk_list, use.names = FALSE))
+
+  Y <- Matrix::sparseMatrix(i = i_all, j = j_all, x = x_all, dims = c(n, p),
+                            dimnames = list(paste0("cell", seq_len(n)), paste0("G", seq_len(p))))
+  Y <- methods::as(Y, "dgCMatrix")
+  # Compute empirical log library size factor centered at 0
+  lib <- Matrix::rowSums(Y)
+  off_emp <- log(pmax(1.0, lib) / stats::median(pmax(1.0, lib)))
+
+  list(Y = Y, cluster = cl, offset = off_emp, true_offset = off,
+       markers = paste0("G", seq_len(n_markers)),
+       sparsity = 1.0 - Matrix::nnzero(Y) / (as.double(n) * as.double(p)),
+       family = family)
+}

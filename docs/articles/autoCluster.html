@@ -66,12 +66,13 @@
 
 
 <p><code>autoCluster</code> unifies <strong>probabilistic
-exponential-family mixture clustering</strong>, <strong>high-dimensional
-group-<span class="math inline">L_0</span> feature-selecting
-clustering</strong>, <strong>mixed-type data table clustering</strong>,
-<strong>Latent Block Model co-clustering</strong>, and <strong>drop-in
-Bregman/Ward channel aggregation</strong> inside one OpenMP-parallelised
-R/C++17 package.</p>
+exponential-family mixture clustering</strong>, <strong>sparse CSR
+Bregman e-means &amp; divisive Bregman X-e-means</strong>,
+<strong>high-dimensional group-<span class="math inline">L_0</span>
+feature-selecting clustering</strong>, <strong>mixed-type data table
+clustering</strong>, <strong>Latent Block Model co-clustering</strong>,
+and <strong>agglomerative Bregman/Ward channel aggregation</strong>
+inside one OpenMP-parallelised R/C++17 package.</p>
 <div class="section level2">
 <h2 id="automatic-k-selection-with-missing-values-na">1. Automatic <span class="math inline">K</span> Selection with
 Missing Values (<code>NA</code>)<a class="anchor" aria-label="anchor" href="#automatic-k-selection-with-missing-values-na"></a>
@@ -130,7 +131,7 @@ null:</p>
 <span><span class="va">fit_sp</span></span>
 <span><span class="co">#&gt; autoCluster fit (gaussian | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 210, p = 200</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -59678.43, ICL = 121721.26, time = 0.85s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -59678.43, ICL = 121721.26, time = 0.75s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=71 (33.8%), C2=75 (35.7%), C3=64 (30.5%) </span></span>
 <span><span class="co">#&gt;   Active feat: 12 / 200 differentiating features</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Recovered signal features:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">hd</span><span class="op">$</span><span class="va">active_features</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">fit_sp</span><span class="op">$</span><span class="va">selected_features</span><span class="op">)</span>, <span class="st">"/ 12\n"</span><span class="op">)</span></span>
@@ -139,13 +140,13 @@ null:</p>
 <p><img src="autoCluster_files/figure-html/sparse-1.png" class="r-plt" alt="" width="1050"></p>
 </div>
 <div class="section level2">
-<h2 id="drop-in-gcms-channel-pre-clustering-glmcluster-glmaggregate">4. Drop-In GC/MS Channel Pre-Clustering (<code>glmCluster()</code> /
-<code>glmAggregate()</code>)<a class="anchor" aria-label="anchor" href="#drop-in-gcms-channel-pre-clustering-glmcluster-glmaggregate"></a>
+<h2 id="multichannel-gcms-channel-pre-clustering-glmcluster-glmaggregate">4. Multichannel GC/MS Channel Pre-Clustering
+(<code>glmCluster()</code> / <code>glmAggregate()</code>)<a class="anchor" aria-label="anchor" href="#multichannel-gcms-channel-pre-clustering-glmcluster-glmaggregate"></a>
 </h2>
-<p>For multichannel deconvolution workflows (such as
-<code>logconNMF</code>), <code><a href="../reference/cluster_channels.html">glmCluster()</a></code>,
-<code><a href="../reference/cluster_channels.html">glmAggregate()</a></code>, and <code><a href="../reference/cluster_dist.html">glmDist()</a></code> provide drop-in
-OpenMP replacements for <code>L0glm</code>:</p>
+<p>For multichannel chromatographic and spectroscopic deconvolution
+workflows, <code><a href="../reference/cluster_channels.html">glmCluster()</a></code>, <code><a href="../reference/cluster_channels.html">glmAggregate()</a></code>, and
+<code><a href="../reference/cluster_dist.html">glmDist()</a></code> provide OpenMP-parallelised Bregman and Ward
+channel clustering with exact count conservation:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span></span>
 <span><span class="va">t_g</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">120</span><span class="op">)</span></span>

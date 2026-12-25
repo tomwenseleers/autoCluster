@@ -5,10 +5,10 @@
 
 \paragraph{Practitioner's Decision Guide.}
 \begin{enumerate}
-  \item \emph{Single-cell RNA-seq counts:} Pass raw integer counts with library-size \code{offset = log(colSums)} (or row sums), \code{family = cluster\_zinb()}, and \code{sparse = TRUE} to discover cell types and marker genes jointly; use \code{confirm\_thinning\_clusters()} for double-dipping-free differential-expression confirmation.
+  \item \emph{Atlas-scale sparse single-cell RNA-seq counts:} Pass raw sparse \code{dgCMatrix} UMI counts with library-size \code{offset = log(rowSums / median(rowSums))}, \code{family = cluster\_zinb()} (or \code{cluster\_nb()} / \code{poisson()}), \code{engine = "emeans"}, \code{K\_search = "xmeans"}, and \code{sparse = TRUE} to discover cell types, exact $K$, and marker genes jointly without ever densifying the matrix; use \code{validate\_K()} and \code{confirm\_thinning\_clusters()} for double-dipping-free differential-expression confirmation.
   \item \emph{Microbiome / compositional counts:} Pass raw taxon count tables directly to \code{family = cluster\_dm()} without pseudocounts, and verify enterotype count $K$ with \code{validate\_K()}.
   \item \emph{Mixed-type clinical cohorts:} Pass a \code{data.frame} with native \code{NA}s and per-column families (including \code{cluster\_tobit(lod)} for left-censored assays and \code{cluster\_ordinal()} for severity scores), using \code{cluster\_student\_t(df = 4)} whenever extreme measurement outliers occur.
-  \item \emph{Multichannel deconvolution pipelines (\pkg{logconNMF}):} Call \code{glmCluster()} / \code{glmAggregate()} / \code{glmDist()} as drop-in OpenMP replacements for \pkg{L0glm}'s channel pre-clustering utilities.
+  \item \emph{Multichannel chromatographic deconvolution (GC/MS):} Call \code{glmCluster()} / \code{glmAggregate()} / \code{glmDist()} for fast OpenMP Poisson/Bregman channel pre-clustering and sufficient-statistic aggregation with exact count conservation.
 \end{enumerate}
 
 \paragraph{Position Within the Unified \texorpdfstring{\pkg{auto}}{auto}-Suite.}

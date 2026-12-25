@@ -32,8 +32,25 @@
   )
 }
 
-# Helper to evaluate frozen autoCluster fit on a validation dataset
+# Helper to evaluate frozen autoCluster fit on a validation dataset (sparse CSR or dense)
 .eval_fit_val <- function(fit, Y_val, offset_val = NULL, weights_val = NULL, ncores = 1L) {
+  if (inherits(Y_val, "sparseMatrix") && is.null(weights_val) &&
+      length(unique(fit$fid_vec)) == 1L &&
+      fit$fid_vec[1L] %in% c(0L, 1L, 2L, 5L, 7L, 8L, 9L)) {
+    if (!inherits(Y_val, "dgCMatrix")) Y_val <- methods::as(Y_val, "dgCMatrix")
+    n <- nrow(Y_val); p <- ncol(Y_val)
+    off_vec <- if (is.null(offset_val)) 0.0 else as.numeric(offset_val)
+    cov_id <- match(fit$cov_type, c("diagonal", "shared", "spherical")) - 1L
+    return(sparse_eval_loglik_cpp(
+      sp_p = Y_val@p, sp_i = Y_val@i, sp_x = Y_val@x,
+      n = n, p = p, off_vec = off_vec, fid = fit$fid_vec[1L],
+      cov_type = cov_id, param2 = fit$param2_vec[1L],
+      pi_k = fit$pi, mu = fit$mu,
+      disp = if (is.null(fit$disp)) matrix(1.0, p, fit$K) else fit$disp,
+      pi0 = if (is.null(fit$pi0)) matrix(0.0, p, fit$K) else fit$pi0,
+      ncores = ncores
+    ))
+  }
   prep <- .prepare_cluster_input(Y_val, lapply(fit$fspecs, `[[`, "f"))
   Yv <- prep$Y
   n <- nrow(Yv); p <- ncol(Yv)
@@ -99,8 +116,10 @@ validate_K <- function(fit_tr, Y_val, K0 = 1L, offset_val = NULL,
                      class = "autoCluster_Ktest"))
   }
   ev_alt <- .eval_fit_val(fit_tr, Y_val, offset_val, weights_val, ncores)
-  fit_null <- gcluster(Y_val, K = K0, family = lapply(fit_tr$fspecs, `[[`, "f"),
+  fam_null <- if (length(unique(fit_tr$fid_vec)) == 1L) fit_tr$fspecs[[1L]]$f else lapply(fit_tr$fspecs, `[[`, "f")
+  fit_null <- gcluster(Y_val, K = K0, family = fam_null,
                        mode = "mixture", sparse = FALSE, cov_type = fit_tr$cov_type,
+                       engine = if (!is.null(fit_tr$engine)) fit_tr$engine else "auto",
                        offset = offset_val, weights = weights_val,
                        nstart = nstart, ncores = ncores, keep_data = FALSE)
   log_e <- ev_alt$loglik - fit_null$loglik

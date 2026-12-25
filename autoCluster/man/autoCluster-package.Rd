@@ -4,7 +4,7 @@
 \name{autoCluster-package}
 \alias{autoCluster}
 \alias{autoCluster-package}
-\title{autoCluster: Unified Exponential-Family Mixture, Bregman, Feature-Sparse, and Co-Clustering with Automatic K Selection and Universal Inference}
+\title{autoCluster: Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference}
 \description{
 Unified R/C++17 OpenMP framework for probabilistic exponential-family mixture clustering, Bregman hard and agglomerative channel clustering, high-dimensional group-L0 feature-selecting clustering, mixed-type data table clustering, and Latent Block Model co-clustering with automatic selection of the number of clusters K. Supports Gaussian (spherical, diagonal, shared), outlier-robust Student-t, Poisson, binomial/Bernoulli, Negative Binomial (NB2), Gamma, inverse Gaussian, Zero-Inflated Poisson (ZIP), Zero-Inflated Negative Binomial (ZINB), overdispersed Dirichlet-Multinomial (DM), categorical/multinomial, ordinal cumulative logit, and left-censored Tobit Gaussian models, with native missing values (NA), sparse dgCMatrix inputs, offsets, observation weights, and drop-in channel aggregation (glmCluster()/glmAggregate()/glmDist()). Pairs clustering with exact finite-sample Universal Inference for testing K (validate_K()), universal feature confirmation, Poisson count thinning, and Gaussian data fission to prevent post-clustering double-dipping.
 }

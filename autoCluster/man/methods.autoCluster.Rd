@@ -23,12 +23,22 @@
   ...
 )
 
-\method{plot}{autoCluster}(x, type = c("clusters", "ic", "centroids"), top = 25L, ...)
+\method{plot}{autoCluster}(
+  x,
+  type = c("clusters", "umap", "tsne", "ic", "centroids"),
+  newdata = NULL,
+  top = 25L,
+  max_points = 5000L,
+  n_pcs = 30L,
+  seed = 1L,
+  ...
+)
 }
 \arguments{
 \item{x, object}{A fitted \code{"autoCluster"} object.}
 
-\item{...}{Unused.}
+\item{...}{Additional arguments passed to \code{uwot::umap()} or
+\code{Rtsne::Rtsne()} when \code{type} is \code{"umap"} or \code{"tsne"}.}
 
 \item{newdata}{Optional new data matrix or data frame for \code{predict()}.}
 
@@ -39,10 +49,21 @@
 \item{type}{For \code{predict()}: \code{"cluster"} (MAP labels),
 \code{"posterior"} (\eqn{n \times K} responsibility matrix), or
 \code{"loglik"}. For \code{plot()}: \code{"clusters"} (PCA scatter),
+\code{"umap"} (UMAP 2-D embedding via \pkg{uwot}),
+\code{"tsne"} (Barnes-Hut t-SNE 2-D embedding via \pkg{Rtsne}),
 \code{"ic"} (selection curve across \eqn{K}), or \code{"centroids"}
 (heatmap of top differentiating features).}
 
 \item{top}{Maximum number of differentiating features in centroid heatmap.}
+
+\item{max_points}{Maximum observations to embed in \code{"clusters"},
+\code{"umap"}, or \code{"tsne"} (stratified subsampling when \code{n > max_points},
+default \code{5000L}).}
+
+\item{n_pcs}{Number of leading principal components passed to UMAP / t-SNE
+(default \code{30L}).}
+
+\item{seed}{Random seed for reproducible UMAP / t-SNE embeddings (default \code{1L}).}
 }
 \description{
 Print, summarise, extract cluster centroids, predict cluster memberships on

@@ -11,7 +11,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.4, dpi = 150)
 ```
 
-`autoCluster` unifies **probabilistic exponential-family mixture clustering**, **high-dimensional group-$L_0$ feature-selecting clustering**, **mixed-type data table clustering**, **Latent Block Model co-clustering**, and **drop-in Bregman/Ward channel aggregation** inside one OpenMP-parallelised R/C++17 package.
+`autoCluster` unifies **probabilistic exponential-family mixture clustering**, **sparse CSR Bregman e-means & divisive Bregman X-e-means**, **high-dimensional group-$L_0$ feature-selecting clustering**, **mixed-type data table clustering**, **Latent Block Model co-clustering**, and **agglomerative Bregman/Ward channel aggregation** inside one OpenMP-parallelised R/C++17 package.
 
 ## 1. Automatic $K$ Selection with Missing Values (`NA`)
 
@@ -47,9 +47,9 @@ cat("Recovered signal features:", sum(hd$active_features %in% fit_sp$selected_fe
 plot(fit_sp, type = "centroids", top = 12)
 ```
 
-## 4. Drop-In GC/MS Channel Pre-Clustering (`glmCluster()` / `glmAggregate()`)
+## 4. Multichannel GC/MS Channel Pre-Clustering (`glmCluster()` / `glmAggregate()`)
 
-For multichannel deconvolution workflows (such as `logconNMF`), `glmCluster()`, `glmAggregate()`, and `glmDist()` provide drop-in OpenMP replacements for `L0glm`:
+For multichannel chromatographic and spectroscopic deconvolution workflows, `glmCluster()`, `glmAggregate()`, and `glmDist()` provide OpenMP-parallelised Bregman and Ward channel clustering with exact count conservation:
 
 ```{r gcms}
 set.seed(8)

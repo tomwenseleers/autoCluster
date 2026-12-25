@@ -17,6 +17,14 @@ cluster_profile_cpp <- function(Y, W, size_fac, labels, fid, theta, ncores) {
     .Call(`_autoCluster_cluster_profile_cpp`, Y, W, size_fac, labels, fid, theta, ncores)
 }
 
+bregman_emeans_cpp <- function(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, off_vec, fid, init_disp, param2, cov_type, hard_mode, sparse_features, K_grid, use_xmeans, K_max, ic_id, alpha, epochs, batch_size, polish_iters, nstart, ncores, seed) {
+    .Call(`_autoCluster_bregman_emeans_cpp`, Y_dense_or_null, sp_p, sp_i, sp_x, n, p, off_vec, fid, init_disp, param2, cov_type, hard_mode, sparse_features, K_grid, use_xmeans, K_max, ic_id, alpha, epochs, batch_size, polish_iters, nstart, ncores, seed)
+}
+
+sparse_eval_loglik_cpp <- function(sp_p, sp_i, sp_x, n, p, off_vec, fid, cov_type, param2, pi_k, mu, disp, pi0, ncores) {
+    .Call(`_autoCluster_sparse_eval_loglik_cpp`, sp_p, sp_i, sp_x, n, p, off_vec, fid, cov_type, param2, pi_k, mu, disp, pi0, ncores)
+}
+
 mixture_em_cpp <- function(Y, O, W, fid_vec, init_disp, param2_vec, n_levels_vec, cuts_list, init_gamma, K, cov_type, hard_mode, sparse_features, feat_price, max_iter, tol, ncores) {
     .Call(`_autoCluster_mixture_em_cpp`, Y, O, W, fid_vec, init_disp, param2_vec, n_levels_vec, cuts_list, init_gamma, K, cov_type, hard_mode, sparse_features, feat_price, max_iter, tol, ncores)
 }

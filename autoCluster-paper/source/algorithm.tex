@@ -24,13 +24,49 @@ Inactive features ($j \notin \widehat S$) are pooled identically to $\widehat\th
 \end{enumerate}
 \end{algbox}
 
+\subsection{Zero-Copy Sparse CSR Bregman e-means and Divisive Bregman X-e-means}
+\label{sec:emeans}
+
+Full-batch multi-start EM over $K = 1,\dots,K_{\max}$ requires $O(n p K_{\max}^2)$ work per epoch and dense $O(np)$ storage—prohibitive on modern single-cell RNA-seq atlases (e.g.\ $20{,}000 \text{ cells} \times 20{,}000 \text{ genes} = 4 \times 10^8$ entries, $>95\%$ zeros, $3.2$\,GB dense). Recently, \citet{bessa2026emeans} introduced \emph{e-means}, demonstrating that Euclidean $k$-means converges in roughly one-tenth the epochs when mini-batch centroid counts and sums are updated by an exponential moving average (EMA) with a cosine-annealed learning rate, scaling-law batch size $B$, and dead-cluster revival.
+
+By the bijection between regular exponential families and Bregman divergences \citep{banerjee2005}, e-means generalises directly to \textbf{Bregman e-means}—a cosine-scheduled online sufficient-statistic EM \citep{cappe2009onlineem} valid across Gaussian, Poisson (with library-size offsets), Binomial, Gamma, NB2, Student-$t$, ZIP, ZINB, and Dirichlet-Multinomial mixtures (\code{engine = "emeans"}, \code{src/bregman\_emeans.cpp}). For every cluster $k$ and feature $j$, mini-batch sufficient statistics $(N_k^{(t)}, E_k^{(t)}, S_{jk}^{(t)}, Q_{jk}^{(t)})$ are updated via
+\begin{equation}
+  \bar T_k \leftarrow (1 - \alpha_t)\,\bar T_k + \alpha_t\, \frac{n}{B} \sum_{i \in \mathcal{B}_t} \gamma_{ik}\, T(Y_i, O_i),
+  \qquad
+  \alpha_t = \alpha_{\min} + \tfrac{1}{2}(\alpha_{\max} - \alpha_{\min})\big(1 + \cos(\pi t / T_{\text{tot}})\big),
+  \label{eq:emeans_ema}
+\end{equation}
+where $T(Y_i, O_i)$ stacks cluster weight, exposure $e^{O_i}$, counts $Y_{ij}$, and second moments $Y_{ij}^2$ (plus structural-zero sufficient statistics for ZIP/ZINB and digamma expectations for DM). Dead clusters ($\bar N_k < 1$) are immediately revived from the highest-loss observations in the current mini-batch, eliminating empty-cluster restarts.
+
+Crucially, \code{bregman\_emeans\_cpp} operates directly on sparse compressed matrices (\code{dgCMatrix}) converted once in $O(\mathrm{nnz})$ time to Compressed Sparse Row (CSR) format without ever allocating a dense $n \times p$ array, using a cache-friendly gene-major parameter layout $[j \cdot K + k]$:
+\begin{itemize}
+  \item \textbf{Exact $O(\mathrm{nnz}\cdot K)$ scoring for Poisson, Gaussian, Binomial, and DM:} Every cluster's zero-entry baseline separates algebraically from the nonzero inner product over $\{j : Y_{ij} > 0\}$, reducing E-step complexity from $O(n p K)$ to $O(\mathrm{nnz}\cdot K)$ with zero approximation error.
+  \item \textbf{Exact depth-spline and zero-bin EM for sparse NB2, ZIP, and ZINB:} Because a cell's zero-entry log-likelihood $\sum_{j=1}^p \log p_j(0 \mid \theta_{jk}, s_i)$ depends on cell $i$ solely through its scalar library size $s_i = e^{O_i}$, we evaluate this sum once per cluster on an 8-node log-depth spline (hoisting all cluster-invariant inactive genes $j \notin \widehat S$ out of the $K$-loop) and interpolate in $O(1)$ per cell, adding exact nonzero differences over $\{j : Y_{ij} > 0\}$. Similarly, the structural-zero M-step aggregates all zero entries across 8 log-depth bins and subtracts exact nonzero corrections in $O(\mathrm{nnz}\cdot K)$ time (Proposition~\ref{prop:sparse_csr} in Appendix~\ref{app:sparse_csr}).
+\end{itemize}
+
+To infer $K$ automatically without a costly $K = 1,\dots,K_{\max}$ grid sweep, \auto\ introduces \textbf{Divisive Bregman X-e-means} (\code{K\_search = "xmeans"}), extending Pelleg and Moore's X-means \citep{pelleg2000xmeans} to arbitrary exponential-family mixtures with calibrated ICL/BIC model selection and group-$L_0$ feature sparsity. Starting from $K = 1$, each iteration tests every eligible parent cluster $k$ by fitting a local 2-component Bregman e-means split on its assigned rows and accepting the top-scoring splits whose local ICL/BIC improves—avoiding the hard-$k$-means null-splitting pathology of Section~\ref{sec:pathology}—followed by a global Bregman e-means refinement pass and a final greedy pairwise merge safeguard that collapses any over-split pair improving global ICL.
+
+\begin{algbox}{2}{Zero-Copy Sparse CSR Bregman X-e-means (\code{engine = "emeans", K\_search = "xmeans"})}
+\textbf{Input:} Sparse \code{dgCMatrix} (or dense) $Y$, family (EDF, NB2, ZIP, ZINB, DM), offsets $O_i$, $K_{\max}$, \code{sparse}, \code{epochs} (default 6), \code{polish} (default 1).
+\begin{enumerate}\setlength{\itemsep}{1.5pt}
+  \item \textbf{Zero-Copy CSR \& Null Model:} Build CSR index in $O(\mathrm{nnz})$ without densifying; fit exact $K=1$ null parameters $\widehat\theta_{j0}$ and depth-bin weights.
+  \item \textbf{Divisive Split Rounds (while $K < K_{\max}$):}
+  \begin{enumerate}\setlength{\itemsep}{1pt}
+    \item For each eligible cluster $k$, run a fast local $2$-component sparse Bregman e-means split on its member rows and score local mixture ICL gain $\Delta \mathrm{ICL}_k$.
+    \item Accept all non-overlapping splits with $\Delta \mathrm{ICL}_k > 0$ (capped by $K_{\max}$); if none improve, terminate splitting.
+    \item Run global sparse CSR Bregman e-means epochs \eqref{eq:emeans_ema} with cosine step schedule $\alpha_t$, dead-cluster revival, and group-$L_0$ feature pruning \eqref{eq:sparse_feat}.
+  \end{enumerate}
+  \item \textbf{Greedy Merge Safeguard \& Polishing:} Test pairwise merges of closest centroids (collapsing any pair that improves global ICL), then execute \code{polish} full-batch $O(\mathrm{nnz}\cdot K)$ sparse EM pass(es) to return exact marginal log-likelihood, active markers $\widehat S$, and ICL/BIC.
+\end{enumerate}
+\end{algbox}
+
 \subsection{Latent Block Model Co-Clustering (\texorpdfstring{\code{gbicluster()}}{gbicluster()})}
 
 When rows and columns form joint checkerboard modules—such as ecological sites clustered by species guilds—\code{gbicluster(Y, Kr, Kc, family)} fits a two-way Latent Block Model ($\eta \approx U C V^\top$ with $U \in \Delta^{K_r-1}$ and $V \in \Delta^{K_c-1}$) via OpenMP variational EM (\code{bicluster\_em\_cpp}) across Gaussian, Poisson, binomial, NB2, ZIP, and ZINB matrices with native \code{NA} handling, automatically selecting $(K_r, K_c)$ by variational ICL.
 
-\subsection{Drop-In Agglomerative Bregman \& Ward Channel Aggregation}
+\subsection{Agglomerative Bregman \& Ward Channel Aggregation for Multichannel Chromatography}
 
-In multichannel mass spectrometry deconvolution (such as \pkg{logconNMF}), pre-clustering hundreds of $m/z$ channels into $k \ll m$ profile-homogeneous channel groups dramatically accelerates PSF estimation and non-negative deconvolution while conserving exact counts. \auto\ provides OpenMP C++17 drop-in replacements for \pkg{L0glm}'s channel utilities (\code{src/bregman\_agg.cpp}):
+In multichannel mass spectrometry and chromatographic deconvolution (such as GC/MS), pre-clustering hundreds of $m/z$ channels into $k \ll m$ profile-homogeneous channel groups dramatically accelerates point-spread-function estimation and non-negative deconvolution while conserving exact counts. \auto\ provides OpenMP C++17 channel clustering and aggregation utilities (\code{src/bregman\_agg.cpp}):
 \begin{itemize}
   \item \code{cluster\_dist()} / \code{glmDist()}: OpenMP Witten (2011) size-adjusted Gamma(1,1)-smoothed Poisson dissimilarity (\code{method = "poissondist"}) and pooled-deviance Bregman dissimilarity (\code{method = "deviance"}) with native \code{NA} handling.
   \item \code{cluster\_channels()} / \code{glmCluster()}: Exact priority-queue agglomerative Bregman merging \citep{banerjee2005,telgarsky2012} or Ward clustering with optional \code{rowbins} acceleration, automatic GIC/BIC/AIC/EBIC/MBIC/dynamic cut selection, and exact profile centroids.

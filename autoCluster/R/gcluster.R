@@ -118,6 +118,24 @@
 #'   features: \code{"shared"} (default, pooled variance across clusters per
 #'   feature—most stable in high dimensions), \code{"diagonal"} (cluster-specific
 #'   variances), or \code{"spherical"} (single shared variance).
+#' @param engine Optimisation engine: \code{"auto"} (default; uses exact
+#'   full-batch EM on small/moderate or mixed-type tables and automatically
+#'   dispatches to sparse CSR OpenMP Bregman e-means on large sparse
+#'   \code{dgCMatrix} or large homogeneous matrices), \code{"em"} (full-batch EM),
+#'   or \code{"emeans"} (mini-batch EMA sufficient-statistic Bregman e-means /
+#'   online e-EM with cosine schedule and dead-cluster revival; Bessa et al. 2026).
+#' @param K_search Strategy for selecting \eqn{K} when \code{K = NULL}:
+#'   \code{"auto"} (uses divisive \code{"xmeans"} when \code{engine = "emeans"}
+#'   and \code{"grid"} for full-batch EM), \code{"grid"} (evaluates
+#'   \code{1:K_max}), or \code{"xmeans"} (divisive \strong{Bregman X-e-means}
+#'   growing \eqn{K} top-down in \eqn{O(\log K^\star)} global rounds with exact
+#'   exponential-family sparse-ICL split and greedy merge checks).
+#' @param epochs Number of passes (epochs) over the data for \code{engine = "emeans"}
+#'   (default \code{6L}; typically converges in one-tenth the epochs of full-batch EM).
+#' @param batch_size Optional mini-batch size for \code{engine = "emeans"}; leave
+#'   \code{NULL} to compute automatically via scaling laws in \eqn{(n, K)}.
+#' @param polish Number of optional full-batch EM polishing sweeps appended after
+#'   \code{engine = "emeans"} (default \code{1L}; set \code{0L} for pure e-means).
 #' @param offset Optional numeric offset (scalar, length-\code{n} vector such
 #'   as log library size, or \code{n x p} matrix).
 #' @param weights Optional nonnegative observation/trial weights (scalar,
@@ -149,6 +167,11 @@
 #'
 #' mx <- sim_mixed_cluster(n = 150, K = 3, na_frac = 0.10, seed = 4)
 #' gcluster(mx$data, K_max = 4, family = mx$families, ncores = 1)$K
+#' # 3. Large-scale Sparse CSR Bregman e-means & Divisive Bregman X-e-means
+#' Y_sp <- Matrix::Matrix(sc$Y, sparse = TRUE)
+#' fit_xe <- gcluster(Y_sp, K_max = 5, family = cluster_zinb(), offset = sc$offset,
+#'                    sparse = TRUE, engine = "emeans", K_search = "xmeans", ncores = 1)
+#' fit_xe$K
 #' @aliases auto_cluster
 #' @export
 gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
@@ -156,6 +179,9 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
                      ic = c("icl", "bic", "prediction", "support"),
                      sparse = FALSE, alpha = 0.05,
                      cov_type = c("shared", "diagonal", "spherical"),
+                     engine = c("auto", "em", "emeans"),
+                     K_search = c("auto", "grid", "xmeans"),
+                     epochs = 6L, batch_size = NULL, polish = 1L,
                      offset = NULL, weights = NULL,
                      nstart = 4L, max_iter = 100L, tol = 1e-6,
                      ncores = NULL, seed = 1L, keep_data = NULL) {
@@ -163,14 +189,194 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
   mode <- match.arg(mode)
   ic <- match.arg(ic)
   cov_type <- match.arg(cov_type)
+  engine <- match.arg(engine)
+  K_search <- match.arg(K_search)
   ncores <- .check_ncores(ncores)
+  cov_id <- match(cov_type, c("diagonal", "shared", "spherical")) - 1L
+  hard_mode <- (mode == "hard")
+
+  # Check whether sparse CSR / large-scale Bregman e-means (and X-e-means) applies
+  # without ever densifying a large Matrix::dgCMatrix!
+  is_sp_input <- inherits(Y, "sparseMatrix")
+  is_homog_fam <- !(is.list(family) && !inherits(family, "family")) && !is.data.frame(Y)
+  can_emeans <- FALSE
+  fs_single <- NULL
+  if (is_homog_fam && is.null(weights)) {
+    fam_use <- if (identical(family, "auto") || is.null(family)) stats::gaussian() else family
+    fs_single <- .parse_one_family(fam_use)
+    if (fs_single$fid %in% c(0L, 1L, 2L, 3L, 5L, 6L, 7L, 8L, 9L)) {
+      can_emeans <- TRUE
+    }
+  }
+  n_raw <- nrow(Y); p_raw <- ncol(Y)
+  use_emeans <- FALSE
+  if (engine == "emeans") {
+    if (!can_emeans) stop("engine = 'emeans' requires a homogeneous matrix (dense or dgCMatrix) with Gaussian, Poisson, Binomial, Gamma, NB2, Student-t, ZIP, ZINB, or Dirichlet-Multinomial family and no observation weights.")
+    use_emeans <- TRUE
+  } else if (engine == "auto" && can_emeans) {
+    if (K_search == "xmeans" ||
+        (is_sp_input && (as.double(n_raw) * as.double(p_raw) >= 2e5 || n_raw >= 2000L)) ||
+        (as.double(n_raw) * as.double(p_raw) > 1e6)) {
+      use_emeans <- TRUE
+    }
+  }
+
+  if (use_emeans) {
+    if (is_sp_input && !inherits(Y, "dgCMatrix")) {
+      Y <- methods::as(Y, "dgCMatrix")
+    }
+    n <- nrow(Y); p <- ncol(Y)
+    rn <- rownames(Y); if (is.null(rn)) rn <- paste0("obs", seq_len(n))
+    cn <- colnames(Y); if (is.null(cn)) cn <- paste0("V", seq_len(p))
+
+    off_vec <- if (is.null(offset)) {
+      0.0
+    } else if (is.matrix(offset)) {
+      as.numeric(offset[, 1L])
+    } else if (length(offset) == 1L) {
+      as.numeric(offset)
+    } else {
+      as.numeric(offset)
+    }
+    if (length(off_vec) != 1L && length(off_vec) != n) {
+      stop("For engine = 'emeans', offset must be NULL, scalar, or length nrow(Y).")
+    }
+
+    # Fast zero-copy pilot dispersion / theta estimation
+    init_disp <- 1.0
+    param2 <- 0.0
+    fid <- fs_single$fid
+    if (fid == 6L) param2 <- as.numeric(fs_single$param2)
+    if (fid %in% c(5L, 8L)) {
+      if (isTRUE(fs_single$auto_theta)) {
+        # Exact zero-inclusive empirical method-of-moments dispersion (never biased by truncating zeros!)
+        if (is_sp_input) {
+          cm <- Matrix::colMeans(Y)
+          Y2 <- Y; Y2@x <- Y2@x^2
+          cv <- pmax(0, Matrix::colMeans(Y2) - cm^2)
+          rm(Y2)
+          ok_g <- which(cm > 0.02 & cv > cm * 1.05)
+          if (length(ok_g) >= 5L) {
+            th_g <- cm[ok_g]^2 / (cv[ok_g] - cm[ok_g])
+            init_disp <- max(0.3, min(20.0, stats::median(th_g, na.rm = TRUE)))
+          } else {
+            init_disp <- 2.0
+          }
+        } else {
+          cm <- colMeans(Y, na.rm = TRUE)
+          cv <- apply(Y, 2L, stats::var, na.rm = TRUE)
+          ok_g <- which(is.finite(cm) & is.finite(cv) & cm > 0.02 & cv > cm * 1.05)
+          if (length(ok_g) >= 5L) {
+            th_g <- cm[ok_g]^2 / (cv[ok_g] - cm[ok_g])
+            init_disp <- max(0.3, min(20.0, stats::median(th_g, na.rm = TRUE)))
+          } else {
+            init_disp <- 2.0
+          }
+        }
+      } else {
+        init_disp <- as.numeric(fs_single$theta)
+      }
+    }
+
+    use_xmeans <- is.null(K) && (K_search %in% c("auto", "xmeans"))
+    K_grid_use <- if (!is.null(K)) as.integer(K) else seq_len(min(as.integer(K_max), max(1L, n - 1L)))
+    K_max_use <- if (!is.null(K)) max(as.integer(K)) else min(as.integer(K_max), max(1L, n - 1L))
+    ic_id <- match(ic, c("icl", "bic", "prediction", "support")) - 1L
+    bs_use <- if (is.null(batch_size)) 0L else as.integer(batch_size)
+    ns_use <- if (missing(nstart)) 1L else max(1L, as.integer(nstart))
+
+    if (is_sp_input) {
+      raw <- bregman_emeans_cpp(
+        Y_dense_or_null = NULL, sp_p = Y@p, sp_i = Y@i, sp_x = Y@x,
+        n = n, p = p, off_vec = off_vec, fid = fid,
+        init_disp = init_disp, param2 = param2,
+        cov_type = cov_id, hard_mode = hard_mode,
+        sparse_features = isTRUE(sparse),
+        K_grid = K_grid_use, use_xmeans = use_xmeans, K_max = K_max_use,
+        ic_id = ic_id, alpha = alpha,
+        epochs = max(1L, as.integer(epochs)), batch_size = bs_use,
+        polish_iters = max(0L, as.integer(polish)),
+        nstart = ns_use, ncores = ncores, seed = as.integer(seed)
+      )
+      n_miss <- sum(!is.finite(Y@x))
+    } else {
+      Ym_d <- as.matrix(Y); storage.mode(Ym_d) <- "double"
+      raw <- bregman_emeans_cpp(
+        Y_dense_or_null = Ym_d, sp_p = integer(0), sp_i = integer(0), sp_x = numeric(0),
+        n = n, p = p, off_vec = off_vec, fid = fid,
+        init_disp = init_disp, param2 = param2,
+        cov_type = cov_id, hard_mode = hard_mode,
+        sparse_features = isTRUE(sparse),
+        K_grid = K_grid_use, use_xmeans = use_xmeans, K_max = K_max_use,
+        ic_id = ic_id, alpha = alpha,
+        epochs = max(1L, as.integer(epochs)), batch_size = bs_use,
+        polish_iters = max(0L, as.integer(polish)),
+        nstart = ns_use, ncores = ncores, seed = as.integer(seed)
+      )
+      n_miss <- sum(!is.finite(Ym_d))
+    }
+
+    K_win <- as.integer(raw$K)
+    cl_names <- paste0("C", seq_len(K_win))
+    if (nrow(raw$gamma) == n) {
+      colnames(raw$gamma) <- cl_names; rownames(raw$gamma) <- rn
+    }
+    names(raw$pi) <- cl_names
+    colnames(raw$mu) <- cl_names; rownames(raw$mu) <- cn
+    colnames(raw$disp) <- cl_names; rownames(raw$disp) <- cn
+    colnames(raw$pi0) <- cl_names; rownames(raw$pi0) <- cn
+    if (!is.null(raw$alpha_dm)) { colnames(raw$alpha_dm) <- cl_names; rownames(raw$alpha_dm) <- cn }
+    names(raw$active_features) <- cn
+
+    ic_tab <- raw$ic_table
+    win_row <- which.min(ic_tab$score)
+    if (is.null(keep_data)) keep_data <- (!is_sp_input && as.double(n) * as.double(p) <= 5e5)
+
+    return(structure(list(
+      K = K_win,
+      cluster = as.integer(raw$cluster),
+      gamma = raw$gamma,
+      pi = raw$pi,
+      mu = raw$mu,
+      disp = raw$disp,
+      pi0 = raw$pi0,
+      alpha_dm = raw$alpha_dm,
+      cat_p = vector("list", p),
+      null_mu = raw$null_mu,
+      null_disp = raw$null_disp,
+      null_pi0 = raw$null_pi0,
+      null_cat_p = vector("list", p),
+      active_features = raw$active_features,
+      selected_features = cn[raw$active_features],
+      loglik = raw$loglik,
+      bic = ic_tab$bic[win_row],
+      icl = ic_tab$icl[win_row],
+      ic = ic,
+      ic_table = ic_tab,
+      mode = mode,
+      engine = "emeans",
+      K_search = if (use_xmeans) "xmeans" else "grid",
+      sparse = isTRUE(sparse),
+      cov_type = cov_type,
+      fid_vec = rep(as.integer(fid), p),
+      fspecs = rep(list(fs_single), p),
+      param2_vec = rep(param2, p),
+      n_levels_vec = integer(p),
+      cuts_list = vector("list", p),
+      n = n, p = p,
+      n_missing = n_miss,
+      iterations = as.integer(raw$n_updates),
+      converged = TRUE,
+      elapsed = as.numeric(proc.time()[3L] - t0),
+      data = if (isTRUE(keep_data) && !is_sp_input) list(Y = as.matrix(Y), O = matrix(off_vec, length(off_vec), 1L), W = matrix(1.0, 1L, 1L)) else NULL,
+      call = match.call()
+    ), class = "autoCluster"))
+  }
 
   prep <- .prepare_cluster_input(Y, family)
   Ym <- prep$Y
   n <- nrow(Ym); p <- ncol(Ym)
   fid_vec <- prep$fid_vec
-  cov_id <- match(cov_type, c("diagonal", "shared", "spherical")) - 1L
-  hard_mode <- (mode == "hard")
 
   # Offsets and weights as matrices
   Om <- if (is.null(offset)) matrix(0.0, 1L, 1L) else if (is.matrix(offset)) offset else
@@ -305,6 +511,8 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
     ic = ic,
     ic_table = ic_tab,
     mode = mode,
+    engine = "em",
+    K_search = "grid",
     sparse = isTRUE(sparse),
     cov_type = cov_type,
     fid_vec = fid_vec,

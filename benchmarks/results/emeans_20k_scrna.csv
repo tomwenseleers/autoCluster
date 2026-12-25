@@ -1,0 +1,8 @@
+"task","family","mode","K_search","K_hat","ARI","Marker_F1","elapsed_s","detail"
+"20k x 20k Fixed K=8","Poisson","hard","fixed",8,1,1,1.44,"active=800"
+"20k x 20k Fixed K=8","Poisson","mixture","fixed",8,1,1,1.25,"active=800"
+"20k x 20k Fixed K=8","NB2","mixture","fixed",8,0.8512,1,2.33,"active=800"
+"20k x 20k Fixed K=8","ZINB","mixture","fixed",8,1,1,8.8,"active=800"
+"20k x 20k Auto-K (K*=8)","Poisson","mixture","xmeans",8,1,1,4.06,"active=800"
+"20k x 20k Auto-K (K*=8)","NB2","mixture","xmeans",8,1,1,12.69,"active=800"
+"20k x 20k Auto-K (K*=8)","ZINB","mixture","xmeans",8,1,1,81.55,"active=800"

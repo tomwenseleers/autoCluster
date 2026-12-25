@@ -66,10 +66,407 @@
 
 
 <p>All results below are reproduced directly by
-<code>benchmarks/01_autoCluster_benchmarks.R</code>.</p>
+<code>benchmarks/01_autoCluster_benchmarks.R</code>,
+<code>benchmarks/04_emeans_20k_scrna.R</code>, and
+<code>benchmarks/05_scrna_20k_vs_literature.R</code> (8-core Windows
+workstation, R 4.5.0, GCC 14.2 <code>-O2 -fopenmp</code>).</p>
 <div class="section level2">
-<h2 id="single-cell-rna-seq-zinb-microbiome-dirichlet-multinomial">1. Single-Cell RNA-seq (ZINB) &amp; Microbiome
-(Dirichlet-Multinomial)<a class="anchor" aria-label="anchor" href="#single-cell-rna-seq-zinb-microbiome-dirichlet-multinomial"></a>
+<h2 id="atlas-scale-20000-times-20000-sparse-scrna-seq-bregman-e-means-divisive-x-e-means">1. Atlas-Scale <span class="math inline">20{,}000 \times
+20{,}000</span> Sparse scRNA-seq: Bregman e-means &amp; Divisive
+X-e-means<a class="anchor" aria-label="anchor" href="#atlas-scale-20000-times-20000-sparse-scrna-seq-bregman-e-means-divisive-x-e-means"></a>
+</h2>
+<p>Operating directly on zero-copy CSR rows without ever densifying the
+<code>dgCMatrix</code> (<code>16.7M nnz</code>, <code>95.82%</code>
+zeros, <code>193.8 MB</code> sparse vs. <code>3,200 MB</code> dense),
+<code>autoCluster</code> delivers <strong>102×–630×</strong> speedups
+over full-batch dense EM (<code>1,200 × 200</code> ZINB:
+<code>0.05–0.31 s</code> vs. <code>31.52 s</code>) and
+<strong>4.70×</strong> 8-core OpenMP scaling on
+<code>20,000 × 20,000</code> (<code>41.27 s → 8.79 s</code>):</p>
+<table class="table">
+<colgroup>
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+</colgroup>
+<thead><tr class="header">
+<th>Task (<code>20,000 × 20,000</code>, <code>16.7M nnz</code>, <span class="math inline">K^\star = 8</span>, <span class="math inline">s =
+800</span>)</th>
+<th>Family / Mode</th>
+<th>
+<span class="math inline">K</span> Search</th>
+<th align="right">Time (s)</th>
+<th align="right"><span class="math inline">\widehat K</span></th>
+<th align="right">ARI</th>
+<th align="right">Marker <span class="math inline">F_1</span>
+</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Fixed <span class="math inline">K=8</span> Sparse CSR Bregman
+e-means</td>
+<td>Poisson (hard)</td>
+<td>fixed</td>
+<td align="right">1.44</td>
+<td align="right">8</td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr class="even">
+<td>Fixed <span class="math inline">K=8</span> Sparse CSR Bregman
+e-means</td>
+<td>Poisson (mixture)</td>
+<td>fixed</td>
+<td align="right">1.25</td>
+<td align="right">8</td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr class="odd">
+<td>Fixed <span class="math inline">K=8</span> Sparse CSR Bregman
+e-means</td>
+<td>ZINB (mixture)</td>
+<td>fixed</td>
+<td align="right">8.80</td>
+<td align="right">8</td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr class="even">
+<td>Auto-<span class="math inline">K</span> Divisive Bregman
+X-e-means</td>
+<td>Poisson (mixture)</td>
+<td><code>xmeans</code></td>
+<td align="right"><strong>4.06</strong></td>
+<td align="right"><strong>8</strong></td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr class="odd">
+<td>Auto-<span class="math inline">K</span> Divisive Bregman
+X-e-means</td>
+<td>NB2 (mixture)</td>
+<td><code>xmeans</code></td>
+<td align="right"><strong>12.69</strong></td>
+<td align="right"><strong>8</strong></td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr class="even">
+<td>Auto-<span class="math inline">K</span> Divisive Bregman
+X-e-means</td>
+<td>ZINB (mixture)</td>
+<td><code>xmeans</code></td>
+<td align="right">81.55</td>
+<td align="right"><strong>8</strong></td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="float">
+<img src="figures/fig4_emeans_20k_scrna.png" style="width:100.0%" alt="Sparse CSR Bregman e-means and divisive Bregman X-e-means on 20,000 x 20,000 sparse scRNA-seq"><div class="figcaption">Sparse CSR Bregman e-means and divisive Bregman
+X-e-means on 20,000 x 20,000 sparse scRNA-seq</div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="head-to-head-20000-times-20000-benchmark-vs--seurat-v5-sctransform-scanpy-style-leiden">2. Head-to-Head <span class="math inline">20{,}000 \times
+20{,}000</span> Benchmark vs. Seurat v5, SCTransform &amp; Scanpy-Style
+Leiden<a class="anchor" aria-label="anchor" href="#head-to-head-20000-times-20000-benchmark-vs--seurat-v5-sctransform-scanpy-style-leiden"></a>
+</h2>
+<p>We compare <code>autoCluster</code> directly on the same sparse
+<code>dgCMatrix</code> against the standard scRNA-seq literature
+pipelines across three regimes: <strong>(A)</strong> balanced atlas
+(<span class="math inline">K^\star = 8</span>, 30% dropout),
+<strong>(B)</strong> challenging imbalanced atlas (45% dropout, <span class="math inline">\theta = 1.2</span>, 15× library-depth spread,
+subtypes from 22% down to a 2% rare population, moderate 6× fold), and
+<strong>(C)</strong> pure homogeneous null (<span class="math inline">10{,}000 \times 20{,}000</span>, <span class="math inline">K^\star = 1</span>):</p>
+<table class="table">
+<colgroup>
+<col width="9%">
+<col width="9%">
+<col width="16%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+<col width="12%">
+</colgroup>
+<thead><tr class="header">
+<th>Scenario</th>
+<th>Method</th>
+<th align="center">Auto-<span class="math inline">K</span>?</th>
+<th align="right">Time (s)</th>
+<th align="right">
+<span class="math inline">\widehat K</span> (<span class="math inline">K^\star</span>)</th>
+<th align="right">ARI</th>
+<th align="right">Rare <span class="math inline">F_1</span>
+</th>
+<th align="right">Marker <span class="math inline">F_1</span>
+</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<strong>A.</strong> Balanced <code>20k × 20k</code>
+</td>
+<td>
+<code>autoCluster</code> Poisson X-e-means</td>
+<td align="center">Yes</td>
+<td align="right"><strong>4.50</strong></td>
+<td align="right">
+<strong>8</strong> (8)</td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right">—</td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr class="even">
+<td>
+<strong>A.</strong> Balanced <code>20k × 20k</code>
+</td>
+<td>
+<code>autoCluster</code> NB2 X-e-means</td>
+<td align="center">Yes</td>
+<td align="right"><strong>11.43</strong></td>
+<td align="right">
+<strong>8</strong> (8)</td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right">—</td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>A.</strong> Balanced <code>20k × 20k</code>
+</td>
+<td>
+<code>autoCluster</code> ZINB X-e-means</td>
+<td align="center">Yes</td>
+<td align="right">60.19</td>
+<td align="right">
+<strong>8</strong> (8)</td>
+<td align="right"><strong>1.000</strong></td>
+<td align="right">—</td>
+<td align="right"><strong>1.000</strong></td>
+</tr>
+<tr class="even">
+<td>
+<strong>A.</strong> Balanced <code>20k × 20k</code>
+</td>
+<td>Seurat v5 LogNorm + Louvain (<code>res=0.8</code>)</td>
+<td align="center">No</td>
+<td align="right">15.55</td>
+<td align="right">8 (8)</td>
+<td align="right">0.951</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>A.</strong> Balanced <code>20k × 20k</code>
+</td>
+<td>Seurat v5 SCTransform + Louvain (<code>res=0.8</code>)</td>
+<td align="center">No</td>
+<td align="right">50.37</td>
+<td align="right">8 (8)</td>
+<td align="right">0.968</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>A.</strong> Balanced <code>20k × 20k</code>
+</td>
+<td>Scanpy-style <code>log1p</code>+PCA+Leiden
+(<code>res=0.8</code>)</td>
+<td align="center">No</td>
+<td align="right">8.56</td>
+<td align="right">8 (8)</td>
+<td align="right">1.000</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>A.</strong> Balanced <code>20k × 20k</code>
+</td>
+<td>Sparse PCA(30) + <span class="math inline">k</span>-means (oracle
+<span class="math inline">K</span>)</td>
+<td align="center">No</td>
+<td align="right">5.45</td>
+<td align="right">8 (8)</td>
+<td align="right">0.838</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>B.</strong> Challenging <code>20k × 20k</code>
+</td>
+<td>
+<code>autoCluster</code> Poisson X-e-means</td>
+<td align="center">Yes</td>
+<td align="right"><strong>4.00</strong></td>
+<td align="right">6 (8)</td>
+<td align="right"><strong>0.866</strong></td>
+<td align="right">0.070</td>
+<td align="right"><strong>0.857</strong></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>B.</strong> Challenging <code>20k × 20k</code>
+</td>
+<td>
+<code>autoCluster</code> NB2 X-e-means</td>
+<td align="center">Yes</td>
+<td align="right"><strong>8.90</strong></td>
+<td align="right">6 (8)</td>
+<td align="right"><strong>0.865</strong></td>
+<td align="right">0.060</td>
+<td align="right"><strong>0.857</strong></td>
+</tr>
+<tr class="even">
+<td>
+<strong>B.</strong> Challenging <code>20k × 20k</code>
+</td>
+<td>
+<code>autoCluster</code> ZINB X-e-means</td>
+<td align="center">Yes</td>
+<td align="right">51.21</td>
+<td align="right">6 (8)</td>
+<td align="right"><strong>0.866</strong></td>
+<td align="right">0.061</td>
+<td align="right"><strong>0.854</strong></td>
+</tr>
+<tr class="odd">
+<td>
+<strong>B.</strong> Challenging <code>20k × 20k</code>
+</td>
+<td>Seurat v5 LogNorm + Louvain (<code>res=0.8</code>, def)</td>
+<td align="center">No</td>
+<td align="right">16.05</td>
+<td align="right">11 (8)</td>
+<td align="right">0.731</td>
+<td align="right">0.878</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>B.</strong> Challenging <code>20k × 20k</code>
+</td>
+<td>Seurat v5 LogNorm + Louvain (<code>res=0.2</code>, tuned)</td>
+<td align="center">No</td>
+<td align="right">15.72</td>
+<td align="right">8 (8)</td>
+<td align="right">0.884</td>
+<td align="right">0.888</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>B.</strong> Challenging <code>20k × 20k</code>
+</td>
+<td>Seurat v5 SCTransform + Louvain (<code>res=0.8</code>)</td>
+<td align="center">No</td>
+<td align="right">48.93</td>
+<td align="right">13 (8)</td>
+<td align="right">0.736</td>
+<td align="right">0.754</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>B.</strong> Challenging <code>20k × 20k</code>
+</td>
+<td>Scanpy-style <code>log1p</code>+PCA+Leiden
+(<code>res=0.8</code>)</td>
+<td align="center">No</td>
+<td align="right">17.75</td>
+<td align="right">15 (8)</td>
+<td align="right">0.324</td>
+<td align="right">0.076</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>B.</strong> Challenging <code>20k × 20k</code>
+</td>
+<td>Sparse PCA(30) + <span class="math inline">k</span>-means (oracle
+<span class="math inline">K</span>)</td>
+<td align="center">No</td>
+<td align="right">2.85</td>
+<td align="right">8 (8)</td>
+<td align="right">0.247</td>
+<td align="right">0.097</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>C.</strong> Pure Null <code>10k × 20k</code>
+</td>
+<td>
+<code>autoCluster</code> NB2 X-e-means</td>
+<td align="center">Yes</td>
+<td align="right"><strong>0.74</strong></td>
+<td align="right">
+<strong>1</strong> (1)</td>
+<td align="right"><strong>Exact</strong></td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>C.</strong> Pure Null <code>10k × 20k</code>
+</td>
+<td>
+<code>autoCluster</code> ZINB X-e-means</td>
+<td align="center">Yes</td>
+<td align="right"><strong>2.45</strong></td>
+<td align="right">
+<strong>1</strong> (1)</td>
+<td align="right"><strong>Exact</strong></td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td>
+<strong>C.</strong> Pure Null <code>10k × 20k</code>
+</td>
+<td>Seurat v5 LogNorm + Louvain (<code>res=0.2 / 0.8</code>)</td>
+<td align="center">No</td>
+<td align="right">8.34</td>
+<td align="right">2–4 (1)</td>
+<td align="right">Over-split</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="odd">
+<td>
+<strong>C.</strong> Pure Null <code>10k × 20k</code>
+</td>
+<td>Scanpy-style <code>log1p</code>+PCA+Leiden
+(<code>res=0.3 / 0.8</code>)</td>
+<td align="center">No</td>
+<td align="right">6.73</td>
+<td align="right">2–9 (1)</td>
+<td align="right">Over-split</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+</tbody>
+</table>
+<div class="float">
+<img src="figures/fig5_scrna_20k_vs_seurat.png" style="width:100.0%" alt="20,000 x 20,000 scRNA-seq head-to-head comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style Leiden with side-by-side UMAP"><div class="figcaption">20,000 x 20,000 scRNA-seq head-to-head
+comparison against Seurat v5 Louvain, SCTransform, and Scanpy-style
+Leiden with side-by-side UMAP</div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="single-cell-rna-seq-dropout-zinb-microbiome-dirichletmultinomial">3. Single-Cell RNA-seq Dropout (ZINB) &amp; Microbiome
+(Dirichlet–Multinomial)<a class="anchor" aria-label="anchor" href="#single-cell-rna-seq-dropout-zinb-microbiome-dirichletmultinomial"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -149,7 +546,7 @@ Dirichlet-Multinomial clustering benchmarks</div>
 </div>
 </div>
 <div class="section level2">
-<h2 id="mixed-type-medical-phenotyping-15-na-tobit-lod-outlier-robustness">2. Mixed-Type Medical Phenotyping (15% <code>NA</code>, Tobit LOD)
+<h2 id="mixed-type-medical-phenotyping-15-na-tobit-lod-outlier-robustness">4. Mixed-Type Medical Phenotyping (15% <code>NA</code>, Tobit LOD)
 &amp; Outlier Robustness<a class="anchor" aria-label="anchor" href="#mixed-type-medical-phenotyping-15-na-tobit-lod-outlier-robustness"></a>
 </h2>
 <table class="table">
@@ -214,7 +611,7 @@ outlier robustness benchmarks</div>
 </div>
 </div>
 <div class="section level2">
-<h2 id="high-dim-sparse-ecology-evolution-gcms-channel-pre-clustering">3. High-Dim Sparse, Ecology, Evolution &amp; GC/MS Channel
+<h2 id="high-dim-sparse-ecology-evolution-gcms-channel-pre-clustering">5. High-Dim Sparse, Ecology, Evolution &amp; GC/MS Channel
 Pre-Clustering<a class="anchor" aria-label="anchor" href="#high-dim-sparse-ecology-evolution-gcms-channel-pre-clustering"></a>
 </h2>
 <table class="table">
@@ -274,7 +671,7 @@ conservation</td>
 </table>
 </div>
 <div class="section level2">
-<h2 id="replicate-universal-k-test-post-clustering-double-dipping-calibration">4. 100-Replicate Universal <span class="math inline">K</span>-Test
+<h2 id="replicate-universal-k-test-post-clustering-double-dipping-calibration">6. 100-Replicate Universal <span class="math inline">K</span>-Test
 &amp; Post-Clustering Double-Dipping Calibration<a class="anchor" aria-label="anchor" href="#replicate-universal-k-test-post-clustering-double-dipping-calibration"></a>
 </h2>
 <div class="float">

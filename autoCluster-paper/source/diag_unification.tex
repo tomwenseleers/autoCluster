@@ -42,11 +42,11 @@
 };
 
 \node[box=greenink, below=4mm of f1] (f4) {
-  \textbf{4.\;High-Dim Sparse Clustering}\\[1pt]
-  \scriptsize $\bullet$ Group-$L_0$ contrast selection\\[-1pt]
-  $\bullet$ Noise features pooled to null\\[-1pt]
-  $\bullet$ Exact Kraft cost $2\log\binom{p}{s}$\\[-1pt]
-  \color{greenink}\code{sparse = TRUE, ic = "icl"}
+  \textbf{4.\;Sparse CSR e-means \& X-e-means}\\[1pt]
+  \scriptsize $\bullet$ Zero-copy $O(\mathrm{nnz}\cdot K)$ CSR\\[-1pt]
+  $\bullet$ Divisive auto-$K$ + group-$L_0$ markers\\[-1pt]
+  $\bullet$ Scales to $20\text{k}\times 20\text{k}$ scRNA-seq\\[-1pt]
+  \color{greenink}\code{engine="emeans", K\_search="xmeans"}
 };
 \node[box=amberink, right=3.5mm of f4] (f5) {
   \textbf{5.\;Co-Clustering (LBM)}\\[1pt]
@@ -59,7 +59,7 @@
   \textbf{6.\;Channel Aggregation (GC/MS)}\\[1pt]
   \scriptsize $\bullet$ OpenMP Witten \code{poissondist}\\[-1pt]
   $\bullet$ Exact Bregman priority-queue tree\\[-1pt]
-  $\bullet$ Drop-in for \pkg{logconNMF}\\[-1pt]
+  $\bullet$ Exact count conservation\\[-1pt]
   \color{slateink}\code{glmCluster() / glmAggregate()}
 };
 

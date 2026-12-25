@@ -95,3 +95,30 @@ cat(sprintf("Clustered all %d species (%d natural NAs) into K = %d life-history 
             nrow(Y_carn), sum(is.na(Y_carn)), fit_carn$K))
 table(Cluster = fit_carn$cluster, Family = carnivora$Family)
 ```
+
+## 7. Atlas-Scale Sparse scRNA-seq with Bregman e-means & Divisive X-e-means
+
+For large sparse single-cell UMI count matrices (`Matrix::dgCMatrix`), `engine = "emeans"` operates directly on zero-copy CSR rows in $O(\mathrm{nnz}\cdot K)$ time without ever densifying the matrix, while `K_search = "xmeans"` infers $K$ automatically via divisive Bregman X-e-means with group-$L_0$ marker selection:
+
+```{r sparse-emeans}
+sp <- sim_sparse_scrna(n = 1500, p = 600, K = 4, n_markers = 80, family = "nb",
+                       theta = 2.0, marker_fold = 12, seed = 42)
+fit_xe <- gcluster(sp$Y, K_max = 8, family = cluster_nb(theta = 2),
+                   offset = sp$offset, engine = "emeans", K_search = "xmeans",
+                   sparse = TRUE, ic = "icl", ncores = 2)
+fit_xe
+table(Predicted = fit_xe$cluster, True = sp$cluster)
+cat(sprintf("Recovered %d / %d true marker genes (0 densification; sparsity = %.1f%% zeros)\n",
+            sum(sp$markers %in% fit_xe$selected_features),
+            length(sp$markers),
+            100 * sp$sparsity))
+```
+
+## 8. Built-In UMAP and t-SNE Cluster Visualisations
+
+After any `autoCluster` fit—including sparse `dgCMatrix` fits—you can immediately visualise clusters in 2-D via built-in **UMAP** (`type = "umap"`, powered by `uwot`) or **Barnes–Hut t-SNE** (`type = "tsne"`, powered by `Rtsne`). When `sparse = TRUE`, `plot()` automatically projects onto the selected group-$L_0$ marker features without densifying sparse inputs:
+
+```{r umap-tsne, eval = requireNamespace("uwot", quietly = TRUE) && requireNamespace("Rtsne", quietly = TRUE)}
+plot(fit_xe, type = "umap", newdata = sp$Y)
+plot(fit_xe, type = "tsne", newdata = sp$Y)
+```

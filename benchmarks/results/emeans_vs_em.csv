@@ -1,0 +1,5 @@
+"method","K_hat","ARI","Marker_F1","elapsed_s","detail"
+"Full-batch ZINB EM (grid 1:7, dense)",5,0.9691,1,31.52,"dense O(npK)"
+"Sparse CSR ZINB Bregman X-e-means (auto K)",5,0.9691,1,0.31,"101.7x faster than full-batch EM"
+"Sparse CSR Poisson Bregman X-e-means (auto K)",5,0.9752,1,0.05,"630.4x faster than full-batch EM"
+"Sparse CSR NB2 Bregman X-e-means (auto K)",5,0.9752,1,0.09,"350.2x faster than full-batch EM"

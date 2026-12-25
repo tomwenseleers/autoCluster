@@ -10,16 +10,28 @@
 #' @param type For \code{predict()}: \code{"cluster"} (MAP labels),
 #'   \code{"posterior"} (\eqn{n \times K} responsibility matrix), or
 #'   \code{"loglik"}. For \code{plot()}: \code{"clusters"} (PCA scatter),
+#'   \code{"umap"} (UMAP 2-D embedding via \pkg{uwot}),
+#'   \code{"tsne"} (Barnes-Hut t-SNE 2-D embedding via \pkg{Rtsne}),
 #'   \code{"ic"} (selection curve across \eqn{K}), or \code{"centroids"}
 #'   (heatmap of top differentiating features).
 #' @param top Maximum number of differentiating features in centroid heatmap.
-#' @param ... Unused.
+#' @param max_points Maximum observations to embed in \code{"clusters"},
+#'   \code{"umap"}, or \code{"tsne"} (stratified subsampling when \code{n > max_points},
+#'   default \code{5000L}).
+#' @param n_pcs Number of leading principal components passed to UMAP / t-SNE
+#'   (default \code{30L}).
+#' @param seed Random seed for reproducible UMAP / t-SNE embeddings (default \code{1L}).
+#' @param ... Additional arguments passed to \code{uwot::umap()} or
+#'   \code{Rtsne::Rtsne()} when \code{type} is \code{"umap"} or \code{"tsne"}.
 #' @rdname methods.autoCluster
 #' @export
 print.autoCluster <- function(x, ...) {
   fams <- unique(vapply(x$fspecs, `[[`, "", "name"))
   fam_lbl <- if (length(fams) == 1L) fams else paste0("mixed (", paste(fams, collapse = ", "), ")")
-  cat("autoCluster fit (", fam_lbl, " | mode = ", x$mode, ")\n", sep = "")
+  eng_lbl <- if (!is.null(x$engine) && identical(x$engine, "emeans")) {
+    paste0(" | engine = emeans (", x$K_search, ")")
+  } else ""
+  cat("autoCluster fit (", fam_lbl, " | mode = ", x$mode, eng_lbl, ")\n", sep = "")
   cat(sprintf("  Dimensions : n = %d, p = %d%s\n", x$n, x$p,
               if (x$n_missing > 0L) sprintf(" (%d NAs)", x$n_missing) else ""))
   cat(sprintf("  Selected K : %d (ic = '%s', loglik = %.2f, ICL = %.2f, time = %.2fs)\n",
@@ -64,11 +76,14 @@ predict.autoCluster <- function(object, newdata = NULL, offset = NULL,
 
 #' @rdname methods.autoCluster
 #' @export
-plot.autoCluster <- function(x, type = c("clusters", "ic", "centroids"), top = 25L, ...) {
+plot.autoCluster <- function(x, type = c("clusters", "umap", "tsne", "ic", "centroids"),
+                             newdata = NULL, top = 25L, max_points = 5000L,
+                             n_pcs = 30L, seed = 1L, ...) {
   type <- match.arg(type)
   if (!requireNamespace("ggplot2", quietly = TRUE)) stop("Package 'ggplot2' is required.")
   .data <- ggplot2::.data
-  pal <- c("#00798c", "#d1495b", "#e88d14", "#15803d", "#3730a3", "#0f766e", "#b45309", "#475569")
+  pal <- c("#00798c", "#d1495b", "#e88d14", "#15803d", "#3730a3",
+           "#0f766e", "#b45309", "#7c3aed", "#be123c", "#475569")
 
   if (type == "ic") {
     df <- x$ic_table
@@ -87,11 +102,9 @@ plot.autoCluster <- function(x, type = c("clusters", "ic", "centroids"), top = 2
 
   if (type == "centroids") {
     M <- x$mu
-    # Rank features by across-cluster spread
     spread <- apply(M, 1L, stats::sd)
     ord <- utils::head(order(spread, decreasing = TRUE), as.integer(top))
     Ms <- M[ord, , drop = FALSE]
-    # Row-scale for visual clarity
     Ms <- t(scale(t(Ms)))
     Ms[!is.finite(Ms)] <- 0
     df <- expand.grid(feature = factor(rownames(Ms), levels = rev(rownames(Ms))),
@@ -107,24 +120,133 @@ plot.autoCluster <- function(x, type = c("clusters", "ic", "centroids"), top = 2
     )
   }
 
-  if (is.null(x$data)) stop("Refit with keep_data = TRUE to plot observation embeddings.")
-  Z <- x$data$Y
-  for (j in seq_len(ncol(Z))) {
-    if (x$fid_vec[j] %in% c(1L, 3L, 4L, 5L, 7L, 8L, 9L)) Z[, j] <- log1p(pmax(0, Z[, j]))
-    na_j <- !is.finite(Z[, j])
-    if (any(na_j)) Z[na_j, j] <- stats::median(Z[!na_j, j])
+  # Obtain embedding coordinates from x$data$Y or user-supplied newdata (supports sparse dgCMatrix!)
+  Y_src <- if (!is.null(newdata)) newdata else if (!is.null(x$data)) x$data$Y else NULL
+  if (is.null(Y_src)) {
+    stop("Pass `newdata = Y` (for large/sparse fits with keep_data = FALSE) or refit with `keep_data = TRUE`.")
   }
-  keep_col <- which(apply(Z, 2L, stats::sd) > 1e-8)
-  if (length(keep_col) < 2L) keep_col <- seq_len(min(2L, ncol(Z)))
-  pc <- stats::prcomp(Z[, keep_col, drop = FALSE], center = TRUE, scale. = TRUE)
-  var_exp <- 100 * pc$sdev^2 / sum(pc$sdev^2)
-  df <- data.frame(PC1 = pc$x[, 1L], PC2 = pc$x[, 2L],
-                   cluster = factor(paste0("C", x$cluster), levels = paste0("C", seq_len(x$K))))
-  ggplot2::ggplot(df, ggplot2::aes(x = .data$PC1, y = .data$PC2, colour = .data$cluster)) +
-    ggplot2::geom_point(alpha = 0.82, size = 2.0) +
+  cl_all <- x$cluster
+  n_tot <- nrow(Y_src)
+  if (length(cl_all) != n_tot) {
+    stop("nrow(newdata) must match the number of clustered observations in `x`.")
+  }
+
+  # Stratified subsampling when n > max_points so even 20k+ cell atlases plot in ~1-2 s
+  idx_keep <- seq_len(n_tot)
+  max_pts <- as.integer(max_points)
+  if (n_tot > max_pts && max_pts >= x$K * 5L) {
+    set.seed(seed)
+    idx_keep <- sort(unlist(lapply(seq_len(x$K), function(k) {
+      ik <- which(cl_all == k)
+      take <- max(1L, min(length(ik), round(max_pts * length(ik) / n_tot)))
+      if (length(ik) <= take) ik else sample(ik, take)
+    }), use.names = FALSE))
+  }
+  cl_sub <- cl_all[idx_keep]
+
+  # Select informative columns (active group-L0 markers when available!)
+  p_tot <- ncol(Y_src)
+  use_cols <- seq_len(p_tot)
+  if (isTRUE(x$sparse) && !is.null(x$active_features) && sum(x$active_features) >= 5L) {
+    use_cols <- which(x$active_features)
+  }
+
+  # Build PCA coordinate matrix (sparse-safe for Matrix::dgCMatrix!)
+  is_sp <- inherits(Y_src, "sparseMatrix")
+  var_exp <- NULL
+  if (is_sp) {
+    Ys <- methods::as(Y_src[idx_keep, use_cols, drop = FALSE], "dgCMatrix")
+    # Library-size log1p transform strictly on nonzeros for count families
+    if (all(x$fid_vec[use_cols] %in% c(1L, 3L, 4L, 5L, 7L, 8L, 9L))) {
+      lib <- pmax(1.0, Matrix::rowSums(Y_src[idx_keep, , drop = FALSE]))
+      Ys@x <- log1p(pmax(0, Ys@x) * (1e4 / lib[Ys@i + 1L]))
+    }
+    if (ncol(Ys) > 2000L) {
+      cm <- Matrix::colMeans(Ys)
+      Ysq <- Ys; Ysq@x <- Ysq@x^2
+      cv <- pmax(0, Matrix::colMeans(Ysq) - cm^2)
+      top_c <- order(cv, decreasing = TRUE)[seq_len(2000L)]
+      Ys <- Ys[, top_c, drop = FALSE]
+    }
+    npc <- min(as.integer(n_pcs), nrow(Ys) - 2L, ncol(Ys) - 1L)
+    if (npc >= 2L && requireNamespace("irlba", quietly = TRUE) && ncol(Ys) > max(40L, 2L * npc + 2L)) {
+      set.seed(seed)
+      sv <- irlba::irlba(Ys, nv = npc, center = Matrix::colMeans(Ys))
+      emb_in <- sv$u %*% diag(sv$d, nrow = length(sv$d))
+      tot_ss <- sum(Ys@x^2) - nrow(Ys) * sum(Matrix::colMeans(Ys)^2)
+      var_exp <- if (is.finite(tot_ss) && tot_ss > 0) 100 * sv$d^2 / tot_ss else NULL
+    } else {
+      Zd <- as.matrix(Ys)
+      keep_col <- which(apply(Zd, 2L, stats::sd) > 1e-8)
+      if (length(keep_col) < 2L) keep_col <- seq_len(min(2L, ncol(Zd)))
+      pc <- stats::prcomp(Zd[, keep_col, drop = FALSE], center = TRUE, scale. = TRUE)
+      emb_in <- pc$x[, seq_len(min(as.integer(n_pcs), ncol(pc$x))), drop = FALSE]
+      var_exp <- 100 * pc$sdev^2 / sum(pc$sdev^2)
+    }
+  } else {
+    if (is.data.frame(Y_src)) {
+      Z <- sapply(Y_src[idx_keep, use_cols, drop = FALSE], as.numeric)
+    } else {
+      Z <- as.matrix(Y_src[idx_keep, use_cols, drop = FALSE])
+    }
+    storage.mode(Z) <- "double"
+    for (j in seq_len(ncol(Z))) {
+      orig_j <- use_cols[j]
+      if (x$fid_vec[orig_j] %in% c(1L, 3L, 4L, 5L, 7L, 8L, 9L)) Z[, j] <- log1p(pmax(0, Z[, j]))
+      na_j <- !is.finite(Z[, j])
+      if (any(na_j)) {
+        med <- stats::median(Z[!na_j, j])
+        Z[na_j, j] <- if (is.finite(med)) med else 0.0
+      }
+    }
+    keep_col <- which(apply(Z, 2L, stats::sd) > 1e-8)
+    if (length(keep_col) < 2L) keep_col <- seq_len(min(2L, ncol(Z)))
+    pc <- stats::prcomp(Z[, keep_col, drop = FALSE], center = TRUE, scale. = TRUE)
+    emb_in <- pc$x[, seq_len(min(as.integer(n_pcs), ncol(pc$x))), drop = FALSE]
+    var_exp <- 100 * pc$sdev^2 / sum(pc$sdev^2)
+  }
+
+  # Compute 2-D coordinates (PCA, UMAP, or t-SNE)
+  if (type == "umap") {
+    if (!requireNamespace("uwot", quietly = TRUE)) {
+      stop("Package 'uwot' is required for type = 'umap'. Install it via install.packages('uwot').")
+    }
+    set.seed(seed)
+    n_nb <- min(15L, max(5L, floor(nrow(emb_in) / 10L)))
+    xy <- uwot::umap(emb_in, n_neighbors = n_nb, verbose = FALSE, ...)
+    x_lab <- "UMAP 1"; y_lab <- "UMAP 2"
+    ttl <- sprintf("autoCluster UMAP (K = %d, ic = '%s')", x$K, x$ic)
+  } else if (type == "tsne") {
+    if (!requireNamespace("Rtsne", quietly = TRUE)) {
+      stop("Package 'Rtsne' is required for type = 'tsne'. Install it via install.packages('Rtsne').")
+    }
+    set.seed(seed)
+    perp <- min(30, max(5, floor((nrow(emb_in) - 1) / 4)))
+    ts <- Rtsne::Rtsne(emb_in, dims = 2L, perplexity = perp, pca = FALSE,
+                       check_duplicates = FALSE, verbose = FALSE, ...)
+    xy <- ts$Y
+    x_lab <- "t-SNE 1"; y_lab <- "t-SNE 2"
+    ttl <- sprintf("autoCluster t-SNE (K = %d, ic = '%s')", x$K, x$ic)
+  } else {
+    xy <- emb_in[, 1:2, drop = FALSE]
+    x_lab <- if (!is.null(var_exp)) sprintf("PC1 (%.1f%%)", var_exp[1L]) else "PC1"
+    y_lab <- if (!is.null(var_exp) && length(var_exp) >= 2L) sprintf("PC2 (%.1f%%)", var_exp[2L]) else "PC2"
+    ttl <- sprintf("autoCluster PCA (K = %d, ic = '%s')", x$K, x$ic)
+  }
+
+  df <- data.frame(Dim1 = xy[, 1L], Dim2 = xy[, 2L],
+                   cluster = factor(paste0("C", cl_sub), levels = paste0("C", seq_len(x$K))))
+  centers <- stats::aggregate(cbind(Dim1, Dim2) ~ cluster, data = df, FUN = stats::median)
+  pt_sz <- if (nrow(df) > 2000L) 0.9 else if (nrow(df) > 600L) 1.4 else 2.0
+
+  ggplot2::ggplot(df, ggplot2::aes(x = .data$Dim1, y = .data$Dim2, colour = .data$cluster)) +
+    ggplot2::geom_point(alpha = 0.78, size = pt_sz) +
+    ggplot2::geom_label(data = centers, ggplot2::aes(label = .data$cluster),
+                        colour = "#0f172a", fill = "#ffffffcc",
+                        fontface = "bold", size = 3.0, linewidth = 0.2,
+                        show.legend = FALSE) +
     ggplot2::scale_colour_manual(values = rep_len(pal, x$K)) +
-    ggplot2::labs(title = sprintf("autoCluster (K = %d, ic = '%s')", x$K, x$ic),
-                  x = sprintf("PC1 (%.1f%%)", var_exp[1L]),
-                  y = sprintf("PC2 (%.1f%%)", var_exp[2L]), colour = "Cluster") +
-    ggplot2::theme_minimal(base_size = 11)
+    ggplot2::labs(title = ttl, x = x_lab, y = y_lab, colour = "Cluster") +
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(legend.position = "right")
 }

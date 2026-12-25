@@ -78,7 +78,7 @@ test_that("Latent Block Model co-clustering (gbicluster) recovers row and column
   expect_gt(ari(fb$col_cluster, c_true), 0.95)
 })
 
-test_that("Drop-in glmDist / glmCluster / glmAggregate match logconNMF expectations", {
+test_that("Channel clustering glmDist / glmCluster / glmAggregate conserve sufficient statistics", {
   set.seed(8)
   # 3 distinct temporal peak shapes across 18 channels
   t_g <- seq_len(120)

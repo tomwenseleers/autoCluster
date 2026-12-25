@@ -72,6 +72,64 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// bregman_emeans_cpp
+List bregman_emeans_cpp(SEXP Y_dense_or_null, const IntegerVector& sp_p, const IntegerVector& sp_i, const NumericVector& sp_x, int n, int p, const NumericVector& off_vec, int fid, double init_disp, double param2, int cov_type, bool hard_mode, bool sparse_features, const IntegerVector& K_grid, bool use_xmeans, int K_max, int ic_id, double alpha, int epochs, int batch_size, int polish_iters, int nstart, int ncores, int seed);
+RcppExport SEXP _autoCluster_bregman_emeans_cpp(SEXP Y_dense_or_nullSEXP, SEXP sp_pSEXP, SEXP sp_iSEXP, SEXP sp_xSEXP, SEXP nSEXP, SEXP pSEXP, SEXP off_vecSEXP, SEXP fidSEXP, SEXP init_dispSEXP, SEXP param2SEXP, SEXP cov_typeSEXP, SEXP hard_modeSEXP, SEXP sparse_featuresSEXP, SEXP K_gridSEXP, SEXP use_xmeansSEXP, SEXP K_maxSEXP, SEXP ic_idSEXP, SEXP alphaSEXP, SEXP epochsSEXP, SEXP batch_sizeSEXP, SEXP polish_itersSEXP, SEXP nstartSEXP, SEXP ncoresSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type Y_dense_or_null(Y_dense_or_nullSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_p(sp_pSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_i(sp_iSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type sp_x(sp_xSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type p(pSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type off_vec(off_vecSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< double >::type init_disp(init_dispSEXP);
+    Rcpp::traits::input_parameter< double >::type param2(param2SEXP);
+    Rcpp::traits::input_parameter< int >::type cov_type(cov_typeSEXP);
+    Rcpp::traits::input_parameter< bool >::type hard_mode(hard_modeSEXP);
+    Rcpp::traits::input_parameter< bool >::type sparse_features(sparse_featuresSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type K_grid(K_gridSEXP);
+    Rcpp::traits::input_parameter< bool >::type use_xmeans(use_xmeansSEXP);
+    Rcpp::traits::input_parameter< int >::type K_max(K_maxSEXP);
+    Rcpp::traits::input_parameter< int >::type ic_id(ic_idSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< int >::type epochs(epochsSEXP);
+    Rcpp::traits::input_parameter< int >::type batch_size(batch_sizeSEXP);
+    Rcpp::traits::input_parameter< int >::type polish_iters(polish_itersSEXP);
+    Rcpp::traits::input_parameter< int >::type nstart(nstartSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(bregman_emeans_cpp(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, off_vec, fid, init_disp, param2, cov_type, hard_mode, sparse_features, K_grid, use_xmeans, K_max, ic_id, alpha, epochs, batch_size, polish_iters, nstart, ncores, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
+// sparse_eval_loglik_cpp
+List sparse_eval_loglik_cpp(const IntegerVector& sp_p, const IntegerVector& sp_i, const NumericVector& sp_x, int n, int p, const NumericVector& off_vec, int fid, int cov_type, double param2, const NumericVector& pi_k, const NumericMatrix& mu, const NumericMatrix& disp, const NumericMatrix& pi0, int ncores);
+RcppExport SEXP _autoCluster_sparse_eval_loglik_cpp(SEXP sp_pSEXP, SEXP sp_iSEXP, SEXP sp_xSEXP, SEXP nSEXP, SEXP pSEXP, SEXP off_vecSEXP, SEXP fidSEXP, SEXP cov_typeSEXP, SEXP param2SEXP, SEXP pi_kSEXP, SEXP muSEXP, SEXP dispSEXP, SEXP pi0SEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_p(sp_pSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector& >::type sp_i(sp_iSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type sp_x(sp_xSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type p(pSEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type off_vec(off_vecSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< int >::type cov_type(cov_typeSEXP);
+    Rcpp::traits::input_parameter< double >::type param2(param2SEXP);
+    Rcpp::traits::input_parameter< const NumericVector& >::type pi_k(pi_kSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type mu(muSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type disp(dispSEXP);
+    Rcpp::traits::input_parameter< const NumericMatrix& >::type pi0(pi0SEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(sparse_eval_loglik_cpp(sp_p, sp_i, sp_x, n, p, off_vec, fid, cov_type, param2, pi_k, mu, disp, pi0, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
 // mixture_em_cpp
 List mixture_em_cpp(const NumericMatrix& Y, const NumericMatrix& O, const NumericMatrix& W, const IntegerVector& fid_vec, const NumericVector& init_disp, const NumericVector& param2_vec, const IntegerVector& n_levels_vec, const List& cuts_list, const NumericMatrix& init_gamma, int K, int cov_type, bool hard_mode, bool sparse_features, const NumericVector& feat_price, int max_iter, double tol, int ncores);
 RcppExport SEXP _autoCluster_mixture_em_cpp(SEXP YSEXP, SEXP OSEXP, SEXP WSEXP, SEXP fid_vecSEXP, SEXP init_dispSEXP, SEXP param2_vecSEXP, SEXP n_levels_vecSEXP, SEXP cuts_listSEXP, SEXP init_gammaSEXP, SEXP KSEXP, SEXP cov_typeSEXP, SEXP hard_modeSEXP, SEXP sparse_featuresSEXP, SEXP feat_priceSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
@@ -146,6 +204,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_autoCluster_deviance_dist_cpp", (DL_FUNC) &_autoCluster_deviance_dist_cpp, 5},
     {"_autoCluster_bregman_tree_cpp", (DL_FUNC) &_autoCluster_bregman_tree_cpp, 6},
     {"_autoCluster_cluster_profile_cpp", (DL_FUNC) &_autoCluster_cluster_profile_cpp, 7},
+    {"_autoCluster_bregman_emeans_cpp", (DL_FUNC) &_autoCluster_bregman_emeans_cpp, 24},
+    {"_autoCluster_sparse_eval_loglik_cpp", (DL_FUNC) &_autoCluster_sparse_eval_loglik_cpp, 14},
     {"_autoCluster_mixture_em_cpp", (DL_FUNC) &_autoCluster_mixture_em_cpp, 17},
     {"_autoCluster_eval_mixture_loglik_cpp", (DL_FUNC) &_autoCluster_eval_mixture_loglik_cpp, 13},
     {"_autoCluster_bicluster_em_cpp", (DL_FUNC) &_autoCluster_bicluster_em_cpp, 8},
