@@ -26,7 +26,28 @@ This repository contains the R/C++17 package (`autoCluster/`), the JMLR preprint
 
 ## Installation
 
+**Windows x64 with R 4.5 or 4.6**
+
+Run this in a fresh R session to install the compiled package and its dependencies without Rtools.
+
 ```r
+install.packages(
+  "autoCluster",
+  repos = c("https://tomwenseleers.github.io/autoCluster",
+            "https://cloud.r-project.org"),
+  type = "win.binary"
+)
+library(autoCluster)
+```
+
+**autoCluster 0.1.0** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.5/autoCluster_0.1.0.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.6/autoCluster_0.1.0.zip) · [Source](https://tomwenseleers.github.io/autoCluster/src/contrib/autoCluster_0.1.0.tar.gz)
+
+**Build from source**
+
+To install the development version from GitHub, use R 4.1 or later and a C++17 compiler.
+
+```r
+install.packages("remotes")
 remotes::install_github("tomwenseleers/autoCluster", subdir = "autoCluster")
 ```
 

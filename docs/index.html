@@ -61,8 +61,22 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
+<p><strong>Windows x64 with R 4.5 or 4.6</strong></p>
+<p>Run this in a fresh R session to install the compiled package and its dependencies without Rtools.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoCluster"</span>, subdir <span class="op">=</span> <span class="st">"autoCluster"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span></span>
+<span>  <span class="st">"autoCluster"</span>,</span>
+<span>  repos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"https://tomwenseleers.github.io/autoCluster"</span>,</span>
+<span>            <span class="st">"https://cloud.r-project.org"</span><span class="op">)</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"win.binary"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoCluster/">autoCluster</a></span><span class="op">)</span></span></code></pre></div>
+<p><strong>autoCluster 0.1.0</strong> · <a href="https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.5/autoCluster_0.1.0.zip">R 4.5 ZIP</a> · <a href="https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.6/autoCluster_0.1.0.zip">R 4.6 ZIP</a> · <a href="https://tomwenseleers.github.io/autoCluster/src/contrib/autoCluster_0.1.0.tar.gz">Source</a></p>
+<p><strong>Build from source</strong></p>
+<p>To install the development version from GitHub, use R 4.1 or later and a C++17 compiler.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"remotes"</span><span class="op">)</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoCluster"</span>, subdir <span class="op">=</span> <span class="st">"autoCluster"</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">

@@ -1,0 +1,11 @@
+Package: autoCluster
+Version: 0.1.0
+Depends: R (>= 4.1.0)
+Imports: Rcpp, Matrix, methods, stats, utils, parallel, MASS
+LinkingTo: Rcpp
+Suggests: ape, vegan, ggplot2, ggrepel, uwot, Rtsne, irlba,
+        fastcluster, dynamicTreeCut, rhdf5, testthat (>= 3.0.0), knitr,
+        rmarkdown, pkgdown
+License: GPL (>= 2)
+MD5sum: de0467e737e18ed4cfd0d420c31b8aa6
+NeedsCompilation: yes
