@@ -66,3 +66,19 @@ cat("Aggregated dimensions:", paste(dim(agg$Y_agg), collapse = " x "),
     "| Exact total count conserved:", sum(agg$Y_agg) == sum(Y_ch), "\n")
 plot(fit_ch, type = "dendrogram")
 ```
+
+For complete count matrices with unit weights, `cluster_dist()` can evaluate
+the size-adjusted Poisson dissimilarities four rows at a time on processors
+with AVX2 and FMA. It switches automatically to scalar arithmetic on other
+systems, for missing entries or for non-unit weights. With size factors
+fixed across files, the distances add over samples. The following split
+gives the same distance matrix as processing all rows at once.
+
+```{r poisson-stream}
+pooled_size <- colSums(Y_ch)
+distance <- function(i) {
+  cluster_dist(Y_ch[i, , drop = FALSE], family = poisson("identity"),
+               method = "poissondist", size_fac = pooled_size, nthreads = 2L)
+}
+all.equal(distance(1:120), distance(1:65) + distance(66:120), tolerance = 1e-10)
+```

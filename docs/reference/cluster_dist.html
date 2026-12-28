@@ -6,14 +6,18 @@ size-adjusted Gamma(1,1)-smoothed Poisson likelihood-gain dissimilarity
 (method = &quot;poissondist&quot;) and pooled-deviance Bregman dissimilarity
 (method = &quot;deviance&quot;) across Gaussian, Poisson, binomial, Gamma,
 inverse Gaussian, and NB2 families, with native missing-entry (NA)
-handling."><meta property="og:description" content="OpenMP-parallelised channel dissimilarity calculator for multichannel GLM
+handling. For complete data with unit weights, the Poisson distance
+computation can evaluate multiple rows at once on compatible CPUs.
+The scalar implementation handles other inputs and processors."><meta property="og:description" content="OpenMP-parallelised channel dissimilarity calculator for multichannel GLM
 response matrices (such as gas-chromatography/mass-spectrometry [GC/MS]
 chromatograms and multichannel spectroscopy). Supports Witten's (2011)
 size-adjusted Gamma(1,1)-smoothed Poisson likelihood-gain dissimilarity
 (method = &quot;poissondist&quot;) and pooled-deviance Bregman dissimilarity
 (method = &quot;deviance&quot;) across Gaussian, Poisson, binomial, Gamma,
 inverse Gaussian, and NB2 families, with native missing-entry (NA)
-handling."></head><body>
+handling. For complete data with unit weights, the Poisson distance
+computation can evaluate multiple rows at once on compatible CPUs.
+The scalar implementation handles other inputs and processors."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +25,7 @@ handling."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">autoCluster</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,7 +63,9 @@ size-adjusted Gamma(1,1)-smoothed Poisson likelihood-gain dissimilarity
 (<code>method = "poissondist"</code>) and pooled-deviance Bregman dissimilarity
 (<code>method = "deviance"</code>) across Gaussian, Poisson, binomial, Gamma,
 inverse Gaussian, and NB2 families, with native missing-entry (<code>NA</code>)
-handling.</p>
+handling. For complete data with unit weights, the Poisson distance
+computation can evaluate multiple rows at once on compatible CPUs.
+The scalar implementation handles other inputs and processors.</p>
     </div>
 
     <div class="section level2">
@@ -137,4 +143,3 @@ handling.</p>
 
 
   </body></html>
-

@@ -1,3 +1,10 @@
+# autoCluster 0.1.1
+
+* Speed up the unit-weight Poisson dissimilarity for complete count
+  matrices on compatible x86-64 processors. Keep the scalar path for
+  missing values, weights and other platforms.
+* Show how to accumulate distances over files using shared size factors.
+
 # autoCluster 0.1.0
 
 * Initial release of **autoCluster** (*Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference*), the fifth pillar of the unified `auto`-suite (`autoGMF`, `autoGTF`, `autoGRRR`, `autoSelect`, `autoCluster`).

@@ -49,5 +49,7 @@ size-adjusted Gamma(1,1)-smoothed Poisson likelihood-gain dissimilarity
 (\code{method = "poissondist"}) and pooled-deviance Bregman dissimilarity
 (\code{method = "deviance"}) across Gaussian, Poisson, binomial, Gamma,
 inverse Gaussian, and NB2 families, with native missing-entry (\code{NA})
-handling.
+handling. For complete data with unit weights, the Poisson distance
+computation can evaluate multiple rows at once on compatible CPUs.
+The scalar implementation handles other inputs and processors.
 }

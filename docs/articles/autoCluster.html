@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autoCluster</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,7 +88,7 @@ Missing Values (<code>NA</code>)<a class="anchor" aria-label="anchor" href="#aut
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; autoCluster fit (gaussian | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 240, p = 15 (360 NAs)</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -4981.35, ICL = 10302.51, time = 0.17s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -4981.35, ICL = 10302.51, time = 0.24s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=84 (35.0%), C2=71 (29.6%), C3=85 (35.4%) </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model selection table across K:</span></span>
@@ -134,7 +134,7 @@ null:</p>
 <span><span class="va">fit_sp</span></span>
 <span><span class="co">#&gt; autoCluster fit (gaussian | mode = mixture)</span></span>
 <span><span class="co">#&gt;   Dimensions : n = 210, p = 200</span></span>
-<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -59678.43, ICL = 121721.26, time = 0.77s)</span></span>
+<span><span class="co">#&gt;   Selected K : 3 (ic = 'icl', loglik = -59678.43, ICL = 121721.26, time = 0.92s)</span></span>
 <span><span class="co">#&gt;   Sizes      : C1=71 (33.8%), C2=75 (35.7%), C3=64 (30.5%) </span></span>
 <span><span class="co">#&gt;   Active feat: 12 / 200 differentiating features</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Recovered signal features:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">hd</span><span class="op">$</span><span class="va">active_features</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">fit_sp</span><span class="op">$</span><span class="va">selected_features</span><span class="op">)</span>, <span class="st">"/ 12\n"</span><span class="op">)</span></span>
@@ -170,6 +170,21 @@ for <code>margin = 1</code> scRNA-seq pseudobulking):</p>
 <span><span class="co">#&gt; Aggregated dimensions: 120 x 3 | Exact total count conserved: TRUE</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit_ch</span>, type <span class="op">=</span> <span class="st">"dendrogram"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="autoCluster_files/figure-html/gcms-1.png" class="r-plt" alt="" width="1050"></p>
+<p>For complete count matrices with unit weights,
+<code><a href="../reference/cluster_dist.html">cluster_dist()</a></code> can evaluate the size-adjusted Poisson
+dissimilarities four rows at a time on processors with AVX2 and FMA. It
+switches automatically to scalar arithmetic on other systems, for
+missing entries or for non-unit weights. With size factors fixed across
+files, the distances add over samples. The following split gives the
+same distance matrix as processing all rows at once.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pooled_size</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">Y_ch</span><span class="op">)</span></span>
+<span><span class="va">distance</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/cluster_dist.html">cluster_dist</a></span><span class="op">(</span><span class="va">Y_ch</span><span class="op">[</span><span class="va">i</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>,</span>
+<span>               method <span class="op">=</span> <span class="st">"poissondist"</span>, size_fac <span class="op">=</span> <span class="va">pooled_size</span>, nthreads <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu">distance</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">120</span><span class="op">)</span>, <span class="fu">distance</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">65</span><span class="op">)</span> <span class="op">+</span> <span class="fu">distance</span><span class="op">(</span><span class="fl">66</span><span class="op">:</span><span class="fl">120</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="fl">1e-10</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

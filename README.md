@@ -24,6 +24,12 @@ This repository contains the R/C++17 package (`autoCluster/`), the JMLR preprint
 
 ![100-replicate double-dipping calibration for Universal K-test, Poisson count thinning, and Gaussian fission](autoCluster/man/figures/fig3_calibration_double_dipping.png)
 
+**Grouping GC–MS ion traces.** The size-adjusted Poisson distance in
+`cluster_dist()` uses vector instructions for complete, unit-weight data on
+compatible processors. [GCMSprime](https://tomwenseleers.github.io/GCMSprime/articles/multisample.html)
+accumulates these distances one injection at a time to learn one channel
+map for the entire batch.
+
 ## Installation
 
 **Windows x64 with R 4.5 or 4.6**
@@ -40,7 +46,7 @@ install.packages(
 library(autoCluster)
 ```
 
-**autoCluster 0.1.0** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.5/autoCluster_0.1.0.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.6/autoCluster_0.1.0.zip) · [Source](https://tomwenseleers.github.io/autoCluster/src/contrib/autoCluster_0.1.0.tar.gz)
+**autoCluster 0.1.1** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.5/autoCluster_0.1.1.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.6/autoCluster_0.1.1.zip) · [Source](https://tomwenseleers.github.io/autoCluster/src/contrib/autoCluster_0.1.1.tar.gz)
 
 **Build from source**
 

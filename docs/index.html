@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">autoCluster</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,6 +58,7 @@
 <p><strong>Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference</strong></p>
 <p><code>autoCluster</code> (<code><a href="reference/gcluster.html">gcluster()</a></code> / <code><a href="reference/gcluster.html">auto_cluster()</a></code>) is the fifth pillar of the unified <strong><code>auto</code>-suite</strong> alongside <a href="https://tomwenseleers.github.io/autoGMF/" class="external-link"><code>autoGMF</code></a>, <a href="https://tomwenseleers.github.io/autoGTF/" class="external-link"><code>autoGTF</code></a>, <a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link"><code>autoGRRR</code></a>, and <a href="https://tomwenseleers.github.io/autoSelect/" class="external-link"><code>autoSelect</code></a>. It unifies probabilistic mixture clustering (<code>engine = "em"</code>), zero-copy sparse CSR <strong>Bregman e-means</strong> &amp; divisive <strong>Bregman X-e-means</strong> (<code>engine = "emeans"</code>), <strong>agglomerative Bregman/Ward trees</strong> (<code>engine = "agglomerative"</code>), row or column clustering (<code>margin = 1 / 2</code>), <strong>diploid population structure &amp; continuous admixture</strong> (<code>mode = "admixture"</code> directly from 2-bit PLINK <code>.bed</code> files), <strong>direct 10x Genomics <code>.mtx</code>/<code>.mtx.gz</code>/<code>.h5</code> &amp; AnnData <code>.h5ad</code> sparse scRNA-seq I/O</strong> (<code><a href="reference/read_10x.html">read_10x()</a></code>), high-dimensional group-<span class="math inline">L_0</span> feature selection, Latent Block Model co-clustering (<code><a href="reference/gbicluster.html">gbicluster()</a></code>), built-in UMAP/t-SNE/STRUCTURE/dendrogram plots (<code>plot(fit, type = ...)</code>), and exact sufficient-statistic <strong><code>aggregate(fit, Y)</code></strong> (for scRNA-seq pseudobulking and GC/MS channel compression) inside one lean OpenMP R/C++17 engine—paired with exact finite-sample Universal Inference (<code><a href="reference/validate_K.html">validate_K()</a></code>, <code><a href="reference/validate_cluster_features.html">validate_cluster_features()</a></code>), Poisson count thinning (<code><a href="reference/confirm_thinning_clusters.html">confirm_thinning_clusters()</a></code>), and Gaussian data fission (<code><a href="reference/cluster_fission.html">cluster_fission()</a></code>).</p>
 <hr>
+<p><strong>Grouping GC–MS ion traces.</strong> The size-adjusted Poisson distance in <code><a href="reference/cluster_dist.html">cluster_dist()</a></code> uses vector instructions for complete, unit-weight data on compatible processors. <a href="https://tomwenseleers.github.io/GCMSprime/articles/multisample.html" class="external-link">GCMSprime</a> accumulates these distances one injection at a time to learn one channel map for the entire batch.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -71,7 +72,7 @@
 <span>  type <span class="op">=</span> <span class="st">"win.binary"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoCluster/">autoCluster</a></span><span class="op">)</span></span></code></pre></div>
-<p><strong>autoCluster 0.1.0</strong> · <a href="https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.5/autoCluster_0.1.0.zip">R 4.5 ZIP</a> · <a href="https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.6/autoCluster_0.1.0.zip">R 4.6 ZIP</a> · <a href="https://tomwenseleers.github.io/autoCluster/src/contrib/autoCluster_0.1.0.tar.gz">Source</a></p>
+<p><strong>autoCluster 0.1.1</strong> · <a href="https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.5/autoCluster_0.1.1.zip">R 4.5 ZIP</a> · <a href="https://tomwenseleers.github.io/autoCluster/bin/windows/contrib/4.6/autoCluster_0.1.1.zip">R 4.6 ZIP</a> · <a href="https://tomwenseleers.github.io/autoCluster/src/contrib/autoCluster_0.1.1.tar.gz">Source</a></p>
 <p><strong>Build from source</strong></p>
 <p>To install the development version from GitHub, use R 4.1 or later and a C++17 compiler.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">

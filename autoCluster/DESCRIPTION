@@ -1,8 +1,8 @@
 Package: autoCluster
 Type: Package
 Title: Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference
-Version: 0.1.0
-Date: 2026-12-25
+Version: 0.1.1
+Date: 2026-12-27
 Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
                   email = "tom.wenseleers@kuleuven.be")
 Description: Unified R/C++17 OpenMP framework for probabilistic exponential-family

@@ -8,6 +8,7 @@
 #include <omp.h>
 #endif
 #include "cluster_families.h"
+#include "poissondist.h"
 
 using namespace Rcpp;
 
@@ -32,6 +33,15 @@ NumericVector poissondist_cpp(const NumericMatrix& Y, const NumericVector& W,
   NumericVector out(npairs);
   double* op = out.begin();
 
+#ifdef AC_VECTOR_DISTANCE
+  bool vector_ok=(n>=64 && m>1 && wlen==1 && wp[0]==1. &&
+                  __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma"));
+  if (vector_ok) {
+    for(int j=0;j<m;++j) if(!(sp[j]>1.e-18 && sp[j]<=1.e100)) {vector_ok=false;break;}
+    if(vector_ok) for(size_t k=0;k<(size_t)n*m;++k)
+      if(!(yp[k]>=0 && yp[k]<1.e100)){vector_ok=false;break;}
+  }
+#endif
   #ifdef _OPENMP
   #pragma omp parallel for schedule(dynamic, 4) num_threads(std::max(1, ncores))
   #endif
@@ -41,6 +51,13 @@ NumericVector poissondist_cpp(const NumericMatrix& Y, const NumericVector& W,
     for (int b = a + 1; b < m; ++b) {
       const double sb = sp[b];
       const double* yb = yp + size_t(b) * n;
+#ifdef AC_VECTOR_DISTANCE
+      if(vector_ok){
+        const size_t idx=size_t(m)*a - size_t(a)*(a+1)/2+(b-a-1);
+        op[idx]=std::max(0.,ac_unit_dist(ya,yb,n,sa,sb));
+        continue;
+      }
+#endif
       double d_ab = 0.0;
       for (int i = 0; i < n; ++i) {
         double yia = ya[i], yib = yb[i];
