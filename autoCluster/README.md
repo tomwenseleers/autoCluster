@@ -57,15 +57,27 @@ Pass a sparse `dgCMatrix` or a 10x Genomics directory / `.mtx.gz` / `.h5` / AnnD
 
 ### 2. Population Structure & Continuous Admixture Directly from 2-Bit PLINK `.bed` Files
 
-Pass a 2-bit PLINK 1.9 `.bed` path directly (`pop <- gcluster("cohort.bed", mode = "admixture")`) to infer ancestral $K^\star$ (zero CV grid!) and continuous ancestry proportions $Q \in \Delta^{K-1}$, visualise via `plot(pop, type = "admixture")`, formally test panmixia via `validate_K()`, and compose directly with `autoSelect::gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` for ancestry-adjusted multilocus GWAS (`0.86 s`, `6/6` causal SNPs, `0` FP):
+Pass a 2-bit PLINK 1.9 `.bed` path directly (`pop <- gcluster("cohort.bed", mode = "admixture")`) to select the model dimension $K$ and continuous ancestry proportions $Q \in \Delta^{K-1}$, visualise via `plot(pop, type = "admixture")`, formally test panmixia via `validate_K()`, and compose directly with `autoSelect::gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` for ancestry-adjusted multilocus GWAS (`0.86 s`, `6/6` causal SNPs, `0` FP):
 
-- **1000-Genomes scale (`2,500 individuals × 50,000 diploid SNPs`, `125M` genotypes, `29.8 MB` `.bed`, $K^\star = 5$, $F_{ST} = 0.08$, 35% admixed, 8 CPU threads):**
+- **Simulated genotypes (`2,500 individuals × 50,000 diploid SNPs`, `125M` genotypes, `29.8 MB` `.bed`, $K^\star = 5$, $F_{ST} = 0.08$, 35% admixed, 8 CPU threads):**
   - `autoCluster` Diploid X-e-means (auto-$K$): **exact $\widehat K = 5$, `ARI = 0.986`** in **`9.19 s`**
   - `autoCluster` Diploid Admixture (oracle $K^\star = 5$): **`ARI = 0.987`, `Q r = 0.9998`, `RMSE = 0.0070`** (**matching `fastmixture 1.3.0` to 4 decimal places!**) in **`34.12 s`** (**7.0× faster** than `fastmixture 1.3.0` at `238.64 s` and **9.2× faster** than `Neural ADMIXTURE 1.6.7` at `314.44 s`)
   - `autoCluster` Diploid Admixture (full auto-$K$, zero CV): **exact $\widehat K = 5$, `ARI = 0.987`, `Q r = 0.9998`, `RMSE = 0.0070`** in **`50.26 s`** (**4.7× faster** than single-oracle-$K$ `fastmixture 1.3.0` and **18.2× faster** than `LEA::snmf 3.20.0`'s `914.33 s` cross-entropy sweep)
 - **Fine-scale low-$F_{ST} = 0.015$ with 5% missing genotypes (`1,500 × 50,000`, $K^\star = 4$):** Spectral + QN-3 Projected-Newton MLE recovers **exact $\widehat K = 4$, `ARI = 0.993`, `Q r = 0.9987`** (matching `fastmixture` on both metrics!) and **`RMSE = 0.0351`** (59% lower than `LEA::snmf`'s `0.0853`, beating `Neural ADMIXTURE`'s `0.0373`) in **`14.71 s` oracle / `20.78 s` auto-$K$** (**18.2× / 12.9× faster** than oracle-$K$ `fastmixture`, **13.4× / 9.5× faster** than `Neural ADMIXTURE`, **21.1× faster** than `LEA::snmf`), while DAPC and EIGENSTRAT PCA + `mclust` over-split hybrids into $\widehat K = 7$–$8$ and DAPC hallucinates $\widehat K = 6$ on panmictic nulls ($K^\star = 1$, where `autoCluster` returns exact $\widehat K = 1$ in **`1.42 s`**).
 
-![State-of-the-art population structure and continuous admixture benchmark directly on 2-bit PLINK .bed files with 5-track STRUCTURE barplot](man/figures/fig6_popgen_ancestry.png)
+![Simulated population structure and admixture on 2-bit PLINK files with five estimates of mixture proportions](man/figures/fig6_popgen_ancestry.png)
+
+### 1000 Genomes Phase 3 and the Human Genome Diversity Project
+
+**Can we dispense with fitting every possible number of components?** We masked two entire chromosomes per person in two panels of 22,000 SNPs. Reading the PLINK files directly, `autoCluster` selected **15 components** in each cohort and reduced test mean squared error by **13.04% in Phase 3** and **14.30% in HGDP**, relative to the SNP means.
+
+The automatic fits took **54 and 20 seconds**. Trying every $K$ from 1 to 16 by validation and refitting took **482 and 189 seconds** in `autoCluster` with little change in test error. For a single fit at the same chosen $K$, `fastmixture2` was faster.
+
+On **all 291,658 and 213,431 linkage-pruned SNPs**, the automatic fits took **12.1 and 3.3 minutes** and selected **15 and 16 components**, respectively. Repeating the HGDP fit with a higher search limit again selected 16. The number of components describes the fitted model and has no direct interpretation as a population count.
+
+![Validation by component count and chromosome-level test differences between automatic autoCluster and validation-selected fastmixture2](man/figures/genomes_admixture.png)
+
+[Compare the methods](https://tomwenseleers.github.io/autoCluster/articles/benchmarks.html#human-genomes) · [Reproduce the benchmark](https://github.com/tomwenseleers/autoCluster/tree/main/benchmarks/population_genetics) · [Read the paper](https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster-paper/autoCluster.pdf)
 
 ### 3. Zero-Inflated scRNA-seq Dropout (ZINB) & Pseudocount-Free Microbiome Enterotyping (DM)
 
@@ -107,7 +119,7 @@ On pure homogeneous null data ($K^\star = 1$) forced into $K = 2$, naive post-cl
 ## Documentation & Preprint
 
 - **Website & Vignettes:** [https://tomwenseleers.github.io/autoCluster/](https://tomwenseleers.github.io/autoCluster/)
-- **JMLR Preprint:** `autoCluster-paper/autoCluster.pdf`
+- [JMLR preprint](https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster-paper/autoCluster.pdf)
 - **Reproducible Benchmarks:** `benchmarks/`
 
 ## Acknowledgements

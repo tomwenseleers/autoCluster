@@ -70,11 +70,34 @@ In population genomics, diploid genotypes $G_{ij} \in \{0, 1, 2\}$ (with optiona
 \end{equation}
 Notice how \eqref{eq:admixture} fits seamlessly inside our constrained-GMF unification: whereas \code{mode = "hard"} restricts $u_i$ to simplex vertices $\{e_1,\dots,e_K\}$ and \code{mode = "mixture"} marginalises over a single cluster per observation, \code{mode = "admixture"} allows entrywise mixed membership $Q_i \in \Delta^{K-1}$.
 
-To eliminate both the slow multi-$K$ cross-validation sweeps of \pkg{ADMIXTURE}/\pkg{LEA::snmf} \citep{frichot2014} and the sublinear $O(1/t)$ convergence drag of pure multiplicative EM near simplex boundary faces ($Q_{ik} \to 0$), \code{gcluster(..., mode = "admixture", trials = 2)} runs a three-stage OpenMP C++17 pipeline directly on a compact 1-byte SNP-major genotype array (\code{int8\_t}, $-1$ for \code{NA}; only $125$\,MB for $2{,}500 \times 50{,}000$ SNPs):
+The admixture model fits $G_{ij}\sim\mathrm{Bin}(2,Q_i^\top F_j)$ on the
+observed entries. The PLINK reader constructs a sparse matrix with
+explicit missing calls. The numerical kernel packs its genotypes by SNP
+into a one-byte array ($-1$ for missing), one of several arrays allocated
+during a fit. The algorithm has three steps.
 \begin{enumerate}\setlength{\itemsep}{1.5pt}
-  \item \textbf{Randomized EIGENSTRAT Spectral SVD \& Archetypal Simplex Seeding (\code{spectral\_admixture\_init\_cpp}):} Exploits the exact algebraic zero-skipping identity to extract the top $r$ standardised genotype singular vectors in $<0.5$\,s, computes the missingness-adjusted Marchenko--Pastur rank estimate $\widehat K_{\text{MP}}$, extracts robust $k$-NN-denoised Successive Projection Algorithm (SPA) simplex vertices with projected alternating least squares in PC space, and obtains closed-form least-squares initial allele frequencies $F^{(0)}$.
-  \item \textbf{Phase-1 Fast $O(npK)$ Zero-Bias EM + QN-3 Warm-up:} Executes a handful of fast simultaneous EM sweeps accelerated by Zhou--Alexander--Lange QN-3 ($q = 3$ secant conditions; \citealp{zhou2011qn}) to move $(Q, F)$ within $>99\%$ of the maximum likelihood in seconds.
-  \item \textbf{Phase-2 Exact Concave Block-Relaxation Projected Newton + QN-3 Polish (\code{binomial\_admixture\_cpp}):} Alternates exact strictly concave box-QP Newton updates on each SNP's allele frequencies $F_j \in [\epsilon, 1 - \epsilon]^K$ with exact strictly concave simplex-QP Observed-Hessian Newton updates on each individual's ancestry vector $Q_i \in \Delta^{K-1}$ \citep{alexander2009}, solved via Barzilai--Borwein Spectral Projected Gradient with exact Duchi Euclidean simplex projection \citep{duchi2008simplex} and monotone backtracking line search, wrapped in QN-3 acceleration. Because projected Newton resolves inactive simplex faces ($Q_{ik} = 0$) quadratically rather than geometrically, it attains the exact global MLE (matching \pkg{fastmixture}'s $Q$ RMSE to 4 decimal places) in a fraction of the iterations. When $K$ is unspecified, candidate $K$ values around $\widehat K_{\text{MP}}$ (including $K = 1$ panmixia) are screened rapidly and scored under the missingness-adjusted Marchenko--Pastur / Fisher-information rank penalty $2\,\hat\omega\,(K - 1)(\sqrt{n} + \sqrt{p})^2$ (with $\hat\omega$ the observed-entry fraction), polishing only the winning $\widehat K$ to full global MLE precision.
+  \item \textbf{Spectral initialisation.} A randomised SVD of the
+  standardised genotype matrix supplies up to 16 directions. Successive
+  projections with local averaging estimate the simplex vertices.
+  Projected alternating least squares in the resulting low-dimensional
+  space supplies the starting proportions, followed by a least-squares
+  estimate of the allele frequencies.
+  \item \textbf{Screening the dimension.} When $K$ is unspecified,
+  the algorithm tests $K=1$ and the neighbourhood of the
+  missingness-adjusted Marchenko--Pastur estimate, subject to
+  \code{K\_max}. The pilot estimate itself is bounded by the number of
+  spectral directions, so the largest $K$ the automatic screen can consider is 17
+  even with a higher user limit. Each trial
+  starts with accelerated EM \citep{zhou2011qn} and a short projected
+  Newton update. For \code{ic = "prediction"} the score is
+  $-2\ell + 2\hat\omega(K-1)(\sqrt n+\sqrt p)^2$,
+  with $\hat\omega$ the fraction of observed entries.
+  \item \textbf{Refinement.} Only the winning model is refined.
+  The binomial log likelihood is concave in each separate block.
+  We alternate box-constrained updates of $F_j$ and simplex-constrained
+  updates of $Q_i$ \citep{alexander2009}, using the observed Hessian,
+  simplex projection \citep{duchi2008simplex}, backtracking and QN-3
+  acceleration. A supplied $K$ skips the dimension screen.
 \end{enumerate}
 
 \subsection{Latent Block Model Co-Clustering (\texorpdfstring{\code{gbicluster()}}{gbicluster()})}

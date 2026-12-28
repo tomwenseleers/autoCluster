@@ -65,14 +65,13 @@
 
 
 
-<p>All results below are reproduced directly by
-<code>benchmarks/01_autoCluster_benchmarks.R</code>,
-<code>benchmarks/04_emeans_20k_scrna.R</code>,
-<code>benchmarks/05_scrna_20k_vs_literature.R</code>,
-<code>benchmarks/07_popgen_ancestry_benchmark.R</code>, and
-<code>benchmarks/09_popgen_sota_plink_benchmark.R</code> (8 physical CPU
-cores, Intel Core i9-11950H, R 4.5.0, GCC 14.2
-<code>-O2 -fopenmp</code>).</p>
+<p>The <a href="#human-genomes">1000 Genomes and HGDP comparison</a>
+tests prediction on real genotypes. Its <a href="https://github.com/tomwenseleers/autoCluster/tree/main/benchmarks/population_genetics" class="external-link">scripts
+and results</a> include the complete validation grids. For the
+simulations see the <a href="https://github.com/tomwenseleers/autoCluster/tree/main/benchmarks" class="external-link">R
+benchmark scripts</a>. We used an Intel Core i9-11950H with eight
+physical cores and R 4.5.0. Thread counts are given for each
+comparison.</p>
 <div class="section level2">
 <h2 id="flagship-atlas-scale-20000-times-20000-sparse-scrna-seq-vs--seurat-v5-scanpy-style-leiden">1. Flagship: Atlas-Scale <span class="math inline">20{,}000 \times
 20{,}000</span> Sparse scRNA-seq vs. Seurat v5 &amp; Scanpy-Style
@@ -374,11 +373,11 @@ X-e-means on 20,000 x 20,000 sparse scRNA-seq</div>
 <h2 id="flagship-population-structure-continuous-admixture-directly-from-2-bit-plink--bed-files">2. Flagship: Population Structure &amp; Continuous Admixture
 Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="anchor" href="#flagship-population-structure-continuous-admixture-directly-from-2-bit-plink--bed-files"></a>
 </h2>
-<p>Benchmarked directly on the <strong>exact same 2-bit PLINK 1.9
-<code>.bed</code> files</strong> (8 CPU threads) against
+<p>We benchmarked the simulations below on identical 2-bit PLINK 1.9
+<code>.bed</code> files (8 CPU threads) against
 <code>fastmixture 1.3.0</code>, <code>Neural ADMIXTURE 1.6.7</code>,
 <code>LEA::snmf 3.20.0</code>, <code><a href="https://rdrr.io/pkg/adegenet/man/find.clusters.html" class="external-link">adegenet::find.clusters</a></code>
-(DAPC), and <code>EIGENSTRAT PCA + mclust</code>:</p>
+(DAPC), and <code>EIGENSTRAT PCA + mclust</code>.</p>
 <table class="table">
 <colgroup>
 <col width="9%">
@@ -405,7 +404,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 <tbody>
 <tr class="odd">
 <td>
-<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code> (<span class="math inline">F_{ST}=0.08</span>, 35% adm.)</td>
+<strong>1.</strong> Simulated <code>2.5k × 50k</code> (<span class="math inline">F_{ST}=0.08</span>, 35% adm.)</td>
 <td>
 <code>autoCluster</code> Diploid X-e-means (<code>.bed</code>)</td>
 <td align="center">Yes</td>
@@ -418,7 +417,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 </tr>
 <tr class="even">
 <td>
-<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+<strong>1.</strong> Simulated <code>2.5k × 50k</code>
 </td>
 <td>
 <code>autoCluster</code> Diploid Admixture (oracle <span class="math inline">K^\star</span>)</td>
@@ -431,7 +430,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 </tr>
 <tr class="odd">
 <td>
-<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+<strong>1.</strong> Simulated <code>2.5k × 50k</code>
 </td>
 <td>
 <code>autoCluster</code> Diploid Admixture (auto-<span class="math inline">K</span>, <code>.bed</code>)</td>
@@ -445,7 +444,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 </tr>
 <tr class="even">
 <td>
-<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+<strong>1.</strong> Simulated <code>2.5k × 50k</code>
 </td>
 <td>
 <code>fastmixture 1.3.0</code> (oracle <span class="math inline">K^\star</span>, 8 thr)</td>
@@ -458,7 +457,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 </tr>
 <tr class="odd">
 <td>
-<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+<strong>1.</strong> Simulated <code>2.5k × 50k</code>
 </td>
 <td>
 <code>Neural ADMIXTURE 1.6.7</code> (oracle <span class="math inline">K^\star</span>, CPU)</td>
@@ -471,7 +470,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 </tr>
 <tr class="even">
 <td>
-<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+<strong>1.</strong> Simulated <code>2.5k × 50k</code>
 </td>
 <td>
 <code>LEA::snmf 3.20.0</code> (<span class="math inline">K=1..7</span> cross-entropy)</td>
@@ -484,7 +483,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 </tr>
 <tr class="odd">
 <td>
-<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+<strong>1.</strong> Simulated <code>2.5k × 50k</code>
 </td>
 <td>
 <code><a href="https://rdrr.io/pkg/adegenet/man/find.clusters.html" class="external-link">adegenet::find.clusters</a></code> (DAPC BIC)</td>
@@ -497,7 +496,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 </tr>
 <tr class="even">
 <td>
-<strong>1.</strong> 1000G Scale <code>2.5k × 50k</code>
+<strong>1.</strong> Simulated <code>2.5k × 50k</code>
 </td>
 <td><code>EIGENSTRAT PCA(10) + mclust GMM</code></td>
 <td align="center">Yes</td>
@@ -657,9 +656,351 @@ panmixia (<span class="math inline">H_0: K = 1</span>) at <span class="math inli
 recovers all <strong>6/6 causal variants with 0 FP</strong> in
 <strong>0.86 s</strong>.</p>
 <div class="float">
-<img src="figures/fig6_popgen_ancestry.png" style="width:100.0%" alt="State-of-the-art population structure and continuous admixture benchmark directly on 2-bit PLINK .bed files with 5-track STRUCTURE barplot"><div class="figcaption">State-of-the-art population structure and
-continuous admixture benchmark directly on 2-bit PLINK .bed files with
-5-track STRUCTURE barplot</div>
+<img src="figures/fig6_popgen_ancestry.png" style="width:100.0%" alt="Simulated population structure and admixture on 2-bit PLINK files with five estimates of mixture proportions"><div class="figcaption">Simulated population structure and admixture on
+2-bit PLINK files with five estimates of mixture proportions</div>
+</div>
+<div class="section level3">
+<h3 id="human-genomes">1000 Genomes Phase 3 and HGDP<a class="anchor" aria-label="anchor" href="#human-genomes"></a>
+</h3>
+<p><strong>Which genotypes can we predict from the other
+chromosomes?</strong> We withheld two whole autosomes per person in <a href="https://doi.org/10.1038/nature15393" class="external-link">1000 Genomes Phase 3</a> and
+the <a href="https://doi.org/10.1126/science.aay5012" class="external-link">Human Genome
+Diversity Project</a> (HGDP). We fitted the <strong>2,504 Phase 3 and
+929 HGDP participants</strong> separately by cohort, using 1,000 common
+single-nucleotide polymorphisms (SNPs) per autosome. This gave
+<strong>5,008,000 and 1,851,267 observed test genotypes</strong>,
+respectively. No population labels entered any fit.</p>
+<p>For each chromosome we used <a href="https://www.cog-genomics.org/plink/2.0/resources" class="external-link">PLINK 2</a> to
+filter common biallelic SNPs in the training samples (minor allele
+frequency at least 5%, missingness at most 2%) and prune for linkage
+disequilibrium (<span class="math inline">r^2 = 0.2</span> within 200
+kb). We used PLINK’s default founder rules for filtering and retained
+all participants for fitting. We computed the reduction in mean squared
+error (MSE) of predicted allele counts relative to each SNP’s training
+mean. A positive value means that the fitted structure helped predict
+the missing chromosomes. Local haplotype imputation answers a different
+question.</p>
+<div class="section level4">
+<h4 id="how-much-did-a-full-search-over-1-to-16-components-improve-prediction">How much did a full search over 1 to 16 components improve
+prediction?<a class="anchor" aria-label="anchor" href="#how-much-did-a-full-search-over-1-to-16-components-improve-prediction"></a>
+</h4>
+<p><strong>The automatic fit selected 15 components in both
+cohorts</strong> and reduced test MSE by <strong>13.04%</strong> and
+<strong>14.30%</strong>. It read the masked PLINK files directly. The
+fitted matrix <code>Q</code> contains one row per person and
+<code>mu</code> contains one row per SNP.</p>
+<p>The <a href="https://github.com/tomwenseleers/autoCluster/tree/main/benchmarks/population_genetics" class="external-link">preparation
+scripts</a> write the masked PLINK files used below. This example
+predicts chromosome 1 for the participants assigned to its test
+fold.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">autoCluster</span><span class="fu">::</span><span class="fu"><a href="../reference/gcluster.html">gcluster</a></span><span class="op">(</span></span>
+<span>  <span class="st">"panels/1000/1kg.bed"</span>, mode <span class="op">=</span> <span class="st">"admixture"</span>, ic <span class="op">=</span> <span class="st">"prediction"</span>,</span>
+<span>  K_max <span class="op">=</span> <span class="fl">16L</span>, seed <span class="op">=</span> <span class="fl">20261228L</span>, ncores <span class="op">=</span> <span class="fl">16L</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">K</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">ic_table</span></span>
+<span><span class="va">people</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"panels/1000/1kg.people"</span><span class="op">)</span><span class="op">$</span><span class="va">fold</span> <span class="op">==</span> <span class="fl">0L</span><span class="op">)</span></span>
+<span><span class="va">loci</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">1000L</span><span class="op">)</span></span>
+<span><span class="va">dosage</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">tcrossprod</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">Q</span><span class="op">[</span><span class="va">people</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
+<span>                         <span class="va">fit</span><span class="op">$</span><span class="va">mu</span><span class="op">[</span><span class="va">loci</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
+<p>With the upper limit set to 16, the spectral screen proposed <span class="math inline">K=1,15,16</span>. We refined the candidate with the
+lowest penalised loss. We compared this with a separate validation
+search in <code>autoCluster</code> and fastmixture2, withholding two
+more chromosomes per person. We used the SNP means for <span class="math inline">K=1</span> and fitted each program at <span class="math inline">K=2,\ldots,16</span>. Both favoured <strong>11
+components in Phase 3</strong> and <strong>16 in HGDP</strong>. The HGDP
+minimum was at the edge of the range. The number of components describes
+the model fitted to these SNPs. Neither cohort has a known true
+rank.</p>
+<div class="float">
+<img src="figures/genomes_admixture.png" style="width:100.0%" alt="Validation curves for K from 4 to 16 and test differences by chromosome for automatic autoCluster versus validation-selected fastmixture2."><div class="figcaption">Validation curves for K from 4 to 16 and test
+differences by chromosome for automatic autoCluster versus
+validation-selected fastmixture2.</div>
+</div>
+<p>The top panels show the part of the validation curves where the two
+programs begin to level off. The lower panels show the difference in
+test MSE reduction in percentage points. Green bars favour automatic
+<code>autoCluster</code> and blue bars favour validation-selected <a href="https://doi.org/10.64898/2026.11.30.770199" class="external-link">fastmixture2</a>.</p>
+<div class="table-responsive">
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Cohort</th>
+<th align="left">Method</th>
+<th align="right">Components</th>
+<th align="right">RMSE</th>
+<th align="right">MSE reduction</th>
+<th align="right">Selection (s)</th>
+<th align="right">Fit and prediction (s)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Phase 3</td>
+<td align="left">SNP mean</td>
+<td align="right">1</td>
+<td align="right">0.56253</td>
+<td align="right">0.00%</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td align="left">Phase 3</td>
+<td align="left"><a href="https://doi.org/10.1101/gr.277525.122" class="external-link">PCAone</a></td>
+<td align="right">10 PCs</td>
+<td align="right">0.53040</td>
+<td align="right">11.10%</td>
+<td align="right">—</td>
+<td align="right">2.27</td>
+</tr>
+<tr class="odd">
+<td align="left">Phase 3</td>
+<td align="left">PLINK</td>
+<td align="right">10 PCs</td>
+<td align="right">0.53040</td>
+<td align="right">11.10%</td>
+<td align="right">—</td>
+<td align="right">2.55</td>
+</tr>
+<tr class="even">
+<td align="left">Phase 3</td>
+<td align="left"><strong>autoCluster, automatic</strong></td>
+<td align="right"><strong>15</strong></td>
+<td align="right"><strong>0.52458</strong></td>
+<td align="right"><strong>13.04%</strong></td>
+<td align="right">included</td>
+<td align="right"><strong>53.91</strong></td>
+</tr>
+<tr class="odd">
+<td align="left">Phase 3</td>
+<td align="left">autoCluster, validation</td>
+<td align="right">11</td>
+<td align="right">0.52444</td>
+<td align="right">13.08%</td>
+<td align="right">448.4</td>
+<td align="right">33.97</td>
+</tr>
+<tr class="even">
+<td align="left">Phase 3</td>
+<td align="left">fastmixture2, validation</td>
+<td align="right">11</td>
+<td align="right">0.52441</td>
+<td align="right">13.09%</td>
+<td align="right">760.7</td>
+<td align="right">18.81</td>
+</tr>
+<tr class="odd">
+<td align="left">HGDP</td>
+<td align="left">SNP mean</td>
+<td align="right">1</td>
+<td align="right">0.58097</td>
+<td align="right">0.00%</td>
+<td align="right">—</td>
+<td align="right">—</td>
+</tr>
+<tr class="even">
+<td align="left">HGDP</td>
+<td align="left">PCAone</td>
+<td align="right">10 PCs</td>
+<td align="right">0.53913</td>
+<td align="right">13.88%</td>
+<td align="right">—</td>
+<td align="right">0.79</td>
+</tr>
+<tr class="odd">
+<td align="left">HGDP</td>
+<td align="left">PLINK</td>
+<td align="right">10 PCs</td>
+<td align="right">0.53913</td>
+<td align="right">13.88%</td>
+<td align="right">—</td>
+<td align="right">0.57</td>
+</tr>
+<tr class="even">
+<td align="left">HGDP</td>
+<td align="left"><strong>autoCluster, automatic</strong></td>
+<td align="right"><strong>15</strong></td>
+<td align="right"><strong>0.53782</strong></td>
+<td align="right"><strong>14.30%</strong></td>
+<td align="right">included</td>
+<td align="right"><strong>20.23</strong></td>
+</tr>
+<tr class="odd">
+<td align="left">HGDP</td>
+<td align="left">autoCluster, validation</td>
+<td align="right">16</td>
+<td align="right">0.53774</td>
+<td align="right">14.33%</td>
+<td align="right">168.4</td>
+<td align="right">20.69</td>
+</tr>
+<tr class="even">
+<td align="left">HGDP</td>
+<td align="left">fastmixture2, validation</td>
+<td align="right">16</td>
+<td align="right">0.53789</td>
+<td align="right">14.28%</td>
+<td align="right">104.6</td>
+<td align="right">6.35</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>At the same validation-selected <span class="math inline">K</span>,
+fastmixture2 was faster in both cohorts. Including the explicit
+selection sweep, <code>autoCluster</code> took 482 and 189 seconds. The
+automatic screen took <strong>54 and 20 seconds</strong> in total, with
+an RMSE within 0.00014 allele copies of the validation-selected
+<code>autoCluster</code> fit. The full sweep used separate fits for each
+<span class="math inline">K</span> on one validation split. A single
+Phase 3 validation fit at <span class="math inline">K=15</span> took
+fastmixture2 346 seconds (999 iterations). Its HGDP validation fit at
+<span class="math inline">K=14</span> reported a stalled optimisation.
+Both selected fastmixture2 fits converged. All timings are single runs
+on a Core i9-11950H with up to 16 threads.</p>
+</div>
+<div class="section level4">
+<h4 id="how-much-does-the-upper-limit-matter">How much does the upper limit matter?<a class="anchor" aria-label="anchor" href="#how-much-does-the-upper-limit-matter"></a>
+</h4>
+<p>With the default <code>K_max = 8</code>, both fits reached the limit.
+Test MSE fell by <strong>13.10%</strong> in Phase 3 and
+<strong>13.41%</strong> in HGDP relative to the SNP means. Increasing
+the limit to 16 improved prediction appreciably only in HGDP. Increasing
+it again to 32 left both selected values at 15 and the aggregate scores
+unchanged to the reported precision.</p>
+<p>The initial screen uses at most 16 singular directions. With
+<code>K_max = 32</code> it tested 1, 15, 16 and 17 on these panels. To
+examine larger dimensions we supplied <code>K</code> directly. On the
+HGDP validation mask, none of 17, 20, 24 or 32 improved on 16. The <a href="https://github.com/tomwenseleers/autoCluster/blob/main/benchmarks/population_genetics/results/sensitivity.csv" class="external-link">full
+sensitivity results</a> include these checks.</p>
+</div>
+<div class="section level4">
+<h4 id="fitting-the-complete-ld-pruned-panels">Fitting the complete LD-pruned panels<a class="anchor" aria-label="anchor" href="#fitting-the-complete-ld-pruned-panels"></a>
+</h4>
+<p>The full matrices contained <strong>291,658 SNPs in Phase 3</strong>
+and <strong>213,431 in HGDP</strong>, giving 730 million and 198 million
+genotype entries. We kept the same chromosome masks and fitted all
+retained SNPs jointly. This gave 66,413,267 observed test calls in Phase
+3 and 17,975,252 in HGDP.</p>
+<div class="table-responsive">
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Cohort</th>
+<th align="left">Method</th>
+<th align="right">Dimension</th>
+<th align="right">RMSE</th>
+<th align="right">MSE reduction</th>
+<th align="right">Seconds</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Phase 3</td>
+<td align="left">PLINK</td>
+<td align="right">10 PCs</td>
+<td align="right">0.53225</td>
+<td align="right">10.56%</td>
+<td align="right">27.43</td>
+</tr>
+<tr class="even">
+<td align="left">Phase 3</td>
+<td align="left">PCAone</td>
+<td align="right">10 PCs</td>
+<td align="right">0.53225</td>
+<td align="right">10.56%</td>
+<td align="right">38.77</td>
+</tr>
+<tr class="odd">
+<td align="left">Phase 3</td>
+<td align="left">fastmixture2</td>
+<td align="right">15 supplied</td>
+<td align="right">0.52488</td>
+<td align="right">13.01%</td>
+<td align="right">223.30</td>
+</tr>
+<tr class="even">
+<td align="left">Phase 3</td>
+<td align="left"><strong>autoCluster</strong></td>
+<td align="right"><strong>15 selected</strong></td>
+<td align="right"><strong>0.52489</strong></td>
+<td align="right"><strong>13.01%</strong></td>
+<td align="right"><strong>727.52</strong></td>
+</tr>
+<tr class="odd">
+<td align="left">HGDP</td>
+<td align="left">PLINK</td>
+<td align="right">10 PCs</td>
+<td align="right">0.53922</td>
+<td align="right">14.00%</td>
+<td align="right">6.43</td>
+</tr>
+<tr class="even">
+<td align="left">HGDP</td>
+<td align="left">PCAone</td>
+<td align="right">10 PCs</td>
+<td align="right">0.53922</td>
+<td align="right">14.00%</td>
+<td align="right">12.44</td>
+</tr>
+<tr class="odd">
+<td align="left">HGDP</td>
+<td align="left">fastmixture2</td>
+<td align="right">16 supplied</td>
+<td align="right">0.53806</td>
+<td align="right">14.37%</td>
+<td align="right">36.29</td>
+</tr>
+<tr class="even">
+<td align="left">HGDP</td>
+<td align="left"><strong>autoCluster</strong></td>
+<td align="right"><strong>16 selected</strong></td>
+<td align="right"><strong>0.53794</strong></td>
+<td align="right"><strong>14.41%</strong></td>
+<td align="right"><strong>200.09</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>autoCluster</code> used <strong>7.84 GiB</strong> and
+<strong>2.29 GiB</strong> of peak resident memory in the R process. For
+this comparison we gave fastmixture2 the same number of components
+selected by <code>autoCluster</code>. It converged in both cases and ran
+faster. The two methods differed by less than 0.00012 allele copies in
+RMSE. The additional HGDP fastmixture2 run with 15 components stalled
+and is flagged in the <a href="https://github.com/tomwenseleers/autoCluster/blob/main/benchmarks/population_genetics/results/performance.csv" class="external-link">complete
+results</a>.</p>
+<p>Increasing <code>K_max</code> from 16 to 32 on the full HGDP panel
+added 17 to the candidates and <strong>again selected 16</strong>.
+Fitting the larger set of candidates took 364 s. In a separate
+validation check at <span class="math inline">K=16,17,20,24</span>, the
+best candidate was 17. Refitting with 17 components took 279 s and
+reduced test RMSE from 0.537941 to 0.537926 allele copies. Mean binomial
+log loss rose from 0.68129 to 0.68186 nats per observed genotype. The
+extra component made little difference to prediction.</p>
+<p>The <a href="https://tomwenseleers.github.io/autoGMF/articles/benchmarks.html#mask-diagnostic" class="external-link">comparison
+of missing-data methods</a> examines whether fitted factors reflect the
+pattern of missing chromosomes. Both <code>autoCluster</code> and
+binomial <code>autoGMF</code> estimate their models on observed
+calls.</p>
+<p><a href="https://github.com/tomwenseleers/autoCluster/tree/main/benchmarks/population_genetics" class="external-link">Scripts
+and aggregate results</a> · <a href="https://github.com/tomwenseleers/autoCluster/blob/main/benchmarks/population_genetics/results/chromosomes.csv" class="external-link">Results
+by chromosome</a> · <a href="https://tomwenseleers.github.io/autoGMF/articles/benchmarks.html#human-genomes" class="external-link">Binomial
+autoGMF benchmark</a></p>
+</div>
 </div>
 </div>
 <div class="section level2">
