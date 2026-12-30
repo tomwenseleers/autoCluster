@@ -266,7 +266,7 @@ b_t <- rep(0, p); b_t[c(2, 7, 15)] <- c(0.85, -0.75, 0.70)
 mu_s <- exp(1.3 + as.numeric(Xs %*% b_t))
 ys_zinb <- ifelse(rbinom(n, 1, 0.35) == 1, 0, rnbinom(n, mu = mu_s, size = 3))
 t0 <- proc.time()[3L]
-fs_zinb <- autoSelect::gselect(Xs, ys_zinb, family = select_zinb(), ic = "support", ncores = 2L)
+fs_zinb <- autoSelect::gselect(Xs, ys_zinb, family = autoSelect::zinb(), ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_zinb$selected, c("x2", "x7", "x15")))
 f1 <- 2 * tp / (length(fs_zinb$selected) + 3)
@@ -285,7 +285,7 @@ for (i in seq_len(n)) {
   Ys_dm[i, ] <- as.numeric(rmultinom(1, 500, g / sum(g)))
 }
 t0 <- proc.time()[3L]
-fs_dm <- autoSelect::gselect(Xs, Ys_dm, family = select_dm(), ic = "support", ncores = 2L)
+fs_dm <- autoSelect::gselect(Xs, Ys_dm, family = autoSelect::dirichlet_multinomial(), ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_dm$selected, c("x1", "x5")))
 f1 <- 2 * tp / (length(fs_dm$selected) + 2)
@@ -299,7 +299,7 @@ eta_r <- 1.0 + as.numeric(Xs %*% b_r)
 y_out <- eta_r + rnorm(n, 0, 0.6)
 oi <- sample.int(n, 18); y_out[oi] <- y_out[oi] + sample(c(-1, 1), 18, TRUE) * 24
 t0 <- proc.time()[3L]
-fs_t <- autoSelect::gselect(Xs, y_out, family = select_student_t(df = 4), ic = "support", ncores = 2L)
+fs_t <- autoSelect::gselect(Xs, y_out, family = autoSelect::student_t(df = 4), ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_t$selected, c("x3", "x11")))
 f1 <- 2 * tp / (length(fs_t$selected) + 2)
@@ -308,7 +308,7 @@ add_row("autoSelect", "Student-t Robust Selection (7.5% spikes)", "Support F1",
 
 y_tob <- pmax(0, eta_r + rnorm(n, 0, 0.6))
 t0 <- proc.time()[3L]
-fs_tob <- autoSelect::gselect(Xs, y_tob, family = select_tobit(lod = 0), ic = "support", ncores = 2L)
+fs_tob <- autoSelect::gselect(Xs, y_tob, family = autoSelect::tobit(lod = 0), ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_tob$selected, c("x3", "x11")))
 f1 <- 2 * tp / (length(fs_tob$selected) + 2)
