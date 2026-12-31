@@ -57,14 +57,14 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Benchmarks &amp; Flagship Scientific Applications</h1>
-
-
+            
+      
       <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster/vignettes/benchmarks.Rmd" class="external-link"><code>vignettes/benchmarks.Rmd</code></a></small>
       <div class="d-none name"><code>benchmarks.Rmd</code></div>
     </div>
 
-
-
+    
+    
 <p>The <a href="#human-genomes">1000 Genomes and HGDP comparison</a>
 tests prediction on real genotypes. Its <a href="https://github.com/tomwenseleers/autoCluster/tree/main/benchmarks/population_genetics" class="external-link">scripts
 and results</a> include the complete validation grids. For the
@@ -652,7 +652,7 @@ Directly from 2-Bit PLINK <code>.bed</code> Files<a class="anchor" aria-label="a
 <p>On Scenario 2, split-sample <code><a href="../reference/validate_K.html">validate_K()</a></code> rejects
 panmixia (<span class="math inline">H_0: K = 1</span>) at <span class="math inline">\log e = 10{,}842.7</span> (<span class="math inline">p &lt; 10^{-300}</span>); on Scenario 1, passing
 <code>pop$Q[, -1]</code> into
-<code>autoSelect::gselect("s1.bed", y, covariates = pop$Q[, -1], ic = "fdr")</code>
+<code>autoGLM::autoglm("s1.bed", y, covariates = pop$Q[, -1], ic = "fdr")</code>
 recovers all <strong>6/6 causal variants with 0 FP</strong> in
 <strong>0.86 s</strong>.</p>
 <div class="float">

@@ -69,7 +69,7 @@ We benchmarked the simulations below on identical 2-bit PLINK 1.9 `.bed` files (
 | **3.** Panmictic Null `1k × 20k` | `adegenet::find.clusters` (DAPC BIC) | Yes | 2.86 | 6 (1) | 0.000 | — | — |
 | **3.** Panmictic Null `1k × 20k` | `EIGENSTRAT PCA(10) + mclust GMM` | Yes | 8.04 | 1 (1) | 1.000 | — | — |
 
-On Scenario 2, split-sample `validate_K()` rejects panmixia ($H_0: K = 1$) at $\log e = 10{,}842.7$ ($p < 10^{-300}$); on Scenario 1, passing `pop$Q[, -1]` into `autoGLM::gselect("s1.bed", y, covariates = pop$Q[, -1], ic = "fdr")` recovers all **6/6 causal variants with 0 FP** in **0.86 s**.
+On Scenario 2, split-sample `validate_K()` rejects panmixia ($H_0: K = 1$) at $\log e = 10{,}842.7$ ($p < 10^{-300}$); on Scenario 1, passing `pop$Q[, -1]` into `autoGLM::autoglm("s1.bed", y, covariates = pop$Q[, -1], ic = "fdr")` recovers all **6/6 causal variants with 0 FP** in **0.86 s**.
 
 ![Simulated population structure and admixture on 2-bit PLINK files with five estimates of mixture proportions](figures/fig6_popgen_ancestry.png){width=100%}
 

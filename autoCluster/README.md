@@ -57,7 +57,7 @@ Pass a sparse `dgCMatrix` or a 10x Genomics directory / `.mtx.gz` / `.h5` / AnnD
 
 ### 2. Population Structure & Continuous Admixture Directly from 2-Bit PLINK `.bed` Files
 
-Pass a 2-bit PLINK 1.9 `.bed` path directly (`pop <- gcluster("cohort.bed", mode = "admixture")`) to select the model dimension $K$ and continuous ancestry proportions $Q \in \Delta^{K-1}$, visualise via `plot(pop, type = "admixture")`, formally test panmixia via `validate_K()`, and compose directly with `autoGLM::gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` for ancestry-adjusted multilocus GWAS (`0.86 s`, `6/6` causal SNPs, `0` FP):
+Pass a 2-bit PLINK 1.9 `.bed` path directly (`pop <- gcluster("cohort.bed", mode = "admixture")`) to select the model dimension $K$ and continuous ancestry proportions $Q \in \Delta^{K-1}$, visualise via `plot(pop, type = "admixture")`, formally test panmixia via `validate_K()`, and compose directly with `autoGLM::autoglm("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` for ancestry-adjusted multilocus GWAS (`0.86 s`, `6/6` causal SNPs, `0` FP):
 
 - **Simulated genotypes (`2,500 individuals × 50,000 diploid SNPs`, `125M` genotypes, `29.8 MB` `.bed`, $K^\star = 5$, $F_{ST} = 0.08$, 35% admixed, 8 CPU threads):**
   - `autoCluster` Diploid X-e-means (auto-$K$): **exact $\widehat K = 5$, `ARI = 0.986`** in **`9.19 s`**

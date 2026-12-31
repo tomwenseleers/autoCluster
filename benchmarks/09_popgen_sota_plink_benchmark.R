@@ -9,7 +9,7 @@
 #     5. LEA::snmf 3.20.0                 (Frichot et al. 2014, from 07_popgen_ancestry_benchmark.R)
 #     6. adegenet::find.clusters (DAPC)   (Jombart et al. 2010, from 07_popgen_ancestry_benchmark.R)
 #     7. EIGENSTRAT PCA + mclust GMM      (from 07_popgen_ancestry_benchmark.R)
-#   Plus end-to-end 2-bit PLINK multilocus GWAS verification with autoGLM::gselect("s1.bed", ...)!
+#   Plus end-to-end 2-bit PLINK multilocus GWAS verification with autoGLM::autoglm("s1.bed", ...)!
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -296,7 +296,7 @@ saveRDS(list(
   )
 ), file.path(out_dir, "popgen_sota_Q.rds"))
 
-# BONUS: End-to-End 2-Bit PLINK Multilocus GWAS Benchmark via autoGLM::gselect("s1.bed", ...)
+# BONUS: End-to-End 2-Bit PLINK Multilocus GWAS Benchmark via autoGLM::autoglm("s1.bed", ...)
 cat("\n--- BONUS: End-to-End 2-Bit PLINK Multilocus GWAS (2,500 ind x 50,000 SNPs, ancestry-adjusted!) ---\n"); flush.console()
 set.seed(2026L)
 causal_snps <- c(1200L, 8450L, 17300L, 26100L, 34900L, 43200L)
@@ -305,7 +305,7 @@ pop_eff <- as.numeric(s1$Q %*% c(-1.8, -0.7, 0.0, 0.9, 1.9))
 G_causal <- as.matrix(s1$G[, causal_snps, drop = FALSE])
 y_gwas <- 2.0 + pop_eff + as.numeric(G_causal %*% beta_causal) + stats::rnorm(nrow(s1$G), 0, 1.0)
 t_gw <- proc.time()[3L]
-fit_gwas <- autoGLM::gselect(paste0(pref1, ".bed"), y = y_gwas,
+fit_gwas <- autoGLM::autoglm(paste0(pref1, ".bed"), y = y_gwas,
                                 covariates = f1_adm$Q[, -1L, drop = FALSE],
                                 family = stats::gaussian(), ic = "fdr", alpha = 0.05,
                                 ncores = nc_max)
@@ -313,7 +313,7 @@ el_gw <- proc.time()[3L] - t_gw
 true_rs <- paste0("SNP", causal_snps)
 tp_gw <- sum(true_rs %in% fit_gwas$selected)
 fp_gw <- sum(!(fit_gwas$selected %in% true_rs))
-cat(sprintf("  autoGLM::gselect('s1.bed', y, covariates = pop$Q[,-1], ic='fdr') on 2.5k x 50k SNPs:\n"))
+cat(sprintf("  autoGLM::autoglm('s1.bed', y, covariates = pop$Q[,-1], ic='fdr') on 2.5k x 50k SNPs:\n"))
 cat(sprintf("    Selected %d SNPs | TP = %d / %d | FP = %d | Time = %.2fs (engine = %s)\n",
             length(fit_gwas$selected), tp_gw, length(true_rs), fp_gw, el_gw, fit_gwas$engine)); flush.console()
 write.csv(data.frame(n = nrow(s1$G), p = ncol(s1$G), n_causal = length(true_rs),
