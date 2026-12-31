@@ -110,6 +110,65 @@ to <code>fit_tr$selected_features</code> if sparse, else all features).</p></dd>
   confirmation flags.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Split-sample Universal Inference for post-clustering marker gene confirmation</span></span></span>
+<span class="r-in"><span><span class="va">rna</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n <span class="op">=</span> <span class="fl">200L</span>, p <span class="op">=</span> <span class="fl">20L</span>, K <span class="op">=</span> <span class="fl">3L</span>, s <span class="op">=</span> <span class="fl">8L</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"nb"</span>, sep <span class="op">=</span> <span class="fl">2.8</span>, theta <span class="op">=</span> <span class="fl">3.0</span>, seed <span class="op">=</span> <span class="fl">9L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"TrueMarker_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"NoiseGene_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">true_markers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">]</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">100L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">va</span> <span class="op">&lt;-</span> <span class="fl">101L</span><span class="op">:</span><span class="fl">200L</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Discover clusters and candidate markers on training cells only</span></span></span>
+<span class="r-in"><span><span class="va">fit_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span>, K <span class="op">=</span> <span class="fl">3L</span>, family <span class="op">=</span> <span class="fu"><a href="cluster_nb.html">cluster_nb</a></span><span class="op">(</span><span class="op">)</span>, offset <span class="op">=</span> <span class="va">rna</span><span class="op">$</span><span class="va">offset</span><span class="op">[</span><span class="va">tr</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>  sparse <span class="op">=</span> <span class="cn">TRUE</span>, nstart <span class="op">=</span> <span class="fl">3L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">9L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Confirm cluster-differentiating genes on independent validation cells (FWER control)</span></span></span>
+<span class="r-in"><span><span class="va">res_fwer</span> <span class="op">&lt;-</span> <span class="fu">validate_cluster_features</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_tr</span>, <span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="va">va</span>, <span class="op">]</span>, offset_val <span class="op">=</span> <span class="va">rna</span><span class="op">$</span><span class="va">offset</span><span class="op">[</span><span class="va">va</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>  control <span class="op">=</span> <span class="st">"FWER"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">res_fwer</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">res_fwer</span><span class="op">$</span><span class="va">adjusted</span><span class="op">)</span>, <span class="op">]</span>, <span class="fl">10</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        feature     log_e      p_value     adjusted confirmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 TrueMarker_1 40.113384 3.792964e-18 3.034371e-17      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 TrueMarker_2 35.969127 2.392249e-16 1.913799e-15      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 TrueMarker_7 35.129526 5.539116e-16 4.431293e-15      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 TrueMarker_5 31.250586 2.679434e-14 2.143547e-13      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 TrueMarker_8 28.134105 6.046633e-13 4.837306e-12      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 TrueMarker_4 21.513087 4.539260e-10 3.631408e-09      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 TrueMarker_6 11.463252 1.050928e-05 8.407426e-05      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 TrueMarker_3 -4.018567 1.000000e+00 1.000000e+00     FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                method                      control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 split-universal-LRT FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 split-universal-LRT FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 split-universal-LRT FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 split-universal-LRT FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 split-universal-LRT FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 split-universal-LRT FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 split-universal-LRT FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 split-universal-LRT FWER (weighted e-Bonferroni)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Evaluate all genes under FDR (weighted e-BH) control</span></span></span>
+<span class="r-in"><span><span class="va">res_fdr</span> <span class="op">&lt;-</span> <span class="fu">validate_cluster_features</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_tr</span>, <span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="va">va</span>, <span class="op">]</span>, offset_val <span class="op">=</span> <span class="va">rna</span><span class="op">$</span><span class="va">offset</span><span class="op">[</span><span class="va">va</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>  features <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span>, control <span class="op">=</span> <span class="st">"FDR"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  FWER_true_pos  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">res_fwer</span><span class="op">$</span><span class="va">confirmed</span> <span class="op">&amp;</span> <span class="va">res_fwer</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">true_markers</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  FWER_false_pos <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">res_fwer</span><span class="op">$</span><span class="va">confirmed</span> <span class="op">&amp;</span> <span class="op">!</span><span class="va">res_fwer</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">true_markers</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  FDR_true_pos   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">res_fdr</span><span class="op">$</span><span class="va">confirmed</span>  <span class="op">&amp;</span> <span class="va">res_fdr</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">true_markers</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  FDR_false_pos  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">res_fdr</span><span class="op">$</span><span class="va">confirmed</span>  <span class="op">&amp;</span> <span class="op">!</span><span class="va">res_fdr</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">true_markers</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  FWER_true_pos FWER_false_pos   FDR_true_pos  FDR_false_pos </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              7              0              7              0 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
@@ -129,3 +188,4 @@ to <code>fit_tr$selected_features</code> if sparse, else all features).</p></dd>
 
 
   </body></html>
+

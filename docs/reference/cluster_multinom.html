@@ -59,6 +59,64 @@
     <p>A tagged family object for <code><a href="gcluster.html">gcluster</a></code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Multi-locus bacterial strain typing (MLST) on nominal categorical alleles with NAs</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">12L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">150L</span></span></span>
+<span class="r-in"><span><span class="va">clonal_complex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, each <span class="op">=</span> <span class="fl">50L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">alleles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span>, <span class="st">"D"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Distinct allelic distributions across 3 clonal complexes and 8 MLST loci</span></span></span>
+<span class="r-in"><span><span class="va">prob_profiles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.75</span>, <span class="fl">0.10</span>, <span class="fl">0.10</span>, <span class="fl">0.05</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.08</span>, <span class="fl">0.72</span>, <span class="fl">0.12</span>, <span class="fl">0.08</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.07</span>, <span class="fl">0.08</span>, <span class="fl">0.73</span>, <span class="fl">0.12</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">mlst</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">8L</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">loc</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="co"># Rotate dominant allele per locus across clonal complexes</span></span></span>
+<span class="r-in"><span>  <span class="va">shift</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">loc</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">3L</span></span></span>
+<span class="r-in"><span>  <span class="va">draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">clonal_complex</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cc</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>    <span class="va">p_cc</span> <span class="op">&lt;-</span> <span class="va">prob_profiles</span><span class="op">[[</span><span class="op">(</span><span class="op">(</span><span class="va">cc</span> <span class="op">-</span> <span class="fl">1L</span> <span class="op">+</span> <span class="va">shift</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">3L</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span><span class="op">]</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">alleles</span>, <span class="fl">1L</span>, prob <span class="op">=</span> <span class="va">p_cc</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="fl">1L</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="co"># Introduce 8% missing allele calls handled natively by autoCluster</span></span></span>
+<span class="r-in"><span>  <span class="va">draw</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">0.08</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA_character_</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">draw</span>, levels <span class="op">=</span> <span class="va">alleles</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">mlst</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Locus_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">8L</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">mlst</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Isolate_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Fit multinomial/categorical mixture with automatic K selection</span></span></span>
+<span class="r-in"><span><span class="va">fams</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">cluster_multinom</span><span class="op">(</span>levels <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">mlst</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_cat</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">mlst</span>, K_max <span class="op">=</span> <span class="fl">5L</span>, family <span class="op">=</span> <span class="va">fams</span>,</span></span>
+<span class="r-in"><span>  ic <span class="op">=</span> <span class="st">"icl"</span>, nstart <span class="op">=</span> <span class="fl">3L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">12L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_cat</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (categorical | mode = mixture)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 150, p = 8 (85 NAs)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -1078.99, ICL = 2539.51, time = 0.12s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=50 (33.4%), C2=49 (32.5%), C3=51 (34.1%) </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>inferred <span class="op">=</span> <span class="va">fit_cat</span><span class="op">$</span><span class="va">cluster</span>, truth <span class="op">=</span> <span class="va">clonal_complex</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         truth</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> inferred  1  2  3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1  1  0 49</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        2  0 49  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        3 49  1  1</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Inspect estimated allele probabilities for Locus_1 across recovered complexes</span></span></span>
+<span class="r-in"><span><span class="va">loc1_probs</span> <span class="op">&lt;-</span> <span class="va">fit_cat</span><span class="op">$</span><span class="va">cat_p</span><span class="op">[[</span><span class="fl">1L</span><span class="op">]</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">loc1_probs</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">alleles</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">loc1_probs</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"C"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">fit_cat</span><span class="op">$</span><span class="va">K</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">loc1_probs</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     C1   C2   C3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A 0.04 0.06 0.74</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> B 0.12 0.79 0.09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> C 0.67 0.11 0.15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> D 0.17 0.04 0.02</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
@@ -78,3 +136,4 @@
 
 
   </body></html>
+

@@ -55,6 +55,49 @@
 <p>Authors:</p><ul><li><p>Tom Wenseleers <a href="mailto:tom.wenseleers@kuleuven.be">tom.wenseleers@kuleuven.be</a></p></li>
 </ul></div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Quickstart: Automatic-K feature-selecting clustering + valid post-clustering inference</span></span></span>
+<span class="r-in"><span><span class="co"># Simulated multi-subtype gene expression cohort (150 samples x 30 genes; 8 true markers)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n <span class="op">=</span> <span class="fl">150L</span>, p <span class="op">=</span> <span class="fl">30L</span>, K <span class="op">=</span> <span class="fl">3L</span>, s <span class="op">=</span> <span class="fl">8L</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"gaussian"</span>, sep <span class="op">=</span> <span class="fl">2.4</span>, na_frac <span class="op">=</span> <span class="fl">0.05</span>, seed <span class="op">=</span> <span class="fl">42L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Sample_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Marker_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Noise_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">22</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Split into discovery (training) and independent validation cohorts</span></span></span>
+<span class="r-in"><span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">90L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">va</span> <span class="op">&lt;-</span> <span class="fl">91L</span><span class="op">:</span><span class="fl">150L</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Fit sparse mixture model with automatic K selection via ICL</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span>, K_max <span class="op">=</span> <span class="fl">5L</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  sparse <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"icl"</span>, nstart <span class="op">=</span> <span class="fl">3L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (gaussian | mode = mixture)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 90, p = 30 (127 NAs)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -3764.19, ICL = 7910.54, time = 0.31s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=34 (37.8%), C2=20 (22.2%), C3=36 (40.0%) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Active feat: 8 / 30 differentiating features</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Out-of-sample cluster prediction on validation cohort</span></span></span>
+<span class="r-in"><span><span class="va">pred_va</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="va">va</span>, <span class="op">]</span>, type <span class="op">=</span> <span class="st">"cluster"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>inferred <span class="op">=</span> <span class="va">pred_va</span>, truth <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">cluster</span><span class="op">[</span><span class="va">va</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         truth</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> inferred  1  2  3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1 21  0  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        2  0  0 14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        3  0 25  0</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Exact finite-sample Universal Inference testing H0: K &lt;= 1 (no double-dipping)</span></span></span>
+<span class="r-in"><span><span class="va">k_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="validate_K.html">validate_K</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="va">va</span>, <span class="op">]</span>, K0 <span class="op">=</span> <span class="fl">1L</span>, nstart <span class="op">=</span> <span class="fl">3L</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>K0 <span class="op">=</span> <span class="va">k_test</span><span class="op">$</span><span class="va">K0</span>, K1 <span class="op">=</span> <span class="va">k_test</span><span class="op">$</span><span class="va">K1</span>, p_value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">k_test</span><span class="op">$</span><span class="va">p_value</span>, <span class="fl">3</span><span class="op">)</span>, rejected <span class="op">=</span> <span class="va">k_test</span><span class="op">$</span><span class="va">rejected</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       K0       K1  p_value rejected </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.00e+00 3.00e+00 4.72e-89 1.00e+00 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
@@ -74,3 +117,4 @@
 
 
   </body></html>
+

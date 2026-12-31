@@ -50,16 +50,7 @@
 #'   (\code{cells x genes} by default) with \code{attr(Y, "offset")} and
 #'   optional \code{attr(Y, "features")}. \code{write_10x()} invisibly returns
 #'   \code{path}.
-#' @examples
-#' set.seed(1)
-#' Y <- Matrix::Matrix(matrix(rpois(30 * 40, 0.3), 30, 40), sparse = TRUE)
-#' rownames(Y) <- paste0("Cell", seq_len(30))
-#' colnames(Y) <- paste0("Gene", seq_len(40))
-#' d10x <- tempfile("demo_10x_")
-#' write_10x(Y, d10x, format = "mtx")
-#' Y2 <- read_10x(d10x)
-#' all(as.matrix(Y2) == as.matrix(Y))
-#' unlink(d10x, recursive = TRUE)
+#' @example examples/read_10x.R
 #' @export
 read_10x <- function(path, transpose = "auto", unique_features = TRUE,
                      min_cells = 0L, min_features = 0L, compute_offset = TRUE) {

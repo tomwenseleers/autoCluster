@@ -57,6 +57,63 @@ optimised via Minka's monotone fixed-point EM updates.</p>
     <p>A tagged family object for <code><a href="gcluster.html">gcluster</a></code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Gut microbiome enterotype clustering via Dirichlet-Multinomial (no pseudocounts)</span></span></span>
+<span class="r-in"><span><span class="va">gut</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">150L</span>, p <span class="op">=</span> <span class="fl">24L</span>, K <span class="op">=</span> <span class="fl">3L</span>, family <span class="op">=</span> <span class="st">"dm"</span>, sep <span class="op">=</span> <span class="fl">2.0</span>, seed <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">taxa</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="st">"Bacteroides"</span>, <span class="st">"Prevotella"</span>, <span class="st">"Ruminococcus"</span>, <span class="st">"Faecalibacterium"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"Roseburia"</span>, <span class="st">"Akkermansia"</span>, <span class="st">"Bifidobacterium"</span>, <span class="st">"Blautia"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"Alistipes"</span>, <span class="st">"Parabacteroides"</span>, <span class="st">"Coprococcus"</span>, <span class="st">"Dorea"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"Lachnospira"</span>, <span class="st">"Oscillibacter"</span>, <span class="st">"Subdoligranulum"</span>, <span class="st">"Eubacterium"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"Dialister"</span>, <span class="st">"Veillonella"</span>, <span class="st">"Streptococcus"</span>, <span class="st">"Lactobacillus"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"Clostridium"</span>, <span class="st">"Escherichia"</span>, <span class="st">"Desulfovibrio"</span>, <span class="st">"Methanobrevibacter"</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">gut</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Subject_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">gut</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">gut</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">taxa</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Fit exact Dirichlet-Multinomial mixture directly on raw sequencing counts</span></span></span>
+<span class="r-in"><span><span class="va">fit_dm</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">gut</span><span class="op">$</span><span class="va">Y</span>, K_max <span class="op">=</span> <span class="fl">5L</span>, family <span class="op">=</span> <span class="fu">cluster_dm</span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  ic <span class="op">=</span> <span class="st">"icl"</span>, nstart <span class="op">=</span> <span class="fl">3L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">4L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_dm</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (dirichlet_multinomial | mode = mixture)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 150, p = 24</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -11565.01, ICL = 23500.80, time = 1.27s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=45 (30.0%), C2=52 (34.7%), C3=53 (35.3%) </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>enterotype <span class="op">=</span> <span class="va">fit_dm</span><span class="op">$</span><span class="va">cluster</span>, truth <span class="op">=</span> <span class="va">gut</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           truth</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> enterotype  1  2  3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          1  0 45  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          2 52  0  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          3  0  0 53</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Inspect Dirichlet precision (sum of alpha_k) and top enriched taxa per enterotype</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">fit_dm</span><span class="op">$</span><span class="va">alpha_dm</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   C1   C2   C3 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18.1 17.8 19.1 </span>
+<span class="r-in"><span><span class="va">rel_abund</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">fit_dm</span><span class="op">$</span><span class="va">alpha_dm</span>, <span class="fl">2L</span>, <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">fit_dm</span><span class="op">$</span><span class="va">alpha_dm</span><span class="op">)</span>, <span class="st">"/"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">rel_abund</span>, <span class="fl">2L</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">v</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      C1            C2                 C3               </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1,] "Alistipes"   "Ruminococcus"     "Dialister"      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2,] "Eubacterium" "Blautia"          "Veillonella"    </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [3,] "Coprococcus" "Faecalibacterium" "Parabacteroides"</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Optional community dissimilarity summary using vegan (if installed)</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"vegan"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">bc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu">vegan</span><span class="fu">::</span><span class="fu"><a href="https://vegandevs.github.io/vegan/reference/vegdist.html" class="external-link">vegdist</a></span><span class="op">(</span><span class="va">gut</span><span class="op">$</span><span class="va">Y</span>, method <span class="op">=</span> <span class="st">"bray"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">same</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/outer.html" class="external-link">outer</a></span><span class="op">(</span><span class="va">fit_dm</span><span class="op">$</span><span class="va">cluster</span>, <span class="va">fit_dm</span><span class="op">$</span><span class="va">cluster</span>, <span class="st">"=="</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">ut</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lower.tri.html" class="external-link">upper.tri</a></span><span class="op">(</span><span class="va">bc</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    within_enterotype_BC  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">bc</span><span class="op">[</span><span class="va">ut</span> <span class="op">&amp;</span> <span class="va">same</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    between_enterotype_BC <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">bc</span><span class="op">[</span><span class="va">ut</span> <span class="op">&amp;</span> <span class="op">!</span><span class="va">same</span><span class="op">]</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  within_enterotype_BC between_enterotype_BC </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 0.466                 0.777 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
@@ -76,3 +133,4 @@ optimised via Minka's monotone fixed-point EM updates.</p>
 
 
   </body></html>
+

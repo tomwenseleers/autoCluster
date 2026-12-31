@@ -14,6 +14,7 @@
 #' @param seed Random seed.
 #' @return A list with \code{Y}, \code{cluster}, \code{active_features},
 #'   \code{offset}, and true parameters.
+#' @example examples/sim_cluster.R
 #' @export
 sim_cluster <- function(n = 300L, p = 30L, K = 3L, s = p,
                         family = c("gaussian", "student_t", "poisson", "binomial",
@@ -98,6 +99,7 @@ sim_cluster <- function(n = 300L, p = 30L, K = 3L, s = p,
 #' @param seed Random seed.
 #' @return A list with \code{data} (mixed-type data frame), \code{families}
 #'   (matching per-column family list), and \code{cluster} (true endotypes).
+#' @example examples/sim_mixed_cluster.R
 #' @export
 sim_mixed_cluster <- function(n = 360L, K = 3L, na_frac = 0.12, seed = 1L) {
   set.seed(seed)
@@ -160,11 +162,7 @@ sim_mixed_cluster <- function(n = 360L, K = 3L, na_frac = 0.12, seed = 1L) {
 #' @return A list with \code{Y} (\code{Matrix::dgCMatrix}), \code{cluster}
 #'   (true cell types), \code{offset} (log cell library size factors),
 #'   \code{markers} (marker gene names), and \code{sparsity} (fraction of zeros).
-#' @examples
-#' sc <- sim_sparse_scrna(n = 300, p = 400, K = 3, n_markers = 60, seed = 1)
-#' fit <- gcluster(sc$Y, K_max = 6, family = cluster_zinb(), offset = sc$offset,
-#'                 sparse = TRUE, engine = "emeans", K_search = "xmeans", ncores = 1)
-#' fit$K
+#' @example examples/sim_sparse_scrna.R
 #' @export
 sim_sparse_scrna <- function(n = 2000L, p = 2000L, K = 6L,
                              n_markers = min(as.integer(p), 200L),

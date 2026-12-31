@@ -3,6 +3,7 @@
 #' @importFrom Rcpp evalCpp
 #' @importFrom stats gaussian poisson binomial Gamma inverse.gaussian quasipoisson quasibinomial
 #' @importFrom Matrix Matrix sparseMatrix
+#' @example examples/autoCluster-package.R
 "_PACKAGE"
 
 .check_ncores <- function(ncores = NULL) {

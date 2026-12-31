@@ -33,6 +33,7 @@
 #' @param seed Random seed for reproducible UMAP / t-SNE embeddings (default \code{1L}).
 #' @param ... Additional arguments passed to \code{uwot::umap()} or
 #'   \code{Rtsne::Rtsne()} when \code{type} is \code{"umap"} or \code{"tsne"}.
+#' @example examples/methods.autoCluster.R
 #' @rdname methods.autoCluster
 #' @export
 print.autoCluster <- function(x, ...) {

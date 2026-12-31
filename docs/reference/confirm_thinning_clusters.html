@@ -117,11 +117,52 @@ e-values with FWER or FDR control.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">140</span>, p <span class="op">=</span> <span class="fl">12</span>, K <span class="op">=</span> <span class="fl">3</span>, s <span class="op">=</span> <span class="fl">6</span>, family <span class="op">=</span> <span class="st">"poisson"</span>, sep <span class="op">=</span> <span class="fl">2.0</span>, seed <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">confirm_thinning_clusters</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, train_frac <span class="op">=</span> <span class="fl">0.5</span>, K <span class="op">=</span> <span class="fl">3</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>                                 control <span class="op">=</span> <span class="st">"FWER"</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">confirmed_features</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "F4"  "F5"  "F6"  "F12"</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Single-matrix Poisson count thinning: cluster + confirm DE markers without double-dipping</span></span></span>
+<span class="r-in"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n <span class="op">=</span> <span class="fl">160L</span>, p <span class="op">=</span> <span class="fl">20L</span>, K <span class="op">=</span> <span class="fl">3L</span>, s <span class="op">=</span> <span class="fl">6L</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"poisson"</span>, sep <span class="op">=</span> <span class="fl">2.2</span>, seed <span class="op">=</span> <span class="fl">2L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Marker_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Noise_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">14</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">true_markers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Binomial thinning splits a single count matrix into independent training/validation halves</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">confirm_thinning_clusters</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sc</span><span class="op">$</span><span class="va">Y</span>, train_frac <span class="op">=</span> <span class="fl">0.5</span>, offset <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">offset</span>,</span></span>
+<span class="r-in"><span>  K <span class="op">=</span> <span class="fl">3L</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span>, control <span class="op">=</span> <span class="st">"FWER"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span></span>
+<span class="r-in"><span>  nstart <span class="op">=</span> <span class="fl">3L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">2L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Universal test of cluster existence (H0: K &lt;= 1)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  K_discovered <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">fit</span><span class="op">$</span><span class="va">K</span>,</span></span>
+<span class="r-in"><span>  K_test_p     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">K_test</span><span class="op">$</span><span class="va">p_value</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  K_rejected   <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">K_test</span><span class="op">$</span><span class="va">rejected</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> K_discovered     K_test_p   K_rejected </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     3.00e+00    6.83e-132     1.00e+00 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. FWER-controlled marker confirmation (zero double-dipping false positives)</span></span></span>
+<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">feature_tests</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">feature_tests</span><span class="op">$</span><span class="va">adjusted</span><span class="op">)</span>, <span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    feature     log_e      p_value     adjusted confirmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Marker_4 139.21500 3.464907e-61 2.078944e-60      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Marker_5  99.10487 9.105417e-44 5.463250e-43      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Marker_6  73.28568 1.487426e-32 8.924558e-32      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Marker_3  69.01178 1.067980e-30 6.407881e-30      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Marker_1  22.86893 1.169902e-10 7.019414e-10      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Marker_2  16.37201 7.757593e-08 4.654556e-07      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       method                      control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 poisson-thinning-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 poisson-thinning-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 poisson-thinning-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 poisson-thinning-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 poisson-thinning-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 poisson-thinning-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  true_markers_confirmed  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">confirmed_features</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">true_markers</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  false_markers_confirmed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="va">res</span><span class="op">$</span><span class="va">confirmed_features</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">true_markers</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  true_markers_confirmed false_markers_confirmed </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       6                       0 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
@@ -143,3 +184,4 @@ e-values with FWER or FDR control.</p>
 
 
   </body></html>
+

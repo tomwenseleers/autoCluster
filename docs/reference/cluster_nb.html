@@ -59,6 +59,60 @@
     <p>A tagged family object for <code><a href="gcluster.html">gcluster</a></code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Bulk RNA-seq overdispersed gene-count clustering with Negative Binomial (NB2)</span></span></span>
+<span class="r-in"><span><span class="va">rna</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n <span class="op">=</span> <span class="fl">180L</span>, p <span class="op">=</span> <span class="fl">24L</span>, K <span class="op">=</span> <span class="fl">3L</span>, s <span class="op">=</span> <span class="fl">12L</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"nb"</span>, sep <span class="op">=</span> <span class="fl">2.6</span>, theta <span class="op">=</span> <span class="fl">2.5</span>, seed <span class="op">=</span> <span class="fl">10L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Sample_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"DEGene_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Housekeeping_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">true_markers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">rna</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">12L</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Automatic NB2 dispersion estimation (theta = NULL) with library-size offsets &amp; sparsity</span></span></span>
+<span class="r-in"><span><span class="va">fit_nb</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">rna</span><span class="op">$</span><span class="va">Y</span>, K_max <span class="op">=</span> <span class="fl">4L</span>, family <span class="op">=</span> <span class="fu">cluster_nb</span><span class="op">(</span><span class="op">)</span>, offset <span class="op">=</span> <span class="va">rna</span><span class="op">$</span><span class="va">offset</span>,</span></span>
+<span class="r-in"><span>  sparse <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"icl"</span>, nstart <span class="op">=</span> <span class="fl">2L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">10L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_nb</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (Negative Binomial(2) | mode = mixture)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 180, p = 24</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 3 (ic = 'icl', loglik = -10212.18, ICL = 20714.78, time = 0.53s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=56 (32.0%), C2=66 (38.1%), C3=58 (29.9%) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Active feat: 9 / 24 differentiating features</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>inferred <span class="op">=</span> <span class="va">fit_nb</span><span class="op">$</span><span class="va">cluster</span>, truth <span class="op">=</span> <span class="va">rna</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         truth</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> inferred  1  2  3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1 56  0  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        2  0 64  2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        3  0  0 58</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Compare estimated cluster expression rates on top differentially expressed genes</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fit_nb</span><span class="op">$</span><span class="va">mu</span>, <span class="fl">6</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             C1    C2    C3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DEGene_1 10.16 10.16 10.16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DEGene_2  0.47 15.99  0.17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DEGene_3  0.85 12.68  1.23</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DEGene_4  2.87  4.88  1.36</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DEGene_5 10.61  1.08  0.84</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> DEGene_6 93.76  1.74  3.12</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  true_markers_recovered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">true_markers</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">fit_nb</span><span class="op">$</span><span class="va">selected_features</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  median_estimated_theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">fit_nb</span><span class="op">$</span><span class="va">disp</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> true_markers_recovered median_estimated_theta </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                   9.00                   1.43 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Fixed-dispersion NB2 specification</span></span></span>
+<span class="r-in"><span><span class="va">fit_nb_fix</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">rna</span><span class="op">$</span><span class="va">Y</span>, K <span class="op">=</span> <span class="fl">3L</span>, family <span class="op">=</span> <span class="fu">cluster_nb</span><span class="op">(</span>theta <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span>, offset <span class="op">=</span> <span class="va">rna</span><span class="op">$</span><span class="va">offset</span>,</span></span>
+<span class="r-in"><span>  nstart <span class="op">=</span> <span class="fl">2L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">10L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit_nb_fix</span><span class="op">$</span><span class="va">loglik</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -9706.08</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
@@ -78,3 +132,4 @@
 
 
   </body></html>
+

@@ -25,3 +25,4 @@ inputs/
 *.synctex.gz
 sandbox/
 *-paper/artifacts/
+.Rproj.user

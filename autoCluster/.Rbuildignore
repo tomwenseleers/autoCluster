@@ -1,5 +1,6 @@
 ^_pkgdown\.yml$
 ^pkgdown$
 ^docs$
+^examples$
 ^.*\.Rproj$
 ^\.Rproj\.user$

@@ -1,6 +1,7 @@
 #' Negative Binomial (NB2) Family for autoCluster
 #' @param theta Positive NB2 size parameter, or \code{NULL} to estimate automatically.
 #' @return A tagged family object for \code{\link{gcluster}}.
+#' @example examples/cluster_nb.R
 #' @export
 cluster_nb <- function(theta = NULL) {
   if (!is.null(theta)) stopifnot(is.numeric(theta), length(theta) == 1L, is.finite(theta), theta > 0)
@@ -14,6 +15,7 @@ cluster_nb <- function(theta = NULL) {
 #' Outlier-Robust Student-t Family for autoCluster
 #' @param df Degrees of freedom \eqn{\nu > 1.5} (default \code{4}, heavy-tailed outlier resistance).
 #' @return A tagged family object for \code{\link{gcluster}}.
+#' @example examples/cluster_student_t.R
 #' @export
 cluster_student_t <- function(df = 4) {
   stopifnot(is.numeric(df), length(df) == 1L, is.finite(df), df > 1.5)
@@ -23,6 +25,7 @@ cluster_student_t <- function(df = 4) {
 
 #' Zero-Inflated Poisson (ZIP) Family for autoCluster
 #' @return A tagged family object for \code{\link{gcluster}}.
+#' @example examples/cluster_zip.R
 #' @export
 cluster_zip <- function() {
   structure(list(family = "zip", link = "log"),
@@ -32,6 +35,7 @@ cluster_zip <- function() {
 #' Zero-Inflated Negative Binomial (ZINB) Family for autoCluster
 #' @param theta Positive NB2 dispersion size parameter, or \code{NULL} to estimate automatically.
 #' @return A tagged family object for \code{\link{gcluster}}.
+#' @example examples/cluster_zinb.R
 #' @export
 cluster_zinb <- function(theta = NULL) {
   if (!is.null(theta)) stopifnot(is.numeric(theta), length(theta) == 1L, is.finite(theta), theta > 0)
@@ -47,6 +51,7 @@ cluster_zinb <- function(theta = NULL) {
 #' counts) via exact Dirichlet-Multinomial mixtures without pseudocounts,
 #' optimised via Minka's monotone fixed-point EM updates.
 #' @return A tagged family object for \code{\link{gcluster}}.
+#' @example examples/cluster_dm.R
 #' @export
 cluster_dm <- function() {
   structure(list(family = "dirichlet_multinomial", link = "simplex"),
@@ -56,6 +61,7 @@ cluster_dm <- function() {
 #' Categorical / Multinomial Column Family for Mixed-Type Clustering
 #' @param levels Optional integer number of categories.
 #' @return A tagged family object for \code{\link{gcluster}}.
+#' @example examples/cluster_multinom.R
 #' @export
 cluster_multinom <- function(levels = NULL) {
   structure(list(family = "categorical", link = "logit", levels = levels),
@@ -65,6 +71,7 @@ cluster_multinom <- function(levels = NULL) {
 #' Ordinal Cumulative-Logit Column Family for Mixed-Type Clustering
 #' @param levels Optional integer number of ordered levels.
 #' @return A tagged family object for \code{\link{gcluster}}.
+#' @example examples/cluster_ordinal.R
 #' @export
 cluster_ordinal <- function(levels = NULL) {
   structure(list(family = "ordinal", link = "cumlogit", levels = levels),
@@ -75,6 +82,7 @@ cluster_ordinal <- function(levels = NULL) {
 #' @param lod Numeric censoring limit of detection; \code{NULL} uses the
 #'   observed column minimum.
 #' @return A tagged family object for \code{\link{gcluster}}.
+#' @example examples/cluster_tobit.R
 #' @export
 cluster_tobit <- function(lod = NULL) {
   if (!is.null(lod)) stopifnot(is.numeric(lod), length(lod) == 1L, is.finite(lod))

@@ -104,11 +104,7 @@
 #' @return A list of class \code{"autoCluster_Ktest"} with \code{K0}, \code{K1},
 #'   \code{ll_alt}, \code{ll_null}, \code{log_e}, \code{p_value}
 #'   (\eqn{\min(1, 1/E)}), and \code{rejected}.
-#' @examples
-#' sim <- sim_cluster(n = 160, p = 12, K = 3, s = 6, family = "gaussian", sep = 2.5, seed = 1)
-#' fit_tr <- gcluster(sim$Y[1:80, ], K = 3, sparse = TRUE, ncores = 1)
-#' validate_K(fit_tr, sim$Y[81:160, ], K0 = 1L, ncores = 1)
-#' validate_cluster_features(fit_tr, sim$Y[81:160, ], control = "FWER", ncores = 1)
+#' @example examples/validate_K.R
 #' @export
 validate_K <- function(fit_tr, Y_val, K0 = 1L, offset_val = NULL,
                        weights_val = NULL, alpha = 0.05, nstart = 5L,
@@ -160,6 +156,7 @@ validate_K <- function(fit_tr, Y_val, K0 = 1L, offset_val = NULL,
 #' @param ncores Number of OpenMP threads.
 #' @return A data frame of per-feature universal e-values, adjusted values, and
 #'   confirmation flags.
+#' @example examples/validate_cluster_features.R
 #' @export
 validate_cluster_features <- function(fit_tr, Y_val, offset_val = NULL,
                                       weights_val = NULL, features = NULL,
@@ -242,11 +239,7 @@ validate_cluster_features <- function(fit_tr, Y_val, offset_val = NULL,
 #' @return A list with \code{fit} (clustering on \eqn{Y_{\mathrm{tr}}}),
 #'   \code{K_test} (universal test of \eqn{K} vs 1), \code{feature_tests},
 #'   and \code{confirmed_features}.
-#' @examples
-#' sim <- sim_cluster(n = 140, p = 12, K = 3, s = 6, family = "poisson", sep = 2.0, seed = 2)
-#' res <- confirm_thinning_clusters(sim$Y, train_frac = 0.5, K = 3, sparse = TRUE,
-#'                                  control = "FWER", ncores = 1)
-#' res$confirmed_features
+#' @example examples/confirm_thinning_clusters.R
 #' @export
 confirm_thinning_clusters <- function(Y, train_frac = 0.5, offset = NULL,
                                       control = c("FWER", "FDR"), alpha = 0.05,
@@ -308,11 +301,7 @@ confirm_thinning_clusters <- function(Y, train_frac = 0.5, offset = NULL,
 #' @param ... Additional arguments passed to \code{\link{gcluster}}.
 #' @return A list with \code{fit}, \code{K_test}, \code{feature_tests}, and
 #'   \code{confirmed_features}.
-#' @examples
-#' sim <- sim_cluster(n = 140, p = 12, K = 3, s = 6, family = "gaussian", sep = 2.5, seed = 3)
-#' res <- cluster_fission(sim$Y, dispersion = 1.0, K = 3, sparse = TRUE,
-#'                        control = "FWER", ncores = 1)
-#' res$confirmed_features
+#' @example examples/cluster_fission.R
 #' @export
 cluster_fission <- function(Y, dispersion, gamma = 1.0,
                             control = c("FWER", "FDR"), alpha = 0.05,

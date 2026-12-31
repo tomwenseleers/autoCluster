@@ -125,11 +125,47 @@ technical dropout (ZINB).</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu">sim_sparse_scrna</span><span class="op">(</span>n <span class="op">=</span> <span class="fl">300</span>, p <span class="op">=</span> <span class="fl">400</span>, K <span class="op">=</span> <span class="fl">3</span>, n_markers <span class="op">=</span> <span class="fl">60</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">Y</span>, K_max <span class="op">=</span> <span class="fl">6</span>, family <span class="op">=</span> <span class="fu"><a href="cluster_zinb.html">cluster_zinb</a></span><span class="op">(</span><span class="op">)</span>, offset <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">offset</span>,</span></span>
-<span class="r-in"><span>                sparse <span class="op">=</span> <span class="cn">TRUE</span>, engine <span class="op">=</span> <span class="st">"emeans"</span>, K_search <span class="op">=</span> <span class="st">"xmeans"</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">fit</span><span class="op">$</span><span class="va">K</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Sparse droplet scRNA-seq UMI matrix simulation &amp; divisive Bregman X-e-means clustering</span></span></span>
+<span class="r-in"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu">sim_sparse_scrna</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n <span class="op">=</span> <span class="fl">360L</span>, p <span class="op">=</span> <span class="fl">300L</span>, K <span class="op">=</span> <span class="fl">4L</span>, n_markers <span class="op">=</span> <span class="fl">80L</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"zinb"</span>, mean_bg <span class="op">=</span> <span class="fl">0.10</span>, marker_fold <span class="op">=</span> <span class="fl">22.0</span>, dropout <span class="op">=</span> <span class="fl">0.25</span>, seed <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Verify sparse dgCMatrix structure and high biological + technical zero fraction</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  class    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>  cells    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  genes    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  sparsity <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">sparsity</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       class       cells       genes    sparsity </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> "dgCMatrix"       "360"       "300"     "0.895" </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Cluster directly on the sparse dgCMatrix without densification</span></span></span>
+<span class="r-in"><span><span class="va">fit_sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="gcluster.html">gcluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sc</span><span class="op">$</span><span class="va">Y</span>, K_max <span class="op">=</span> <span class="fl">6L</span>, family <span class="op">=</span> <span class="fu"><a href="cluster_zinb.html">cluster_zinb</a></span><span class="op">(</span><span class="op">)</span>, offset <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">offset</span>,</span></span>
+<span class="r-in"><span>  sparse <span class="op">=</span> <span class="cn">TRUE</span>, engine <span class="op">=</span> <span class="st">"emeans"</span>, K_search <span class="op">=</span> <span class="st">"xmeans"</span>,</span></span>
+<span class="r-in"><span>  ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_sc</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoCluster fit (zinb | mode = mixture | engine = emeans (xmeans))</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 360, p = 300</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected K : 4 (ic = 'icl', loglik = -42427.31, ICL = 91572.24, time = 0.39s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Sizes      : C1=89 (24.7%), C2=99 (27.5%), C3=79 (21.9%), C4=93 (25.8%) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Active feat: 80 / 300 differentiating features</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>inferred <span class="op">=</span> <span class="va">fit_sc</span><span class="op">$</span><span class="va">cluster</span>, truth <span class="op">=</span> <span class="va">sc</span><span class="op">$</span><span class="va">cluster</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         truth</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> inferred  1  2  3  4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1  0  0  0 89</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        2 99  0  0  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        3  0  0 79  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        4  0 93  0  0</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  markers_recovered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">markers</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">fit_sc</span><span class="op">$</span><span class="va">selected_features</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  total_markers     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">sc</span><span class="op">$</span><span class="va">markers</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> markers_recovered     total_markers </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                80                80 </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
@@ -151,3 +187,4 @@ technical dropout (ZINB).</p>
 
 
   </body></html>
+

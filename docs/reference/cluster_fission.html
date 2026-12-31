@@ -109,11 +109,45 @@ validation for \(K\) and differentiating features on \(Y_{\mathrm{val}}\).</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">140</span>, p <span class="op">=</span> <span class="fl">12</span>, K <span class="op">=</span> <span class="fl">3</span>, s <span class="op">=</span> <span class="fl">6</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>, sep <span class="op">=</span> <span class="fl">2.5</span>, seed <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">cluster_fission</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, dispersion <span class="op">=</span> <span class="fl">1.0</span>, K <span class="op">=</span> <span class="fl">3</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>                       control <span class="op">=</span> <span class="st">"FWER"</span>, ncores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">confirmed_features</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "F1" "F2" "F3" "F4" "F5" "F6"</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Single-matrix Gaussian data fission for valid post-clustering proteomics inference</span></span></span>
+<span class="r-in"><span><span class="va">prot</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_cluster.html">sim_cluster</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  n <span class="op">=</span> <span class="fl">160L</span>, p <span class="op">=</span> <span class="fl">20L</span>, K <span class="op">=</span> <span class="fl">3L</span>, s <span class="op">=</span> <span class="fl">6L</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"gaussian"</span>, sep <span class="op">=</span> <span class="fl">2.5</span>, seed <span class="op">=</span> <span class="fl">3L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">prot</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Biomarker_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"NullProt_"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">14</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">true_markers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">prot</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span><span class="op">]</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Split single standardised cohort (known assay variance = 1.0) into independent copies</span></span></span>
+<span class="r-in"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">cluster_fission</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">prot</span><span class="op">$</span><span class="va">Y</span>, dispersion <span class="op">=</span> <span class="fl">1.0</span>, gamma <span class="op">=</span> <span class="fl">1.0</span>,</span></span>
+<span class="r-in"><span>  K <span class="op">=</span> <span class="fl">3L</span>, sparse <span class="op">=</span> <span class="cn">TRUE</span>, control <span class="op">=</span> <span class="st">"FWER"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span></span>
+<span class="r-in"><span>  nstart <span class="op">=</span> <span class="fl">3L</span>, ncores <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">3L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Inspect cluster existence test and confirmed differentially expressed proteins</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  K_test_log_e <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">K_test</span><span class="op">$</span><span class="va">log_e</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  K_rejected   <span class="op">=</span> <span class="va">res</span><span class="op">$</span><span class="va">K_test</span><span class="op">$</span><span class="va">rejected</span>,</span></span>
+<span class="r-in"><span>  true_pos     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">confirmed_features</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">true_markers</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  false_pos    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="va">res</span><span class="op">$</span><span class="va">confirmed_features</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">true_markers</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> K_test_log_e   K_rejected     true_pos    false_pos </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       104.67         1.00         6.00         0.00 </span>
+<span class="r-in"><span><span class="va">res</span><span class="op">$</span><span class="va">feature_tests</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">feature_tests</span><span class="op">$</span><span class="va">adjusted</span><span class="op">)</span>, <span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       feature     log_e      p_value     adjusted confirmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Biomarker_4 57.327315 1.267837e-25 7.607022e-25      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Biomarker_2 49.239804 4.125009e-22 2.475005e-21      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Biomarker_1 44.250904 6.054476e-20 3.632686e-19      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Biomarker_3 24.154267 3.235452e-11 1.941271e-10      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Biomarker_5 18.806849 6.796563e-09 4.077938e-08      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Biomarker_6  9.965977 4.697115e-05 2.818269e-04      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                       method                      control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 gaussian-fission-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 gaussian-fission-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 gaussian-fission-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 gaussian-fission-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 gaussian-fission-universal FWER (weighted e-Bonferroni)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 gaussian-fission-universal FWER (weighted e-Bonferroni)</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
@@ -135,3 +169,4 @@ validation for \(K\) and differentiating features on \(Y_{\mathrm{val}}\).</p>
 
 
   </body></html>
+

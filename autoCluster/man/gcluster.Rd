@@ -204,25 +204,55 @@ heterogeneous mixed-type tables—with native missing values (\code{NA}),
 sparse \code{dgCMatrix} inputs, offsets, and observation weights.
 }
 \examples{
-# 1. Automatic-K Gaussian & sparse feature-selecting clustering
-sim <- sim_cluster(n = 150, p = 30, K = 3, s = 8, family = "gaussian", sep = 2.4, seed = 1)
-fit <- gcluster(sim$Y, K_max = 5, sparse = TRUE, ic = "icl", ncores = 1)
-fit
+# 1. High-dimensional expression subtyping with group-L0 sparsity & missing values
+expr <- sim_cluster(
+  n = 150L, p = 40L, K = 3L, s = 8L,
+  family = "gaussian", sep = 2.4, na_frac = 0.05, seed = 1L
+)
+fit_expr <- gcluster(
+  expr$Y, K_max = 5L, family = gaussian(),
+  sparse = TRUE, ic = "icl", nstart = 3L, ncores = 1L, seed = 1L
+)
+fit_expr
+table(inferred = fit_expr$cluster, truth = expr$cluster)
 
-# 2. Zero-Inflated NB2 (scRNA-seq), Dirichlet-Multinomial (microbiome), & Mixed-Type
-sc <- sim_cluster(n = 120, p = 20, K = 2, s = 10, family = "zinb", sep = 2.0, seed = 2)
-gcluster(sc$Y, K_max = 4, family = cluster_zinb(), offset = sc$offset, sparse = TRUE, ncores = 1)$K
+# 2. Sparse scRNA-seq clustering via zero-copy CSR Bregman e-means & divisive X-e-means
+sc <- sim_sparse_scrna(
+  n = 240L, p = 240L, K = 3L, n_markers = 60L,
+  family = "zinb", mean_bg = 0.10, marker_fold = 20.0, dropout = 0.25, seed = 2L
+)
+fit_sc <- gcluster(
+  sc$Y, K_max = 5L, family = cluster_zinb(), offset = "size",
+  sparse = TRUE, engine = "emeans", K_search = "xmeans",
+  ncores = 1L, seed = 2L
+)
+# Collapse cells into cluster-level pseudobulk counts (exact UMI conservation)
+pb <- aggregate(fit_sc, sc$Y)
+c(K = fit_sc$K, orig_umi = sum(sc$Y), pseudobulk_umi = sum(pb$Y_agg))
 
-dm <- sim_cluster(n = 120, p = 15, K = 2, family = "dm", sep = 2.0, seed = 3)
-gcluster(dm$Y, K_max = 4, family = cluster_dm(), ncores = 1)$K
+# 3. Continuous diploid SNP ancestry admixture (mode = "admixture", trials = 2)
+set.seed(3L)
+n_ind <- 90L; n_snp <- 200L
+Q_true <- rbind(
+  matrix(c(0.96, 0.02, 0.02), 25L, 3L, byrow = TRUE),
+  matrix(c(0.02, 0.96, 0.02), 25L, 3L, byrow = TRUE),
+  matrix(c(0.02, 0.02, 0.96), 25L, 3L, byrow = TRUE),
+  matrix(c(0.50, 0.50, 0.00), 15L, 3L, byrow = TRUE)
+)
+F_anc <- matrix(rbeta(n_snp * 3L, 0.5, 0.5), n_snp, 3L)
+P_ind <- Q_true \%*\% t(F_anc)
+G <- matrix(rbinom(n_ind * n_snp, size = 2L, prob = as.numeric(P_ind)), n_ind, n_snp)
+fit_adm <- gcluster(
+  G, K = 3L, family = binomial(), mode = "admixture",
+  trials = 2L, ncores = 1L, seed = 3L
+)
+round(fit_adm$Q[c(1, 26, 51, 80), ], 2)
 
-mx <- sim_mixed_cluster(n = 150, K = 3, na_frac = 0.10, seed = 4)
-gcluster(mx$data, K_max = 4, family = mx$families, ncores = 1)$K
-
-# 3. Large-scale Sparse CSR Bregman e-means & Pseudobulk Aggregation
-Y_sp <- Matrix::Matrix(sc$Y, sparse = TRUE)
-fit_xe <- gcluster(Y_sp, K_max = 5, family = cluster_zinb(), offset = "size",
-                   sparse = TRUE, engine = "emeans", K_search = "xmeans", ncores = 1)
-pb <- aggregate(fit_xe, Y_sp)
-c(K = fit_xe$K, conserved = sum(pb$Y_agg) == sum(Y_sp))
+# 4. Heterogeneous mixed-type patient phenotyping via auto_cluster() alias
+mx <- sim_mixed_cluster(n = 150L, K = 3L, na_frac = 0.10, seed = 4L)
+fit_mx <- auto_cluster(
+  mx$data, K_max = 4L, family = mx$families,
+  ic = "icl", nstart = 2L, ncores = 1L, seed = 4L
+)
+c(K_mixed = fit_mx$K, missing_entries = fit_mx$n_missing)
 }

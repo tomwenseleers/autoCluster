@@ -22,14 +22,7 @@
 #' @return \code{read_plink()} returns a labelled \code{dgCMatrix} (or dense
 #'   \code{matrix}) with attributes \code{fam}, \code{bim}, and \code{n_missing}.
 #'   \code{write_plink()} invisibly returns the output prefix.
-#' @examples
-#' set.seed(1)
-#' G <- Matrix::Matrix(matrix(rbinom(20 * 30, 2, 0.2), 20, 30), sparse = TRUE)
-#' pref <- tempfile("plink_demo_")
-#' write_plink(G, pref)
-#' G2 <- read_plink(pref)
-#' all(as.matrix(G2) == as.matrix(G))
-#' unlink(paste0(pref, c(".bed", ".bim", ".fam")))
+#' @example examples/read_plink.R
 #' @export
 read_plink <- function(prefix, sparse = TRUE) {
   pref <- sub("\\.bed$", "", prefix, ignore.case = TRUE)
