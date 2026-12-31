@@ -7,7 +7,7 @@
 
 # autoCluster 0.1.0
 
-* Initial release of **autoCluster** (*Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference*), the fifth pillar of the unified `auto`-suite (`autoGMF`, `autoGTF`, `autoGRRR`, `autoSelect`, `autoCluster`).
+* Initial release of **autoCluster** (*Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference*), part of the unified `auto`-suite (alongside `autoGMF`, `autoGTF`, `autoGRRR`, `autoGLM`, and companion packages).
 * Unified OpenMP C++17 probabilistic mixture and Bregman hard clustering (`gcluster()` / `auto_cluster()`) across 13 statistical noise families:
   * Gaussian (shared, diagonal, spherical), outlier-robust `cluster_student_t(df = 4)`, and left-censored `cluster_tobit(lod)`.
   * Poisson, Negative Binomial (`cluster_nb()`), **Zero-Inflated Poisson (`cluster_zip()`)**, and **Zero-Inflated Negative Binomial (`cluster_zinb()`)** with cell library-size offsets.

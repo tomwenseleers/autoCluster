@@ -2,7 +2,7 @@
 
 **Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference**
 
-`autoCluster` (`gcluster()` / `auto_cluster()`) is the fifth pillar of the unified **`auto`-suite** alongside [`autoGMF`](https://tomwenseleers.github.io/autoGMF/), [`autoGTF`](https://tomwenseleers.github.io/autoGTF/), [`autoGRRR`](https://tomwenseleers.github.io/autoGRRR/), and [`autoSelect`](https://tomwenseleers.github.io/autoSelect/). It unifies probabilistic mixture clustering (`engine = "em"`), zero-copy sparse CSR **Bregman e-means** & divisive **Bregman X-e-means** (`engine = "emeans"`), **agglomerative Bregman/Ward trees** (`engine = "agglomerative"`), row or column clustering (`margin = 1 / 2`), **diploid population structure & continuous admixture** (`mode = "admixture"` directly from 2-bit PLINK `.bed` files), **direct 10x Genomics `.mtx`/`.mtx.gz`/`.h5` & AnnData `.h5ad` sparse scRNA-seq I/O** (`read_10x()`), high-dimensional group-$L_0$ feature selection, Latent Block Model co-clustering (`gbicluster()`), built-in UMAP/t-SNE/STRUCTURE/dendrogram plots (`plot(fit, type = ...)`), and exact sufficient-statistic **`aggregate(fit, Y)`** (for scRNA-seq pseudobulking and GC/MS channel compression) inside one lean OpenMP R/C++17 engine—paired with exact finite-sample Universal Inference (`validate_K()`, `validate_cluster_features()`), Poisson count thinning (`confirm_thinning_clusters()`), and Gaussian data fission (`cluster_fission()`).
+`autoCluster` (`gcluster()` / `auto_cluster()`) is part of the unified **`auto`-suite** alongside [`autoGMF`](https://tomwenseleers.github.io/autoGMF/), [`autoGTF`](https://tomwenseleers.github.io/autoGTF/), [`autoGRRR`](https://tomwenseleers.github.io/autoGRRR/), and [`autoGLM`](https://tomwenseleers.github.io/autoGLM/). It unifies probabilistic mixture clustering (`engine = "em"`), zero-copy sparse CSR **Bregman e-means** & divisive **Bregman X-e-means** (`engine = "emeans"`), **agglomerative Bregman/Ward trees** (`engine = "agglomerative"`), row or column clustering (`margin = 1 / 2`), **diploid population structure & continuous admixture** (`mode = "admixture"` directly from 2-bit PLINK `.bed` files), **direct 10x Genomics `.mtx`/`.mtx.gz`/`.h5` & AnnData `.h5ad` sparse scRNA-seq I/O** (`read_10x()`), high-dimensional group-$L_0$ feature selection, Latent Block Model co-clustering (`gbicluster()`), built-in UMAP/t-SNE/STRUCTURE/dendrogram plots (`plot(fit, type = ...)`), and exact sufficient-statistic **`aggregate(fit, Y)`** (for scRNA-seq pseudobulking and GC/MS channel compression) inside one lean OpenMP R/C++17 engine—paired with exact finite-sample Universal Inference (`validate_K()`, `validate_cluster_features()`), Poisson count thinning (`confirm_thinning_clusters()`), and Gaussian data fission (`cluster_fission()`).
 
 ---
 
@@ -57,7 +57,7 @@ Pass a sparse `dgCMatrix` or a 10x Genomics directory / `.mtx.gz` / `.h5` / AnnD
 
 ### 2. Population Structure & Continuous Admixture Directly from 2-Bit PLINK `.bed` Files
 
-Pass a 2-bit PLINK 1.9 `.bed` path directly (`pop <- gcluster("cohort.bed", mode = "admixture")`) to select the model dimension $K$ and continuous ancestry proportions $Q \in \Delta^{K-1}$, visualise via `plot(pop, type = "admixture")`, formally test panmixia via `validate_K()`, and compose directly with `autoSelect::gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` for ancestry-adjusted multilocus GWAS (`0.86 s`, `6/6` causal SNPs, `0` FP):
+Pass a 2-bit PLINK 1.9 `.bed` path directly (`pop <- gcluster("cohort.bed", mode = "admixture")`) to select the model dimension $K$ and continuous ancestry proportions $Q \in \Delta^{K-1}$, visualise via `plot(pop, type = "admixture")`, formally test panmixia via `validate_K()`, and compose directly with `autoGLM::gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` for ancestry-adjusted multilocus GWAS (`0.86 s`, `6/6` causal SNPs, `0` FP):
 
 - **Simulated genotypes (`2,500 individuals × 50,000 diploid SNPs`, `125M` genotypes, `29.8 MB` `.bed`, $K^\star = 5$, $F_{ST} = 0.08$, 35% admixed, 8 CPU threads):**
   - `autoCluster` Diploid X-e-means (auto-$K$): **exact $\widehat K = 5$, `ARI = 0.986`** in **`9.19 s`**
@@ -116,12 +116,12 @@ On pure homogeneous null data ($K^\star = 1$) forced into $K = 2$, naive post-cl
 
 ---
 
-## Documentation & Preprint
+## Documentation & Preliminary Manuscript Draft
 
 - **Website & Vignettes:** [https://tomwenseleers.github.io/autoCluster/](https://tomwenseleers.github.io/autoCluster/)
-- [JMLR preprint](https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster-paper/autoCluster.pdf)
+- **Preliminary manuscript draft (potential target journal: *JMLR*):** [autoCluster.pdf](https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster-paper/autoCluster.pdf)
 - **Reproducible Benchmarks:** `benchmarks/`
 
 ## Acknowledgements
 
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.

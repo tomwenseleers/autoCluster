@@ -4,14 +4,14 @@
 # Evaluates the newly harmonised families (ZIP, ZINB, DM, Student-t, Tobit,
 # Ordinal, Mixed-Type GLRM), simplex/archetypal NMF, sparse_tensor COO input,
 # native NA support, and Poisson count thinning across autoGMF, autoGTF,
-# autoGRRR, and autoSelect.
+# autoGRRR, and autoGLM.
 # ==============================================================================
 
 suppressPackageStartupMessages({
   library(autoGMF)
   library(autoGTF)
   library(autoGRRR)
-  library(autoSelect)
+  library(autoGLM)
   library(Matrix)
 })
 
@@ -256,7 +256,7 @@ add_row("autoGRRR", "Student-t Robust RRR (7% spikes)", "Signal r",
         cor(as.numeric(fit_gr_t$eta), as.numeric(M_gr)), t_el,
         sprintf("k_hat=%d", fit_gr_t$k))
 
-cat("=== 4. autoSelect Extended Families & Native NA Support ===\n")
+cat("=== 4. autoGLM Extended Families & Native NA Support ===\n")
 
 # 4a. ZINB Best Subset Selection
 set.seed(2039)
@@ -266,11 +266,11 @@ b_t <- rep(0, p); b_t[c(2, 7, 15)] <- c(0.85, -0.75, 0.70)
 mu_s <- exp(1.3 + as.numeric(Xs %*% b_t))
 ys_zinb <- ifelse(rbinom(n, 1, 0.35) == 1, 0, rnbinom(n, mu = mu_s, size = 3))
 t0 <- proc.time()[3L]
-fs_zinb <- autoSelect::gselect(Xs, ys_zinb, family = autoSelect::zinb(), ic = "support", ncores = 2L)
+fs_zinb <- autoGLM::gselect(Xs, ys_zinb, family = autoGLM::zinb(), ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_zinb$selected, c("x2", "x7", "x15")))
 f1 <- 2 * tp / (length(fs_zinb$selected) + 3)
-add_row("autoSelect", "ZINB Best Subset Selection (35% dropout)", "Support F1",
+add_row("autoGLM", "ZINB Best Subset Selection (35% dropout)", "Support F1",
         f1, t_el, sprintf("selected=%s, pi0=%.2f", paste(fs_zinb$selected, collapse = ","), fs_zinb$pi0))
 
 # 4b. DM Compositional Multi-Taxon Group Selection
@@ -285,11 +285,11 @@ for (i in seq_len(n)) {
   Ys_dm[i, ] <- as.numeric(rmultinom(1, 500, g / sum(g)))
 }
 t0 <- proc.time()[3L]
-fs_dm <- autoSelect::gselect(Xs, Ys_dm, family = autoSelect::dirichlet_multinomial(), ic = "support", ncores = 2L)
+fs_dm <- autoGLM::gselect(Xs, Ys_dm, family = autoGLM::dirichlet_multinomial(), ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_dm$selected, c("x1", "x5")))
 f1 <- 2 * tp / (length(fs_dm$selected) + 2)
-add_row("autoSelect", "DM Compositional Driver Selection", "Support F1",
+add_row("autoGLM", "DM Compositional Driver Selection", "Support F1",
         f1, t_el, sprintf("selected=%s", paste(fs_dm$selected, collapse = ",")))
 
 # 4c. Student-t Outlier-Robust & Tobit LOD Selection + Multichannel NA
@@ -299,20 +299,20 @@ eta_r <- 1.0 + as.numeric(Xs %*% b_r)
 y_out <- eta_r + rnorm(n, 0, 0.6)
 oi <- sample.int(n, 18); y_out[oi] <- y_out[oi] + sample(c(-1, 1), 18, TRUE) * 24
 t0 <- proc.time()[3L]
-fs_t <- autoSelect::gselect(Xs, y_out, family = autoSelect::student_t(df = 4), ic = "support", ncores = 2L)
+fs_t <- autoGLM::gselect(Xs, y_out, family = autoGLM::student_t(df = 4), ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_t$selected, c("x3", "x11")))
 f1 <- 2 * tp / (length(fs_t$selected) + 2)
-add_row("autoSelect", "Student-t Robust Selection (7.5% spikes)", "Support F1",
+add_row("autoGLM", "Student-t Robust Selection (7.5% spikes)", "Support F1",
         f1, t_el, sprintf("selected=%s", paste(fs_t$selected, collapse = ",")))
 
 y_tob <- pmax(0, eta_r + rnorm(n, 0, 0.6))
 t0 <- proc.time()[3L]
-fs_tob <- autoSelect::gselect(Xs, y_tob, family = autoSelect::tobit(lod = 0), ic = "support", ncores = 2L)
+fs_tob <- autoGLM::gselect(Xs, y_tob, family = autoGLM::tobit(lod = 0), ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_tob$selected, c("x3", "x11")))
 f1 <- 2 * tp / (length(fs_tob$selected) + 2)
-add_row("autoSelect", "Tobit LOD Selection (left-censored at 0)", "Support F1",
+add_row("autoGLM", "Tobit LOD Selection (left-censored at 0)", "Support F1",
         f1, t_el, sprintf("selected=%s, eta r=%.3f", paste(fs_tob$selected, collapse = ","),
                           cor(as.numeric(fs_tob$eta), eta_r)))
 
@@ -321,11 +321,11 @@ B_mc[c(4, 12), ] <- matrix(c(1.3, -1.2, 1.1, -1.4, -1.2, 1.3, 1.2, -1.1), 2, 4)
 Y_mc <- 1.0 + Xs %*% B_mc + matrix(rnorm(n * 4, 0, 0.6), n, 4)
 Y_mc[sample.int(length(Y_mc), round(0.15 * length(Y_mc)))] <- NA_real_
 t0 <- proc.time()[3L]
-fs_na <- autoSelect::gselect(Xs, Y_mc, family = gaussian(), grouped = TRUE, ic = "support", ncores = 2L)
+fs_na <- autoGLM::gselect(Xs, Y_mc, family = gaussian(), grouped = TRUE, ic = "support", ncores = 2L)
 t_el <- proc.time()[3L] - t0
 tp <- length(intersect(fs_na$selected, c("x4", "x12")))
 f1 <- 2 * tp / (length(fs_na$selected) + 2)
-add_row("autoSelect", "Multichannel Native NA Support (15% NA)", "Support F1",
+add_row("autoGLM", "Multichannel Native NA Support (15% NA)", "Support F1",
         f1, t_el, sprintf("selected=%s", paste(fs_na$selected, collapse = ",")))
 
 res_df <- do.call(rbind, rows)
