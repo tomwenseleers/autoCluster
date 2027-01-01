@@ -1,8 +1,19 @@
+citHeader("To cite autoCluster in publications, please cite the R package and/or the accompanying preliminary manuscript draft:")
+
 bibentry(
   bibtype = "Manual",
-  title   = "autoCluster: Unified Exponential-Family Mixture, Bregman, Feature-Sparse, and Co-Clustering with Automatic K Selection and Universal Inference",
+  title   = paste(meta$Package, meta$Title, sep = ": "),
   author  = person("Tom", "Wenseleers"),
-  year    = "2026",
+  year    = "2027",
   note    = paste("R package version", meta$Version),
   url     = "https://tomwenseleers.github.io/autoCluster/"
+)
+
+bibentry(
+  bibtype      = "Misc",
+  title        = "autoCluster: Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference",
+  author       = person("Tom", "Wenseleers"),
+  year         = "2027",
+  howpublished = "Preliminary manuscript draft, KU Leuven",
+  url          = "https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster-paper/autoCluster.pdf"
 )

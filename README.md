@@ -76,6 +76,40 @@ remotes::install_github("tomwenseleers/autoCluster", subdir = "autoCluster")
 - **Website & Vignettes:** [https://tomwenseleers.github.io/autoCluster/](https://tomwenseleers.github.io/autoCluster/)
 - **Preliminary manuscript draft (potential target journal: *JMLR*):** [autoCluster.pdf](https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster-paper/autoCluster.pdf)
 
+## Citation
+
+To cite **autoCluster** in publications, please use the software citation and/or the accompanying preliminary manuscript draft (also available via `citation("autoCluster")` in R and on the [Authors and Citation](https://tomwenseleers.github.io/autoCluster/authors.html#citation) page):
+
+**Author(s):** Tom Wenseleers (KU Leuven)
+
+**R package:**
+
+> Wenseleers T (2027). *autoCluster: Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference*. R package version 0.1.1, <https://tomwenseleers.github.io/autoCluster/>.
+
+```bibtex
+@Manual{autocluster_pkg,
+  title  = {autoCluster: Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference},
+  author = {Tom Wenseleers},
+  year   = {2027},
+  note   = {R package version 0.1.1},
+  url    = {https://tomwenseleers.github.io/autoCluster/}
+}
+```
+
+**Preliminary manuscript draft (tentative title):**
+
+> Wenseleers T (2027). *autoCluster: Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference*. Preliminary manuscript draft, KU Leuven. Available at <https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster-paper/autoCluster.pdf>.
+
+```bibtex
+@Misc{autocluster_paper,
+  title        = {autoCluster: Fast Generalised Clustering with Automatic Cluster Selection and Valid Inference},
+  author       = {Tom Wenseleers},
+  year         = {2027},
+  howpublished = {Preliminary manuscript draft, KU Leuven},
+  url          = {https://github.com/tomwenseleers/autoCluster/blob/main/autoCluster-paper/autoCluster.pdf}
+}
+```
+
 ## Acknowledgements
 
 Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.
