@@ -175,6 +175,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// hpc_threads_cpp
+Rcpp::List hpc_threads_cpp(int blas, int openmp);
+RcppExport SEXP _autoCluster_hpc_threads_cpp(SEXP blasSEXP, SEXP openmpSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type blas(blasSEXP);
+    Rcpp::traits::input_parameter< int >::type openmp(openmpSEXP);
+    rcpp_result_gen = Rcpp::wrap(hpc_threads_cpp(blas, openmp));
+    return rcpp_result_gen;
+END_RCPP
+}
 // mixture_em_cpp
 List mixture_em_cpp(const NumericMatrix& Y, const NumericMatrix& O, const NumericMatrix& W, const IntegerVector& fid_vec, const NumericVector& init_disp, const NumericVector& param2_vec, const IntegerVector& n_levels_vec, const List& cuts_list, const NumericMatrix& init_gamma, int K, int cov_type, bool hard_mode, bool sparse_features, const NumericVector& feat_price, int max_iter, double tol, int ncores);
 RcppExport SEXP _autoCluster_mixture_em_cpp(SEXP YSEXP, SEXP OSEXP, SEXP WSEXP, SEXP fid_vecSEXP, SEXP init_dispSEXP, SEXP param2_vecSEXP, SEXP n_levels_vecSEXP, SEXP cuts_listSEXP, SEXP init_gammaSEXP, SEXP KSEXP, SEXP cov_typeSEXP, SEXP hard_modeSEXP, SEXP sparse_featuresSEXP, SEXP feat_priceSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
@@ -283,6 +295,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_autoCluster_sparse_eval_loglik_cpp", (DL_FUNC) &_autoCluster_sparse_eval_loglik_cpp, 14},
     {"_autoCluster_spectral_admixture_init_cpp", (DL_FUNC) &_autoCluster_spectral_admixture_init_cpp, 11},
     {"_autoCluster_binomial_admixture_cpp", (DL_FUNC) &_autoCluster_binomial_admixture_cpp, 14},
+    {"_autoCluster_hpc_threads_cpp", (DL_FUNC) &_autoCluster_hpc_threads_cpp, 2},
     {"_autoCluster_mixture_em_cpp", (DL_FUNC) &_autoCluster_mixture_em_cpp, 17},
     {"_autoCluster_eval_mixture_loglik_cpp", (DL_FUNC) &_autoCluster_eval_mixture_loglik_cpp, 13},
     {"_autoCluster_bicluster_em_cpp", (DL_FUNC) &_autoCluster_bicluster_em_cpp, 8},

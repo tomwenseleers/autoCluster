@@ -210,6 +210,8 @@ gcluster <- function(Y, K = NULL, K_max = 8L, family = "auto",
   margin_i <- as.integer(margin)
   if (!margin_i %in% c(1L, 2L)) stop("margin must be 1 (rows) or 2 (columns).")
   ncores <- .check_ncores(ncores)
+  .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(ncores), openmp = ncores)
+  on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
   trials_i <- max(1L, as.integer(trials))
   cov_id <- match(cov_type, c("diagonal", "shared", "spherical")) - 1L
   hard_mode <- (mode == "hard")

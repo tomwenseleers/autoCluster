@@ -33,6 +33,10 @@ binomial_admixture_cpp <- function(Y_dense_or_null, sp_p, sp_i, sp_x, n, p, tria
     .Call(`_autoCluster_binomial_admixture_cpp`, Y_dense_or_null, sp_p, sp_i, sp_x, n, p, trials, init_Q, init_F, max_iter, tol, ncores, em_warm_iters, newton_max_iters)
 }
 
+hpc_threads_cpp <- function(blas = 0L, openmp = 0L) {
+    .Call(`_autoCluster_hpc_threads_cpp`, blas, openmp)
+}
+
 mixture_em_cpp <- function(Y, O, W, fid_vec, init_disp, param2_vec, n_levels_vec, cuts_list, init_gamma, K, cov_type, hard_mode, sparse_features, feat_price, max_iter, tol, ncores) {
     .Call(`_autoCluster_mixture_em_cpp`, Y, O, W, fid_vec, init_disp, param2_vec, n_levels_vec, cuts_list, init_gamma, K, cov_type, hard_mode, sparse_features, feat_price, max_iter, tol, ncores)
 }
